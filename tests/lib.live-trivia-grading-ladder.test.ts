@@ -11,7 +11,7 @@ vi.mock("@/lib/triviaAnswerVariants", () => ({
 }));
 
 import { explainWriteInAnswerMatchWithVariants, normalizeWriteInForVerdict } from "@/lib/liveShowdownGrading";
-import { LIVE_AI_JUDGE, type LiveJudgeItem, type LiveJudgeOutcome } from "@/lib/liveTriviaAiJudge";
+import { LIVE_AI_JUDGE, liveJudgePrompt, type LiveJudgeItem, type LiveJudgeOutcome } from "@/lib/liveTriviaAiJudge";
 import {
   gradeLiveAnswer,
   liveVerdictKeyHash,
@@ -101,7 +101,7 @@ describe("ladder order", () => {
     const { deps, calls } = fakeDeps();
     await expect(gradeLiveAnswer(input("Pablo", WORD_SUBSET), deps)).resolves.toEqual({ isCorrect: false, source: "ai" });
     expect(calls.claim).toBe(1);
-    expect(calls.ask).toEqual([[{ question: "Who painted Guernica?", answers: ["Pablo Picasso"] }, "Pablo"]]);
+    expect(calls.ask).toEqual([[{ slug: "picasso-guernica", question: "Who painted Guernica?", answers: ["Pablo Picasso"] }, "Pablo"]]);
     expect(calls.settle).toEqual([
       expect.objectContaining({
         day: "2026-12-12",
@@ -193,10 +193,19 @@ describe("what is never sent", () => {
     expect(calls.ask).toHaveLength(0);
   });
 
-  it("the judge gets the question and key only: no slug, player or venue", async () => {
+  it("the judge gets the question and key only: no player or venue, and the slug isn't sent", async () => {
     const { deps, calls } = fakeDeps();
     await gradeLiveAnswer(input("Pablo", WORD_SUBSET), deps);
-    expect(Object.keys(calls.ask[0][0]).sort()).toEqual(["answers", "question"]);
+    const [item, typed] = calls.ask[0];
+    expect(Object.keys(item).sort()).toEqual(["answers", "question", "slug"]);
+    expect(liveJudgePrompt(item, typed)).toContain("Who painted Guernica?");
+    expect(liveJudgePrompt(item, typed)).not.toMatch(/picasso-guernica|slug/);
+  });
+
+  it("a name with a number in it is judged (H32)", async () => {
+    const { deps, calls } = fakeDeps();
+    await gradeLiveAnswer(input("Nineteen Eightyfour", NO_MATCH, { questionSlug: "1984-classic", question: "Which Orwell novel?", answers: ["1984"] }), deps);
+    expect(calls.ask).toHaveLength(1);
   });
 });
 

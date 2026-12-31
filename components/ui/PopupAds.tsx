@@ -74,8 +74,9 @@ export function resolvePageKey(pathname: string | null): AdPageKey | null {
   if (/^\/venue\/[^/]+/.test(pathname)) {
     return "venue";
   }
+  // Live Trivia shows its own sponsor pop-up (SponsorAd): after Join, and never over a question.
   if (pathname.startsWith("/trivia/live")) {
-    return "live-trivia";
+    return null;
   }
   if (pathname.startsWith("/trivia")) {
     return "speed-trivia";
@@ -455,7 +456,7 @@ export function PopupAds() {
         }
         // Trivia landing popups may race with initial transition completion.
         // Wait briefly only on trivia routes.
-        if (pageKey === "trivia" || pageKey === "speed-trivia" || pageKey === "live-trivia") {
+        if (pageKey === "trivia" || pageKey === "speed-trivia") {
           const gateStart = Date.now();
           while (!cancelled && isVenueTransitionGateActive() && Date.now() - gateStart < 7000) {
             await wait(120);
@@ -577,7 +578,7 @@ export function PopupAds() {
 
   useEffect(() => {
     const pageKey = resolvePageKey(pathname);
-    const isTriviaRoute = pageKey === "trivia" || pageKey === "speed-trivia" || pageKey === "live-trivia";
+    const isTriviaRoute = pageKey === "trivia" || pageKey === "speed-trivia";
     if (!isTriviaRoute || pathname?.startsWith("/admin")) {
       return;
     }
@@ -622,7 +623,7 @@ export function PopupAds() {
 
   useEffect(() => {
     const pageKey = resolvePageKey(pathname);
-    const isTriviaRoute = pageKey === "trivia" || pageKey === "speed-trivia" || pageKey === "live-trivia";
+    const isTriviaRoute = pageKey === "trivia" || pageKey === "speed-trivia";
     if (!isTriviaRoute || pathname?.startsWith("/admin")) {
       return;
     }

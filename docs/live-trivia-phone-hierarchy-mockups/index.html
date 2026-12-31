@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live Trivia phone mockup</title>
+<meta name="claude:search" content="Before-and-after mockup of every phone screen in a live trivia game: join, waiting, question, answer, round break and final. Each screen shows today's version beside the new one, at two phone sizes. A playable round break shows the timing, and a list of choices can be kept or dropped and copied as text. Also known as a design review or redesign comparison.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:Nun;font-weight:200 1000;font-display:swap;src:url("nunito.woff2") format("woff2"),url("../../public/fonts/nunito-latin-v1.woff2") format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d2433);--ink:light-dark(#0b1220,#f4f7fb);--soft:light-dark(#4a5568,#b6c0d0);--line:light-dark(#d5dbe5,#3a465c);--field:light-dark(#d9f7fc,#12414d);--pick:light-dark(#0b1220,#22d3ee);--onpick:light-dark(#fff,#04141a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nun,"Nunito",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+header{background:var(--field);padding:44px 0 36px}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0 0 12px;font-weight:900;letter-spacing:-.02em}
+header p{margin:0;max-width:62ch}
+nav{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;flex-wrap:wrap;gap:8px 28px;padding-block:9px}
+fieldset{border:0;margin:0;padding:0;display:flex;align-items:center;gap:4px}
+legend{float:left;font-size:15px;color:var(--soft);margin-right:8px;padding:0}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:block;min-height:44px;padding:9px 14px;border-radius:10px;font-weight:700;font-size:16px;white-space:nowrap}
+.seg input:checked+span{background:var(--pick);color:var(--onpick)}
+.seg input:focus-visible+span,button:focus-visible,textarea:focus-visible{outline:3px solid #06b6d4;outline-offset:2px}
+h2{font-size:34px;line-height:1.1;font-weight:900;letter-spacing:-.01em;margin:64px 0 4px}
+.lead{margin:0 0 8px;color:var(--soft);max-width:66ch}
+.pair,#breakplay{max-width:100%}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:44px 36px;margin-top:24px}
+h3{font-size:21px;line-height:1.25;margin:0;font-weight:800}
+.row>p{margin:2px 0 14px;color:var(--soft);font-size:16px;min-height:48px}
+.pair{display:flex;gap:18px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-weight:800;font-size:15px;margin-bottom:6px}
+.today figcaption{color:var(--soft)}
+#only{display:none}
+.note{font-size:15px;color:var(--soft);margin:8px 0 0;max-width:36ch}
+/* a phone: drawn at its real size, then shrunk */
+.ph{zoom:var(--z);width:var(--w);height:var(--h);background:#020617;color:#fff;border-radius:34px;overflow:hidden;position:relative;font-family:Nun,sans-serif;line-height:1.15;display:flex;flex-direction:column;box-shadow:0 0 0 7px #0b0f19,0 0 0 9px #56617a}
+.ph img.shot{width:100%;display:block}
+body{--w:393px;--h:793px;--v:424px;--z:.69}
+body.se{--w:375px;--h:553px;--v:290px;--z:.72}
+.scr{flex:none;height:var(--h);display:flex;flex-direction:column;position:relative;overflow:hidden;padding:0 16px 20px}
+.typing .scr,.typing .shotbox{height:var(--v);padding-bottom:10px}
+.shotbox{overflow:hidden;flex:none;padding:0!important}
+.bar{flex:none;min-height:56px;display:flex;align-items:center;gap:12px;margin:0 -4px}
+.bar i{flex:none;width:34px;height:34px;border-radius:50%;background:#0f172a;border:1px solid #ffffff1a;display:grid;place-items:center}
+.bar i:before{content:"";width:8px;height:8px;border:solid #cbd5e1;border-width:0 0 2px 2px;transform:translateX(2px) rotate(45deg)}
+.bar b{flex:1;font-size:22px;font-weight:900;color:#67e8f9}
+.bar b.long{font-size:18px}
+.bar small{font-size:16px;font-weight:700;color:#94a3b8;white-space:nowrap}
+.big{display:none;flex:none;font-size:32px;font-weight:900;color:#67e8f9;margin:2px 0 6px}
+.big.long{font-size:27px}
+.s1b .screen-cat .bar b{visibility:hidden}.s1b .screen-cat .big{display:block}
+.s1b .typing .screen-cat .bar b{visibility:visible}.s1b .typing .screen-cat .big{display:none}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px}
+.k{font-size:20px;font-weight:700;color:#cbd5e1}
+.n{font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:.95}
+.cat{font-size:36px;font-weight:900;color:#67e8f9;line-height:1.08}
+.m{color:#94a3b8;font-weight:600;font-size:17px;line-height:1.35}
+.btn{display:block;width:100%;border-radius:14px;background:#22d3ee;color:#020617;font-weight:900;font-size:22px;text-align:center;padding:16px;flex:none}
+.btn.dim{opacity:.45}.btn.plain{background:none;color:#cbd5e1;font-size:18px;padding:13px}
+.two{display:flex;flex:none}.two .btn{flex:1;width:auto}
+.link{color:#cbd5e1;font-weight:700;font-size:17px;text-decoration:underline;text-underline-offset:4px;text-align:center;padding:16px 0 0;flex:none}
+.q{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;overflow:hidden}
+.q p{margin:0;flex:none;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.q em{font-style:normal;color:#67e8f9;font-weight:800;font-size:17px}
+.q img{max-width:100%;border-radius:12px;background:#fff;object-fit:contain;flex:0 1 auto;max-height:260px;align-self:center}.se .q img{max-height:150px}
+.typing .q{gap:4px}.typing .q img{max-height:none;max-width:none;flex:none}.typing .q em{font-size:15px}
+.clock{display:flex;align-items:center;gap:14px;margin:12px 0;flex:none}
+.clock .n{font-size:56px}
+.track{flex:1;height:8px;border-radius:9px;background:#1e293b;overflow:hidden}.track u{display:block;height:100%;width:70%;background:#22d3ee;border-radius:9px}
+.typing .bar .n{font-size:42px}
+.typing .track{margin:0 0 8px;flex:none;height:5px}
+.ans{display:flex;flex-direction:column;gap:10px;flex:none}
+.box{border:2px solid #22d3ee;background:#0f172a;border-radius:14px;padding:13px 14px;font-size:22px;font-weight:700;color:#94a3b8;flex:1}
+.box.on{color:#fff}.box.on:after{content:"";display:inline-block;width:2px;height:22px;background:#22d3ee;margin-left:2px;vertical-align:-3px}
+.box.empty:before{content:"Type your answer";color:#94a3b8}.box.empty{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center}.box.empty:after{margin:0 1px 0 0}
+.box.lock{border-color:#334155;color:#fff;display:flex;justify-content:space-between;align-items:center}.box.lock span{color:#34d399;font-size:18px;font-weight:800}
+.hint{font-size:15px;color:#cbd5e1;font-weight:600;text-align:center;line-height:1.3;margin-top:12px;flex:none}
+.typing .hint{margin-top:7px;font-size:14px}.typing .ans{flex-direction:row}.typing .btn{width:auto;padding:12px 16px;font-size:19px}.typing .box{padding:10px 12px;font-size:20px}
+.kb{flex:1;background:#2b2d33;padding:8px 4px;display:flex;flex-direction:column;gap:9px}
+.kb div{flex:1;display:flex;gap:6px;justify-content:center;max-height:44px}.kb s{flex:1;max-width:34px;background:#6a6d75;border-radius:5px;text-decoration:none;display:grid;place-items:center;font-size:19px}.kb s.w{max-width:210px;flex:6}
+.right{color:#34d399}.wrong{color:#fb7185}.cy{color:#67e8f9}
+.v{font-size:72px;font-weight:900;letter-spacing:-.03em;line-height:1}
+.pts{font-size:28px;font-weight:800}
+.ca{font-size:38px;font-weight:900;line-height:1.1;margin-top:4px}
+.gap{height:26px;flex:none}.se .gap{height:10px}
+.head{flex:none;text-align:center;display:flex;flex-direction:column;gap:7px;padding:4px 0 16px}
+.se .head{gap:4px;padding:0 0 10px}
+.head .n{font-size:112px}.se .head .n{font-size:92px}
+.back{margin-bottom:6px;font-size:21px;font-weight:800;color:#fff}
+.list{flex:1;overflow:hidden;font-size:17px;font-weight:700}
+.list div{display:grid;grid-template-columns:30px 1fr 52px 52px;gap:6px;align-items:center;height:40px;padding:0 10px;border-radius:10px;font-variant-numeric:tabular-nums}
+.list div>*:nth-child(n+3){text-align:right}.list .h{color:#94a3b8;font-size:14px;height:24px}
+.list span:first-child,.list span:nth-child(3){color:#94a3b8}
+.list .me{background:#164e63}.list .me span{color:#fff}
+.list.rd div{grid-template-columns:76px 1fr 60px}
+.list3 div{grid-template-columns:30px 1fr 60px}
+.cover{position:absolute;inset:0;background:#020617;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px;z-index:2}
+.sheet{position:absolute;inset:auto 0 0;background:#0f172a;border-radius:24px 24px 0 0;padding:22px 20px 20px;z-index:2;display:flex;flex-direction:column;gap:13px;font-size:19px;font-weight:600;line-height:1.35}
+.sheet b{font-size:26px;font-weight:900}.shade:before{content:"";position:absolute;inset:0;background:#020617b8;z-index:2}
+.se .sheet{gap:9px;font-size:17px}
+.pop{position:absolute;inset:auto 12px 14px;background:#22d3ee;color:#020617;border-radius:20px;padding:18px;display:flex;gap:14px;align-items:center;font-size:21px;font-weight:900;line-height:1.2;z-index:3;transition:transform .55s cubic-bezier(.2,.9,.3,1),opacity .4s}
+.pop svg{flex:none;width:84px}
+.pop.away{transform:translateY(130%);opacity:0}
+.ad{position:absolute;inset:0;top:auto;height:calc(100% - var(--top,290px));background:#0b1220;border-radius:24px 24px 0 0;padding:12px 16px;z-index:3;display:flex;flex-direction:column;gap:10px}
+.ad p{margin:0;display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#94a3b8;font-weight:700}.ad p b{color:#fff;font-size:18px;padding:8px 2px}
+.ad figure{flex:0 1 270px;border-radius:14px;background:#f59e0b;color:#231100;display:grid;place-items:center;text-align:center;font-weight:900;font-size:30px;line-height:1.1}
+[hidden]{display:none!important}
+#play{display:flex;flex-wrap:wrap;gap:36px;align-items:center;margin-top:24px}
+#play ol{list-style:none;margin:0 0 16px;padding:0;flex:1}
+#steps button{display:flex;gap:16px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;padding:12px 8px;cursor:pointer;min-height:44px}
+#steps button b{flex:0 0 76px}#steps button[aria-current=true]{background:var(--field)}
+small{font-size:15px;color:var(--soft)}
+.act{font:800 17px Nun,sans-serif;background:var(--pick);color:var(--onpick);border:0;border-radius:12px;padding:13px 20px;min-height:48px;cursor:pointer}
+.act.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.ask{display:grid;grid-template-columns:1fr auto;gap:4px 24px;align-items:center;border-top:1px solid var(--line);padding:16px 0}
+.ask p{margin:0}.ask p+p{color:var(--soft);font-size:16px}.ask .seg{grid-column:2;grid-row:1/3}
+.ask .seg span{border:2px solid var(--line)}.ask .seg input:checked+span{border-color:var(--pick)}
+.ask.word{grid-template-columns:1fr}.ask.word .seg{grid-column:1;grid-row:auto;flex-direction:column;align-items:stretch}
+.ask.word .seg span{white-space:normal}
+textarea{width:100%;min-height:110px;font:16px/1.5 Nun,sans-serif;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.end{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 80px}
+@media(max-width:700px){
+ body{--z:.88}body.se{--z:.92}
+ nav .in{gap:14px;flex-wrap:nowrap;overflow-x:auto}nav fieldset{flex:none}#only{order:-1}.seg span{padding:9px 10px;font-size:15px}legend{display:none}
+ #only{display:flex}.pair{justify-content:center;flex-wrap:wrap}
+ body:not(.old) .pair:has(.today) .today,body.old .pair:has(.today) .new{display:none}
+ .row>p{min-height:0}
+ .ask{grid-template-columns:1fr}.ask .seg{grid-column:1;grid-row:auto}
+ #play{justify-content:center}
+}
+@media(max-width:380px){body{--z:.8}body.se{--z:.84}}
+@media(prefers-reduced-motion:reduce){.pop{transition:opacity .4s}.pop.away{transform:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Live Trivia on the phone</h1>
+<p>Each screen as it is today, and as it could be. Every new screen has one biggest thing, and the category is always at the top. Updated December 30 with your changes.</p>
+<p style="margin-top:10px;font-size:15px">Players, scores and the sponsor are made up.</p>
+</div></header>
+<nav><div class="in">
+<fieldset class="seg"><legend>Phone</legend><label><input type="radio" name="size" id="z16" checked><span>iPhone 16</span></label><label><input type="radio" name="size" id="zse"><span>Small iPhone</span></label></fieldset>
+<fieldset class="seg"><legend>Category</legend><label><input type="radio" name="cat" id="s1a" checked><span>In the top row</span></label><label><input type="radio" name="cat" id="s1b"><span>Large, below it</span></label></fieldset>
+<fieldset class="seg" id="only"><legend>Show</legend><label><input type="radio" name="ver" id="vnew" checked><span>New</span></label><label><input type="radio" name="ver" id="vold"><span>Today</span></label></fieldset>
+</div></nav>
+<main class="in">
+<div id="out"></div>
+<section id="breakplay"><h2>Play the round break</h2><p class="lead">In real time: press Play, or tap a step. The countdown is never covered after the first five seconds.</p>
+<div id="play"><div class="ph" id="live"></div><div style="flex:1 1 320px"><ol id="steps"></ol><button class="act" id="go">Play</button></div></div></section>
+<section><h2>Your choices</h2><p class="lead">Saved on this device as you go. Anything left blank is built as shown. When you're done, copy them and paste them into our chat.</p>
+<div id="asks"></div>
+<h3 style="margin:28px 0 8px"><label for="more">Anything else</label></h3><textarea id="more"></textarea>
+<div class="end"><button class="act" id="copy">Copy my choices</button><button class="act alt" id="all">Keep all suggestions</button><span id="said" role="status"></span></div>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const L="Art, Literature and Comics",T="Science & Tech",esc=s=>s.replace(/&/g,"&amp;");
+const cls=c=>c.length>18?" long":"";
+const bar=(c,r="",k="screen-cat")=>`<div class="bar"><i></i><b class="${cls(c)}">${esc(c)}</b>${r}</div>`+(k?`<div class="big${cls(c)}">${esc(c)}</div>`:"");
+const scr=(h,cat=1)=>`<div class="scr${cat?" screen-cat":""}">${h}</div>`;
+const of="<small>4 of 15</small>";
+const plain=t=>bar(t,"","");
+const kb=`<div class="kb">${["qwertyuiop","asdfghjkl","zxcvbnm"].map(r=>`<div>${[...r].map(c=>`<s>${c}</s>`).join("")}</div>`).join("")}<div><s class="w">space</s></div></div>`;
+const cd=(n,s=112)=>`<div class="n" style="font-size:${s}px">${n}</div>`;
+const day=`<div class="n" style="font-size:37px;letter-spacing:-.02em">Friday · 8:00 PM</div>`;
+const first=`<div class="gap"></div><div class="k">Round 1</div><div class="cat">History</div>`;
+const how=`<div class="link">How to play</div>`;
+const joinS=(w,k,btn=`<div class="btn">Join</div>`)=>scr(plain("Live Trivia")+`<div class="mid"><div class="k">${k}</div>${w}${first}</div>${btn}${how}`,0);
+const lobby=(w,k)=>scr(plain("Live Trivia")+`<div class="mid"><div class="k">${k}</div>${w}${first}<div class="gap"></div><div class="k" style="color:#fff">You're in, Andrew</div><div class="m">Stay on this screen.</div></div>${how}`,0);
+const Q="Which founding father appears on the front of the one-hundred-dollar bill, even though he was never president?";
+const QT="In what year did the Titanic, the largest passenger ship in the world at the time, strike an iceberg and sink on its very first voyage?";
+const QL="At WrestleMania III, Hulk Hogan memorably retained his WWF World Heavyweight Championship by executing the \"body slam heard 'round the world.\" Which legendary, 520-pound wrestler—who had been billed as undefeated for 15 years—did Hogan lift and defeat in this historic 'passing-of-the-torch moment?'";
+const ask=(q,x="")=>`<div class="q">${x}<p>${q}</p></div>`;
+const near="<em>Closest guess wins</em>",pic=`<img src="texas.webp" alt="A map of the United States with Texas highlighted">`;
+const clock=`<div class="clock"><div class="n">42</div><div class="track"><u></u></div></div>`;
+const warn=`<div class="hint">If you close the game before answering, you forfeit the question.</div>`;
+const quest=(q,x,c="History")=>scr(bar(c,of)+ask(q,x)+clock+`<div class="ans"><div class="box">Type your answer</div><div class="btn dim">Submit</div></div>${warn}`);
+const typ=(q,x,t="Frank",c="History",w="")=>scr(bar(c,`<div class="n">42</div>`)+`<div class="track"><u></u></div>`+ask(q,x)+`<div class="ans"><div class="box on${t?"":" empty"}">${t}</div><div class="btn${t?"":" dim"}">Submit</div></div>${w}`)+kb;
+const locked=scr(bar("History",of)+ask(Q)+clock+`<div class="box lock" style="flex:none">Franklin<span>Locked in</span></div><div class="hint">You can leave until the next question.</div>`);
+const verdict=(w,c,mid,ans,s=72,rep=1)=>scr(bar("History",of)+`<div class="mid"><div class="v ${c}" style="font-size:${s}px">${w}</div>${mid}<div class="gap"></div><div class="m">Answer</div><div class="ca">${ans}</div><div class="gap"></div><div class="k">Next question 0:11</div></div>${rep?`<div class="link" style="font-size:15px;color:#94a3b8">Report</div>`:""}`);
+const pts=`<div class="pts">+10 points</div>`,say=t=>`<div class="k">${t}</div>`;
+const N=["TapRoomChampions","BigMike","QuizKhalifa","Andrew","HopHead","LagerLarry","SamA","PintSizePete","JessT","Rosa"];
+const board=(r=1)=>`<div class="list"><div class="h"><span></span><span></span><span>Round</span><span>Total</span></div>${N.map((n,i)=>`<div class="${n==="Andrew"?"me":""}"><span>${i+1}</span><b>${n}</b><span>+${120-i*10}</span><b>${(120-i*10)*r}</b></div>`).join("")}</div>`;
+const head=(c,t="5:12",r=2,back="8:42")=>`<div class="head"><div class="k">Round ${r} starts in</div><div class="n t">${t}</div><div class="back">Back by ${back} PM</div><div class="cat" style="font-size:${c===L?29:36}px">${esc(c)}</div></div>`;
+const brk=(c,x="",r=1,n=3)=>scr(plain(`Round ${r} of ${n} done`)+head(c,"5:12",r+1)+board(r)+x,0);
+const pop=(k="")=>`<div class="pop ${k}"><svg viewBox="0 0 84 64" fill="none" stroke="#020617" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h24v32a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6z" fill="#fbbf24"/><path d="M30 28h5a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-5M14 32v16M22 32v16"/><path d="M4 20a7 7 0 0 1 6-10 9 9 0 0 1 16 0 7 7 0 0 1 6 10z" fill="#fff"/><path d="M52 58V8h24v50M47 58h34" /><path d="M52 8h24v50H52z" fill="#fff"/><path d="M69 33v3"/></svg><span>Good time to order another round or use the restroom.</span></div>`;
+const ad=`<div class="ad"><p>Sponsor<b>Close</b></p><figure>Local<br>Brewing</figure></div>`;
+const start=`<div class="cover"><div class="k">Round 2</div><div class="cat" style="font-size:44px">${esc(T)}</div><div class="n" style="font-size:190px">7</div></div>`;
+const plainList=(names,x="flex:none")=>`<div class="list list3" style="${x}">${names.map((n,i)=>`<div><span>${i+1}</span><b>${n}</b><b>${360-i*30}</b></div>`).join("")}</div>`;
+const rounds=p=>`<div class="list list3 rd" style="flex:none;border-top:1px solid #1e293b;padding-top:6px">${[["1","History"],["2",T],["3","Sports"]].map(([n,c])=>`<div><span style="color:#cbd5e1">Round ${n}</span><span style="color:#cbd5e1;text-align:left">${esc(c)}</span><b>${p}</b></div>`).join("")}</div>`;
+const fin=(p,q,top,selfie="Take a selfie",design="Design a post")=>scr(plain("Final results")+`<div class="mid" style="flex:none;gap:4px;padding:8px 0 18px"><div class="n" style="font-size:${p.length>8?74:66}px;white-space:nowrap">${p}</div><div class="pts" style="font-size:30px">${q} points</div></div>${plainList(top)}<div style="height:14px;flex:none"></div><div class="btn">${selfie}</div><div class="btn plain">${design}</div>${rounds(q/3)}<div class="two"><div class="btn plain">Invite a friend</div><div class="btn plain">Back to venue</div></div>`,0);
+const late=scr(plain("Final results")+`<div class="mid" style="flex:none;gap:6px;padding:24px 0"><div class="k">Winner</div><div class="n" style="font-size:36px;letter-spacing:-.02em">TapRoomChampions</div><div class="pts">360 points</div></div>${plainList(N,"")}<div class="btn" style="margin-top:12px">Back to venue</div>`,0);
+const off=t=>scr(bar("History",of)+`<div class="mid"><div class="v wrong" style="font-size:52px">Question forfeited</div><div class="k" style="font-size:23px;line-height:1.35">${t}</div><div class="gap"></div><div class="k">Next question 0:57</div></div>`);
+const wait=t=>scr(bar("History")+`<div class="mid"><div class="k">Game in progress</div><div class="n" style="font-size:66px;line-height:1;margin:8px 0">You join in 0:32</div><div class="k" style="font-size:22px;line-height:1.35">${t}</div></div>`);
+const rules=["60 seconds to answer. 10 points each.","If the answer is a number, the player with the closest guess wins.","If you close the game before answering, you forfeit the question."];
+const sheet=joinS(cd("12:34"),"Starts in").replace(/<\/div>$/,"")+`<div class="shade" style="position:absolute;inset:0"></div><div class="sheet"><b>How to play</b>${rules.map(r=>`<div>${r}</div>`).join("")}<div class="btn">Got it</div></div></div>`;
+
+/* section, lead, [title, why, today's picture, new screen, typing] */
+const S=[
+["Before a game","",[
+["Join, game today","The countdown, then the first category. The rules move behind a link.","join",joinS(cd("12:34"),"Starts in")],
+["Game on another day","Nothing to join yet, so no Join button. It appears on the day of the game.","join-another-day",joinS(day,"Next game",`<div class="k" style="font-size:28px;font-weight:900;color:#fff;text-align:center">See you then!</div>`)],
+["Nothing scheduled","No 00:00:00 and no dead Join button.","join-none-scheduled",scr(plain("Live Trivia")+`<div class="mid"><div class="n" style="font-size:52px;line-height:1.02">No game scheduled</div><div class="k" style="font-size:24px">Check back regularly.</div></div>`,0)],
+["After tapping Join","No lobby: just wait here for the game.","lobby",lobby(cd("12:34"),"Starts in")],
+["How to play","Opens from the screens before the game.",null,sheet],
+["Arriving mid-question","Under 45 seconds left: wait, and know why. 45 or more: straight into the question.","open-mid-question",wait("Question 4 has already started. You'll play from question 5.")]]],
+["During a question","The question is the biggest block, then the clock. The answer box is always right above the keyboard.",[
+["A question appears","The keyboard opens by itself. The warning goes away after the first answer.","question",typ(Q,"","","History",warn),1],
+["Typing","","question",typ(Q),1],
+["Keyboard closed","Only if the player closes it, or the phone won't open it by itself.","question",quest(Q)],
+["The longest question in the game, typing","The words shrink until all of it fits. Nothing is cut.","question-longest",typ(QL,"","Andre",L),1],
+["Closest guess, typing","","question-closest",typ(QT,near,"1910"),1],
+["A picture question appears","The keyboard stays closed, so the picture is seen large first. Today's side uses a stand-in picture.","question-picture",quest("Which U.S. state is shown highlighted on this map?",pic,"Geography")],
+["Picture question, typing","The words shrink, not the picture.","question-picture",typ("Which U.S. state is shown highlighted on this map?",pic,"Texa","Geography"),1],
+["Answer locked in","Tells them it's safe to leave.","question-locked",locked]]],
+["The answer","",[
+["Right","","answer-right",verdict("Right","right",pts,"Benjamin Franklin",104)],
+["Wrong","","answer-wrong",verdict("Wrong","wrong","","Benjamin Franklin",104)],
+["No answer","","answer-none",verdict("No answer","","","Benjamin Franklin",70,0)],
+["Closest guess, won","Its own celebration. Never \"Wrong\".","answer-closest-won",verdict("Your guess was the closest!","cy",pts+say("You said 1,450"),"1,500",50)],
+["Closest guess, tied","","answer-closest-tied",verdict("Your guess was the closest!","cy",pts+say("Tied with TapRoomChampions"),"1,500",50)],
+["Closest guess, lost","Says who won it, and no red stamp.","answer-closest-lost",verdict("Not the closest","",say("TapRoomChampions was closest: 1,490"),"1,500",60)],
+["Closest guess, still counting","Shown for a moment, only if the winner isn't settled yet.","answer-closest-pending",verdict("Checking guesses…","","","1,500",52)]]],
+["The round break","The countdown and the next category stay put. Only the leaderboard scrolls.",[
+["Round break","When to be back, what's next, then the full top 10.","break",brk(T)],
+["Order another round","Slides up over the leaderboard only. Play it with its timing below.",null,brk(T,pop())],
+["The longest category","","break-long-category",brk(L)],
+["Sponsor ad","The countdown stays above it, and Close is clear of the picture. It closes itself when the round starts.","break-ad",brk(T,ad)],
+["Last 10 seconds","Same idea as today, in the game's own colour.","round-start",scr(start,0)]]],
+["The end","",[
+["Final","Your place, then the top 3, then sharing. Your rounds are below.","final",fin("4th place",270,N.slice(0,3))],
+["Final, winner","",null,fin("You won!",360,["Andrew","BigMike","QuizKhalifa"],"Take a victory selfie","Design a victory post")],
+["Opened after the last question","Today it promises a round that never comes.","final-opened-late",late]]],
+["Leaving before you answer","Only for someone who left without answering. The words are yours to choose below.",[
+["In the app","","question-forfeited",off("Stay in the app until you've answered.")],
+["In a browser, and your wording","Left: the browser version. Right: one message for everyone.",null,off("Stay on this page until you've answered."),0,off("No closing the app, your browser, or changing tabs between questions.")]]]];
+
+const fig=(c,l,b,t)=>`<figure class="${c}"><figcaption>${l}</figcaption><div class="ph${t?" typing":""}">${b}</div></figure>`;
+const pics=[];
+$("out").innerHTML=S.map(([h,lead,rows])=>`<section><h2>${h}</h2>${lead?`<p class="lead">${lead}</p>`:""}<div class="rows">${rows.map(([t,why,old,nu,ty,alt])=>`<div class="row"><h3>${t}</h3><p>${why}</p><div class="pair">${old?fig("today","Today",`<div class="shotbox"><img class="shot" data-n="${old}" data-t="${ty?1:""}" alt="${t}, today"></div>${ty?kb:""}`,ty):""}${fig("new",alt?"Browser":"New",nu,ty)}${alt?fig("new","Your wording",alt):""}</div></div>`).join("")}</div></section>`).join("");
+
+/* typing under a picture: the words shrink so that the picture can stay large */
+const pict=(q,p)=>{const i=q.querySelector("img"),r=i.naturalWidth/i.naturalHeight||1.6,goal=document.body.classList.contains("se")?100:190;let h=0;
+for(let s=20;s>=15;s--){p.style.fontSize=s+"px";h=Math.min(q.clientHeight-p.offsetHeight-8,q.clientWidth/r);if(h>=goal)break}
+i.style.height=h+"px";i.style.width=h*r+"px"};
+/* the biggest question text that fits */
+const fit=()=>{for(const q of document.querySelectorAll(".q")){const p=q.querySelector("p");if(q.querySelector("img")&&q.closest(".typing")){pict(q,p);continue}let s=q.closest(".typing")?30:34;do p.style.fontSize=s--+"px";while(s>14&&q.scrollHeight>q.clientHeight+1);p.dataset.px=s+1}
+for(const a of document.querySelectorAll(".ad"))a.style.setProperty("--top",a.parentElement.querySelector(".list").offsetTop+"px")};
+const sizes=()=>{const se=$("zse").checked;document.body.classList.toggle("se",se);document.body.classList.toggle("s1b",$("s1b").checked);document.body.classList.toggle("old",$("vold").checked);
+for(const i of document.querySelectorAll(".shot"))i.src=`today/${i.dataset.n}-${i.dataset.t?(se?"375x290":"393x424")+"-typing":se?"375x553":"393x793"}.webp`;fit()};
+for(const i of document.querySelectorAll("nav input"))i.onchange=sizes;
+sizes();document.fonts.ready.then(fit);for(const i of document.querySelectorAll(".q img"))i.onload=fit;
+
+/* the break, in real time */
+const steps=[[0,"Round over",""],[2,"Up next: Round 2","3 seconds, not 8"],[5,"Break screen",""],[6,"The pop-up","6 seconds, or a tap"],[12,"Break screen again",""],[14,"Sponsor ad","At the time the bar has set. It waits for the pop-up"],[20,"Ad closed","By the player, or by itself when the round starts"]];
+const LV=$("live");LV.innerHTML=brk(T,pop("away")+ad.replace('class="ad"','class="ad" hidden')+`<div class="cover"></div>`);
+const cov=LV.querySelector(".cover"),pp=LV.querySelector(".pop"),adE=LV.querySelector(".ad"),tE=LV.querySelector(".t");
+$("steps").innerHTML=steps.map(([s,t,n],i)=>`<li><button data-i="${i}"><b>0:${String(s).padStart(2,"0")}</b><span>${t}${n?`<br><small>${n}</small>`:""}</span></button></li>`).join("");
+const at=s=>{const i=steps.findLastIndex(x=>s>=x[0]),left=525-Math.floor(s);
+tE.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
+cov.hidden=i>1;const h=i?`<div class="k" style="font-size:28px;color:#fff">Up next: Round 2</div><div class="cat" style="font-size:52px">${esc(T)}</div>`:`<div class="v" style="font-size:62px">Round 1 over</div>`;if(cov.innerHTML!==h)cov.innerHTML=h;
+pp.classList.toggle("away",i!==3);adE.hidden=i!==5;
+document.querySelectorAll("#steps button").forEach((b,j)=>b.setAttribute("aria-current",i===j))};
+let tm=0,from=0;const stop=()=>{clearInterval(tm);tm=0;$("go").textContent="Play"};
+$("go").onclick=()=>{if(tm)return stop();from=performance.now();$("go").textContent="Stop";at(0);tm=setInterval(()=>{const s=(performance.now()-from)/1000;at(Math.min(s,22));if(s>22)stop()},200)};
+$("steps").onclick=e=>{const b=e.target.closest("button");if(b){stop();at(steps[b.dataset.i][0])}};
+pp.onclick=()=>pp.classList.add("away");
+at(6);
+
+/* choices */
+const KD=["Keep","Drop"];
+const A=[
+["s1","The category sits at the top of every screen","Switch \"Category\" at the top of this page to compare.",["Top row","Large, below it","Drop"]],
+["s2","\"Back by 8:42 PM\" under the break countdown","A time is easier to remember than a countdown.",KD],
+["s3","The phone stays awake for the whole game, not only the break","A phone that locks itself forfeits the question. Uses some battery.",KD],
+["s4","The next category fills the screen for 3 seconds, not 8","It hides the countdown just when people decide whether to get up.",KD],
+["s5","The countdown stays above a sponsor ad, and the ad closes when the round starts","Today an ad can cover the first question.",KD],
+["s6","Leaderboard shows this round and the total only","Today the totals are cut off by round 3. Your own rounds are on the final screen.",KD],
+["s7","Venue Home's button says \"Join game\" on the day of a game, and \"Details\" before that","Not \"Enter lobby\": there's no lobby any more.",KD],
+["s8","The Right or Wrong stamp shows for 2 seconds, not 5½","It covers the correct answer.",KD],
+["w1","Message after leaving without answering","",["App: \"Stay in the app until you've answered.\" Browser: \"Stay on this page until you've answered.\"","Everyone: \"No closing the app, your browser, or changing tabs between questions.\""],"Note: players may leave between questions once they've answered, so the second one asks for more than the rule."],
+["w3","Which number questions go to the closest guess?","",["Only answers of 100 or more, as today. How to play says: \"If the answer is 100 or more, the player with the closest guess wins.\"","Every number answer. The game's rule changes, and How to play stays as shown."],"Today \"How many wives did Henry VIII have?\" needs exactly 6. The words now in How to play promise it to the closest guess."]];
+$("asks").innerHTML=A.map(([id,t,why,o,n])=>`<div class="ask${id[0]==="w"?" word":""}"><p><b>${t}</b></p><p>${why||n||""}</p><fieldset class="seg" aria-label="${t.replace(/"/g,"&quot;")}">${o.map((x,i)=>`<label><input type="radio" name="${id}" id="${id}-${i}"><span>${x}</span></label>`).join("")}</fieldset></div>`).join("");
+const KEY="lt-phone-choices",get=()=>Object.fromEntries(A.map(([id,,,o])=>[id,o.findIndex((_,i)=>$(`${id}-${i}`).checked)]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...get(),more:$("more").value}))}catch{}};
+try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");for(const [id] of A)if(v[id]>=0&&$(`${id}-${v[id]}`))$(`${id}-${v[id]}`).checked=true;$("more").value=v.more||""}catch{}
+$("asks").onchange=save;$("more").oninput=save;
+$("all").onclick=()=>{for(const [id] of A)if(id[0]==="s"&&get()[id]<0)$(`${id}-0`).checked=true;save();$("said").textContent="Kept the ones you hadn't answered."};
+$("copy").onclick=async()=>{const g=get(),t=["Live Trivia mockup choices",...A.map(([id,q,,o])=>`${id.toUpperCase()} ${q}: ${g[id]<0?"not answered":o[g[id]]}`),...($("more").value.trim()?["Anything else: "+$("more").value.trim()]:[])].join("\n");
+try{await navigator.clipboard.writeText(t);$("said").textContent="Copied."}catch{$("more").value=t;$("more").select();$("said").textContent="Couldn't copy. Select the text above."}};
+}
+</script>
+</body>
+</html>

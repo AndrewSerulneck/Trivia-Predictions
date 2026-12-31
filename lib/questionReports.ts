@@ -1,4 +1,5 @@
 import "server-only";
+import { LIVE_FORFEIT } from "@/lib/liveTriviaShared";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import {
   QUESTION_REPORT_NOTE_MAX,
@@ -17,7 +18,6 @@ import {
 export const QUESTION_REPORT_DAILY_LIMIT = 20;
 const LIMIT_ERROR = "question-report-limit";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const LIVE_FORFEIT = "__FORFEIT__";
 
 export type QuestionReportInput = {
   userId: string;

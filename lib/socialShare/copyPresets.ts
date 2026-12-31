@@ -116,7 +116,8 @@ export const shareWinText = (headline: string, instagram?: string | null): strin
 export const SHARE_VICTORY_SELFIE_LABEL = "Take a victory selfie";
 /** For a result that isn't a win: 12th place is no victory. */
 export const SHARE_SELFIE_LABEL = "Take a selfie";
-export const SHARE_USE_DESIGN_LABEL = "Use a design";
+export const SHARE_DESIGN_LABEL = "Design a post";
+export const SHARE_VICTORY_DESIGN_LABEL = "Design a victory post";
 export const SHARE_CHOOSE_PHOTO_LABEL = "Choose a photo";
 export const SHARE_ANOTHER_PHOTO_LABEL = "Choose another";
 export const SHARE_RETAKE_LABEL = "Retake";

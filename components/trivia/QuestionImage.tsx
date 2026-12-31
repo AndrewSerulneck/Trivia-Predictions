@@ -6,7 +6,8 @@ import { toQuestionMedia } from "@/lib/questionMedia";
 // A trivia question's picture or video on phones (Live and Speed Trivia). The URL → kind/credit/fit rules live in
 // lib/questionMedia.ts, shared with the venue TV. Never clickable, draggable or long-pressable, and video plays
 // muted and looping (docs/live-trivia-display-media-and-standings-plan.md D3, D4).
-export function QuestionImage({ src, credit }: { src: string; credit?: string | null }) {
+// `fill`: shows it whole in all the height its flex column leaves. "bare": with no line for the credit, which has been read by then.
+export function QuestionImage({ src, credit, fill }: { src: string; credit?: string | null; fill?: "credited" | "bare" }) {
   const media = toQuestionMedia(src, credit);
   const [loaded, setLoaded] = useState(false);
   if (!media) return null;
@@ -14,12 +15,12 @@ export function QuestionImage({ src, credit }: { src: string; credit?: string | 
   const contain = media.fit === "contain";
   const visibility = loaded ? "opacity-100" : "opacity-0 absolute inset-0";
   const sizing = contain ? "max-h-[248px] object-contain bg-white/5" : "max-h-[176px] object-cover";
-  const className = `w-full rounded-xl transition-opacity duration-300 ${sizing} ${visibility}`;
+  const className = `w-full transition-opacity duration-300 ${fill ? "min-h-0 flex-1 object-contain" : `rounded-xl ${sizing}`} ${visibility}`;
   const done = () => setLoaded(true);
 
   return (
-    <div className="pointer-events-none relative z-10 mb-3 select-none [-webkit-touch-callout:none]">
-      {!loaded ? <div className="h-44 w-full animate-pulse rounded-xl bg-white/10" /> : null}
+    <div className={`pointer-events-none relative z-10 select-none [-webkit-touch-callout:none] ${fill ? "flex min-h-0 flex-1 flex-col" : "mb-3"}`}>
+      {!loaded ? <div className={`${fill ? "min-h-0 flex-1" : "h-44"} w-full animate-pulse rounded-xl bg-white/10`} /> : null}
       {media.kind === "video" ? (
         <video
           ref={(video) => {
@@ -55,8 +56,8 @@ export function QuestionImage({ src, credit }: { src: string; credit?: string | 
           className={className}
         />
       )}
-      {media.credit && loaded ? (
-        <p className="mt-1 text-right text-caption text-white/30">{media.credit}</p>
+      {media.credit && loaded && fill !== "bare" ? (
+        <p className="mt-1 shrink-0 text-right text-caption text-white/30">{media.credit}</p>
       ) : null}
     </div>
   );

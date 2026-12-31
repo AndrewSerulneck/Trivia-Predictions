@@ -4,7 +4,7 @@ import type { ComponentType, ReactNode, RefObject } from "react";
 import { Image as ImageIcon, LayoutTemplate, SwitchCamera, Timer, Video } from "lucide-react";
 import type { FaceKit } from "@/lib/faceFilters/faceKit";
 import type { FaceTrouble } from "@/lib/faceFilters/liveFaces";
-import { SHARE_CHOOSE_PHOTO_LABEL, SHARE_CLIP_LABEL, SHARE_USE_DESIGN_LABEL } from "@/lib/socialShare/copyPresets";
+import { SHARE_CHOOSE_PHOTO_LABEL, SHARE_CLIP_LABEL, SHARE_DESIGN_LABEL } from "@/lib/socialShare/copyPresets";
 import type { LiveView } from "@/lib/socialShare/livePicture";
 import { CameraViewport, type CameraViewportState } from "./CameraViewport";
 import type { FilterTrayState } from "./useFilterTray";
@@ -90,6 +90,6 @@ export const CameraControls = ({ ready, counting, filming, timerOn, canFlip, can
     {canClip ? <Control icon={Video} text={SHARE_CLIP_LABEL} label={SHARE_CLIP_LABEL} onClick={onClip} pressed={clipOn} disabled={counting || filming} /> : null}
     <Control icon={Timer} text={`${SHUTTER_TIMER_SECONDS} sec`} label={`Timer, ${SHUTTER_TIMER_SECONDS} sec`} onClick={onTimer} pressed={timerOn} disabled={counting || filming} />
     {canFlip ? <Control icon={SwitchCamera} text="Flip" label="Flip camera" onClick={onFlip} disabled={!ready || counting || filming} /> : null}
-    <Control icon={LayoutTemplate} text="Design" label={SHARE_USE_DESIGN_LABEL} onClick={onDesign} disabled={filming} />
+    <Control icon={LayoutTemplate} text="Design" label={SHARE_DESIGN_LABEL} onClick={onDesign} disabled={filming} />
   </div>
 );

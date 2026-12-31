@@ -65,7 +65,6 @@ const inactiveLive = (schedule: NextSchedule = nextSchedule()): VenueScreenSelec
     currentQuestionIndex: null,
     activeQuestion: null,
     revealedAnswer: null,
-    emceeAnnouncement: null,
     viewerResult: null,
     nextSchedule: schedule,
   }) as VenueScreenSelectionInput["liveTrivia"];

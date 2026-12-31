@@ -17,6 +17,7 @@ import {
 } from "@/components/venue/venueHubShared";
 import { LiveTriviaReminderRow } from "@/components/venue/LiveTriviaReminderRow";
 import { AWAY_PLAY_LABEL } from "@/lib/venueAwayMode";
+import { liveTriviaDay } from "@/lib/liveTriviaPhoneScreen";
 import { isNativeApp, openInSystemBrowser } from "@/lib/nativeApp";
 
 /** Away mode (away-mode plan, Phase C1): the player isn't at the bar, so this panel is view-only. */
@@ -132,6 +133,12 @@ function VenueGamesPanelInner({
   venueId,
 }: VenueGamesPanelProps) {
   const playDisabled = pendingDestination !== null || Boolean(away?.checking);
+  // The same day the game's own page has a Join button (H21).
+  const canJoinLiveTrivia =
+    liveTriviaStatus.live ||
+    (liveTriviaStatus.nextStartAtMs !== null &&
+      nextLiveTriviaCountdownSeconds !== null &&
+      liveTriviaDay({ startTime: new Date(liveTriviaStatus.nextStartAtMs).toISOString() }, nextLiveTriviaCountdownSeconds).isToday);
   return (
     <section className="venue-screen relative m-0 flex w-full shrink-0 basis-full snap-start flex-col items-center p-0 box-border">
       <div className={`venue-home-panel-content venue-home-games-fit w-full px-[clamp(1rem,3.2vw,1.5rem)] pb-4 pt-2 transition-opacity duration-300 ${contentReady ? "opacity-100" : "opacity-0"}`}>
@@ -203,7 +210,7 @@ function VenueGamesPanelInner({
                   return (
                     <>
                       <p className="text-caption font-black uppercase tracking-[0.14em] text-ht-countdown-label">
-                        {recurringLabel ?? "Next Live Trivia Showdown In"}
+                        {recurringLabel ?? "Next Live Trivia In"}
                       </p>
                       <p className="mt-1 font-black tabular-nums text-ht-countdown text-[2.2rem] leading-none">
                         {nextLiveTriviaCountdownLabel}
@@ -231,8 +238,10 @@ function VenueGamesPanelInner({
                   <><ButtonSpinner /><br />Opening…</>
                 ) : away ? (
                   <span className="block max-w-[7.2rem] text-base font-black">{away.checking ? "Checking…" : AWAY_PLAY_LABEL}</span>
+                ) : canJoinLiveTrivia ? (
+                  <>Join<br />game</>
                 ) : (
-                  <>Enter<br />lobby</>
+                  "Details"
                 )}
               </button>
             </div>

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Camera } from "lucide-react";
 import type { StorySharePayload } from "@/lib/socialShare/contracts";
-import { SHARE_SELFIE_LABEL, SHARE_USE_DESIGN_LABEL, SHARE_VICTORY_SELFIE_LABEL } from "@/lib/socialShare/copyPresets";
+import { SHARE_DESIGN_LABEL, SHARE_SELFIE_LABEL, SHARE_VICTORY_DESIGN_LABEL, SHARE_VICTORY_SELFIE_LABEL } from "@/lib/socialShare/copyPresets";
 import { applyShareVenue } from "@/lib/socialShare/shareVenue";
 import { prepareStorySharePayload, storyPayloadContentKey } from "@/lib/socialShare/storyPayloads";
 import { QuietButton } from "./QuietButton";
@@ -18,9 +18,9 @@ interface StoryShareLauncherProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-/** A win, a prize or a podium place is a victory; 12th place isn't. */
-const isVictory = ({ isChampion, finalRank }: StorySharePayload): boolean =>
-  isChampion === true || (finalRank != null && finalRank >= 1 && finalRank <= 3);
+/** A win, a prize or a podium place is a victory; 12th place isn't, and nor is any place on 0 points. */
+const isVictory = ({ isChampion, finalRank, finalPoints }: StorySharePayload): boolean =>
+  (finalPoints == null || finalPoints > 0) && (isChampion === true || (finalRank != null && finalRank >= 1 && finalRank <= 3));
 
 /**
  * The open share sheet. Mounted only while open, so a closed button costs nothing (9f.3, R7) and every
@@ -70,7 +70,7 @@ export function StoryShareLauncher({ payload, className = "", onOpenChange }: St
           <Camera className="h-4 w-4" aria-hidden="true" />
           {isVictory(payload) ? SHARE_VICTORY_SELFIE_LABEL : SHARE_SELFIE_LABEL}
         </button>
-        <QuietButton tone="theme" onClick={() => changeOpen("designs")}>{SHARE_USE_DESIGN_LABEL}</QuietButton>
+        <QuietButton tone="theme" onClick={() => changeOpen("designs")}>{isVictory(payload) ? SHARE_VICTORY_DESIGN_LABEL : SHARE_DESIGN_LABEL}</QuietButton>
       </div>
 
       {openWith ? <StoryShareSheet payload={payload} startWith={openWith} onClose={() => changeOpen(null)} /> : null}

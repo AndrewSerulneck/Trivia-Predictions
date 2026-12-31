@@ -9,8 +9,8 @@ export type GameplayAnimationType =
   | "LIVE_TRIVIA_CORRECT"
   | "LIVE_TRIVIA_WRONG"
   | "LIVE_TRIVIA_STREAK"
+  | "LIVE_TRIVIA_CLOSEST"
   | "LIVE_TRIVIA_ROUND_BREAK"
-  | "LIVE_TRIVIA_NEXT_CATEGORY"
   | "FANTASY_SCORE_UP"
   | "FANTASY_LIVE_COLLECT"
   | "LIVE_TRIVIA_CHAMPION"
@@ -30,6 +30,8 @@ export interface AnimationPayload {
   inputRect?: DOMRect | null;
   categoryName?: string;
   roundNumber?: number;
+  /** LIVE_TRIVIA_ROUND_BREAK: absent after the last round. */
+  nextRoundNumber?: number;
   /** Which full-screen flip treatment CategoryBlitzModeFlipTakeover should play
    *  (docs/category-blitz-mode-b-plan.md §4b) — dev-selectable via
    *  lib/categoryBlitzModes.ts until one variant is picked as the shipped default. */
@@ -40,7 +42,7 @@ export interface AnimationPayload {
    *  every existing trigger site keeps its current behavior untouched. See
    *  docs/category-blitz-mode-flip-reverse-transition-plan.md. */
   modeFlipDirection?: "toReverse" | "toStandard";
-  /** SPEED_TRIVIA_CORRECT: the points the server actually awarded (Challenge multiplier
+  /** SPEED_TRIVIA_CORRECT, LIVE_TRIVIA_CORRECT and LIVE_TRIVIA_CLOSEST: the points the server actually awarded (Challenge multiplier
    *  included). Absent while the answer is still being saved — the badge's points chip
    *  waits for it rather than guessing a number. */
   pointsAwarded?: number;

@@ -4,9 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { applyChallengeCampaignPoints } from "@/lib/challengeCampaigns";
 import {
-  buildClosestGuessAnnouncement,
+  closestGuessNumber,
   computeClosestGuessWinners,
-  parseLargePureNumberAnswer,
+  describeClosestGuess,
 } from "@/lib/liveShowdownClosestGuess";
 import {
   buildBandTargets,
@@ -23,6 +23,7 @@ import {
   type LiveTriviaQuestionProfile,
   type LiveTriviaSourceBand,
 } from "@/lib/liveTriviaSeeding";
+import type { LiveClosestGuess } from "@/lib/liveTriviaShared";
 import { getLiveTriviaCorrectAnswer, isLiveCategoryOffered, isLiveTriviaSeedAnswerAllowed } from "@/lib/liveTriviaCategoryGate";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -32,12 +33,15 @@ const REST_WARNING_MS = 15_000;
 const QUESTION_BLOCK_MS = ANSWERING_MS + REST_WARNING_MS; // 75 sec
 const QUESTION_WINDOW_MS = QUESTIONS_PER_ROUND * QUESTION_BLOCK_MS; // 18 min 45 sec
 const MID_GAME_BREAK_MS = 525_000; // 8 min 45 sec
+/** A guess sent in the last second is still being saved when the answer shows. Nobody is paid, or told who was closest, before this. */
+const CLOSEST_GUESS_HOLD_MS = 2_000;
 const ROUND_MS = QUESTION_WINDOW_MS + MID_GAME_BREAK_MS; // 27 min 30 sec
 const BLOCKED_LIVE_SHOWDOWN_CATEGORIES = new Set(["fantasy epics"]);
 const RECENT_CATEGORY_COOLDOWN_OCCURRENCES = 3;
 const RECENT_CATEGORY_SLOT_LOOKBACK_LIMIT = 360;
 const LIVE_TRIVIA_POOL_PAGE_SIZE = 1000;
 const FINAL_STANDINGS_PAGE_SIZE = 1000;
+const POINTS_WRITE_ATTEMPTS = 8;
 
 export type LiveShowdownPhase = "answering" | "rest_warning" | "mid_game_break";
 
@@ -109,6 +113,8 @@ export type LiveShowdownQuestionPublic = {
 
 type LiveShowdownQuestionInternal = LiveShowdownQuestionPublic & {
   questionId: string;
+  /** Every accepted answer. Never sent to a phone. */
+  options: string[];
   correctAnswer: string | null;
   correctNumericAnswer: number | null;
 };
@@ -121,7 +127,10 @@ type LiveShowdownViewerResult = {
   submittedAnswer: string;
   isCorrect: boolean;
   pointsAwarded: number;
+  /** Who was closest isn't settled yet. */
   pendingClosestGuess: boolean;
+  /** Only on a closest-guess question somebody won. Someone who didn't answer has it too, with an empty `submittedAnswer`. */
+  closestGuess?: LiveClosestGuess;
 };
 
 type LiveShowdownLeaderboardEntry = {
@@ -158,7 +167,6 @@ type LiveShowdownActiveState = {
   secondsRemaining: number;
   activeQuestion: LiveShowdownQuestionPublic | null;
   revealedAnswer: string | null;
-  emceeAnnouncement: string | null;
   viewerResult: LiveShowdownViewerResult | null;
   isFinalResultsWindow: boolean;
   currentRoundCategory: string | null;
@@ -178,7 +186,6 @@ type LiveShowdownInactiveState = {
   currentQuestionIndex: null;
   activeQuestion: null;
   revealedAnswer: null;
-  emceeAnnouncement: null;
   viewerResult: null;
   nextSchedule: {
     id: string;
@@ -957,11 +964,12 @@ function mapQuestionInternal(
     answerIndex >= 0 && answerIndex < options.length
       ? String(options[answerIndex] ?? "").trim() || null
       : null;
-  const correctNumericAnswer = correctAnswer ? parseLargePureNumberAnswer(correctAnswer) : null;
+  const questionId = String(row.slug ?? row.id);
+  const correctNumericAnswer = correctAnswer ? closestGuessNumber(questionId, correctAnswer) : null;
 
   return {
     id: row.id,
-    questionId: String(row.slug ?? row.id),
+    questionId,
     question: row.question,
     category: row.category ?? null,
     difficulty: row.difficulty ?? null,
@@ -969,6 +977,7 @@ function mapQuestionInternal(
     questionIndex: sessionRow.question_index,
     isClosestGuess: correctNumericAnswer !== null,
     imageUrl: row.image_url ?? null,
+    options,
     correctAnswer,
     correctNumericAnswer,
   };
@@ -1263,24 +1272,31 @@ async function loadRoundCategory(
   return category || null;
 }
 
-async function awardTriviaPointsForLiveShowdown(userId: string, basePoints: number): Promise<number> {
-  if (!supabaseAdmin || basePoints <= 0) {
-    return 0;
-  }
+export type LivePlayerTotal = { userId: string; row: { points: number; venue_id: string | null } | null };
 
-  const { data: userRow, error: userError } = await supabaseAdmin
+/** A player's points and venue: what `payLiveTriviaPoints` needs. Read it before saving anything that says they were paid. */
+export const loadLivePlayerTotal = async (userId: string): Promise<LivePlayerTotal> => {
+  if (!supabaseAdmin) return { userId, row: null };
+  const { data, error } = await supabaseAdmin
     .from("users")
     .select("points, venue_id")
     .eq("id", userId)
     .limit(1)
     .maybeSingle<{ points: number; venue_id: string | null }>();
 
-  if (userError) {
-    throw new Error(userError.message || "Failed to load user points.");
+  if (error) {
+    throw new Error(error.message || "Failed to load user points.");
+  }
+  return { userId, row: data };
+};
+
+const addLiveTriviaPoints = async ({ userId, row }: LivePlayerTotal, basePoints: number): Promise<number> => {
+  if (!supabaseAdmin || basePoints <= 0) {
+    return 0;
   }
 
   let pointsAwarded = basePoints;
-  const venueId = String(userRow?.venue_id ?? "").trim();
+  const venueId = String(row?.venue_id ?? "").trim();
   if (venueId) {
     const campaignResult = await applyChallengeCampaignPoints({
       userId,
@@ -1294,25 +1310,50 @@ async function awardTriviaPointsForLiveShowdown(userId: string, basePoints: numb
     }
   }
 
-  const nextPoints = Math.max(0, Number(userRow?.points ?? 0) + pointsAwarded);
-  const { error: updateError } = await supabaseAdmin
-    .from("users")
-    .update({ points: nextPoints })
-    .eq("id", userId);
+  // Another server, or another game, may be paying this player now: write only over the total that was read, or read it again.
+  let current = row;
+  for (let attempt = 0; current && attempt < POINTS_WRITE_ATTEMPTS; attempt += 1) {
+    const { data: written, error: updateError } = await supabaseAdmin
+      .from("users")
+      .update({ points: Math.max(0, Number(current.points ?? 0) + pointsAwarded) })
+      .eq("id", userId)
+      .eq("points", current.points)
+      .select("id");
 
-  if (updateError) {
-    throw new Error(updateError.message || "Failed to update user points.");
+    if (updateError) {
+      throw new Error(updateError.message || "Failed to update user points.");
+    }
+    if (written && written.length > 0) {
+      return pointsAwarded;
+    }
+    current = (await loadLivePlayerTotal(userId)).row;
+  }
+  if (current) {
+    throw new Error(`Failed to update points for user ${userId}: the total kept changing.`);
   }
 
+  // The account is gone.
   return pointsAwarded;
-}
+};
+
+/**
+ * Adds the points for one answer, and any prize progress. The one way Live Trivia pays. A payment that fails here may still have
+ * arrived, and the prize progress is already counted, so it is never tried again: the log says which answer to look at.
+ */
+export const payLiveTriviaPoints = async (player: LivePlayerTotal, basePoints: number, answer: string): Promise<number> => {
+  try {
+    return await addLiveTriviaPoints(player, basePoints);
+  } catch (error) {
+    console.error(`[live-trivia] points may be missing for answer ${answer}:`, error instanceof Error ? error.message : error);
+    throw error;
+  }
+};
 
 async function loadViewerResult(
   userIdRaw: string,
   scheduleId: string,
   roundNumber: number,
   questionIndex: number,
-  pendingClosestGuessEligible: boolean,
   occurrenceDate: string
 ): Promise<LiveShowdownViewerResult | null> {
   const admin = supabaseAdmin;
@@ -1338,7 +1379,6 @@ async function loadViewerResult(
 
   if (!data) return null;
 
-  const pointsAwarded = Math.max(0, Number(data.points_awarded ?? 0));
   return {
     userId,
     scheduleId,
@@ -1346,24 +1386,27 @@ async function loadViewerResult(
     questionIndex,
     submittedAnswer: String(data.submitted_answer ?? "").trim(),
     isCorrect: Boolean(data.is_correct),
-    pointsAwarded,
-    pendingClosestGuess: pendingClosestGuessEligible && pointsAwarded === 0 && !Boolean(data.is_correct),
+    pointsAwarded: Math.max(0, Number(data.points_awarded ?? 0)),
+    pendingClosestGuess: false,
   };
 }
 
+/**
+ * Pays whoever was closest, and says how this player did, from the same list of answers: a second read could fall in the middle
+ * of another phone's settling. Every phone and the TV run this on every refresh, so any step may be overtaken by another's.
+ */
 async function settleClosestGuessQuestion(
+  viewerUserIdRaw: string,
   scheduleId: string,
-  roundNumber: number,
-  questionIndex: number,
-  correctAnswerRaw: string | null,
-  occurrenceDate: string
-): Promise<string | null> {
+  question: LiveShowdownQuestionInternal,
+  occurrenceDate: string,
+  isHeld: boolean
+): Promise<LiveShowdownViewerResult | null> {
   const admin = supabaseAdmin;
   if (!admin) return null;
 
-  const correctAnswer = String(correctAnswerRaw ?? "").trim();
-  const correctNumericAnswer = parseLargePureNumberAnswer(correctAnswer);
-  if (correctNumericAnswer === null) {
+  const { roundNumber, questionIndex, correctAnswer, correctNumericAnswer } = question;
+  if (correctAnswer === null || correctNumericAnswer === null) {
     return null;
   }
 
@@ -1392,6 +1435,25 @@ async function settleClosestGuessQuestion(
     return null;
   }
 
+  const viewerUserId = String(viewerUserIdRaw ?? "").trim();
+  const own = viewerUserId ? answers.find((row) => row.user_id === viewerUserId) : undefined;
+
+  // Before anything is paid: points can't be taken back when a closer guess is saved a moment later.
+  if (isHeld) {
+    return own
+      ? {
+          userId: viewerUserId,
+          scheduleId,
+          roundNumber,
+          questionIndex,
+          submittedAnswer: own.submitted_answer.trim(),
+          isCorrect: false,
+          pointsAwarded: 0,
+          pendingClosestGuess: true,
+        }
+      : null;
+  }
+
   const userIds = Array.from(new Set(answers.map((row) => row.user_id).filter(Boolean)));
   const { data: usersData } = await admin
     .from("users")
@@ -1416,24 +1478,26 @@ async function settleClosestGuessQuestion(
       isCorrect: row.is_correct,
       pointsAwarded: row.points_awarded,
     })),
-    correctNumericAnswer
+    correctNumericAnswer,
+    [correctAnswer, ...question.options]
   );
 
   const winnerIds = new Set(winners.map((winner) => winner.answerId));
   const winnerRows = answers.filter((row) => winnerIds.has(row.id));
 
-  const scoredWinnerIds = new Set(
-    winnerRows.filter((row) => row.points_awarded > 0).map((row) => row.id)
-  );
+  const paidPoints = new Map(answers.filter((row) => row.points_awarded > 0).map((row) => [row.id, row.points_awarded]));
   const unscoredWinnerRows = winnerRows.filter((row) => row.points_awarded <= 0);
 
   for (const winnerRow of unscoredWinnerRows) {
+    // Before the claim: if this fails, nothing says they were paid and the next refresh tries again.
+    const player = await loadLivePlayerTotal(winnerRow.user_id);
+
     const { data: claimedRows, error: claimError } = await admin
       .from("live_showdown_answers")
       .update({ points_awarded: 10, is_correct: true })
       .eq("id", winnerRow.id)
       .eq("points_awarded", 0)
-      .select("user_id")
+      .select("id")
       .limit(1);
 
     if (claimError) {
@@ -1444,12 +1508,7 @@ async function settleClosestGuessQuestion(
       continue;
     }
 
-    const claimedUserId = String(claimedRows[0]?.user_id ?? "").trim();
-    if (!claimedUserId) {
-      continue;
-    }
-
-    const finalPointsAwarded = await awardTriviaPointsForLiveShowdown(claimedUserId, 10);
+    const finalPointsAwarded = await payLiveTriviaPoints(player, 10, winnerRow.id);
     if (finalPointsAwarded !== 10) {
       const { error: finalPointsError } = await admin
         .from("live_showdown_answers")
@@ -1460,44 +1519,178 @@ async function settleClosestGuessQuestion(
         throw new Error(finalPointsError.message || "Failed to finalize showdown winner points.");
       }
     }
-    scoredWinnerIds.add(winnerRow.id);
+    paidPoints.set(winnerRow.id, finalPointsAwarded);
   }
 
-  const flagsAlreadyCorrect = answers.every((row) => {
-    const shouldBeCorrect = winnerIds.has(row.id);
-    return shouldBeCorrect ? row.is_correct : !row.is_correct;
-  });
-  if (!flagsAlreadyCorrect) {
-    const { error: clearError } = await admin
+  // Only the rows that are wrong, and never a winner's: another phone may be reading them now.
+  const setFlags = async (rows: typeof answers, isCorrect: boolean) => {
+    if (rows.length === 0) return;
+    const { error: flagError } = await admin
       .from("live_showdown_answers")
-      .update({ is_correct: false })
+      .update({ is_correct: isCorrect })
+      .in("id", rows.map((row) => row.id));
+    if (flagError) {
+      throw new Error(flagError.message || "Failed to update showdown correctness flags.");
+    }
+  };
+  await setFlags(answers.filter((row) => row.is_correct && !winnerIds.has(row.id)), false);
+  // Claiming the points marked the others.
+  await setFlags(winnerRows.filter((row) => row.points_awarded > 0 && !row.is_correct), true);
+
+  if (!viewerUserId) return null;
+
+  const won = own ? winnerIds.has(own.id) : false;
+  // Won, but another phone's refresh is paying it: the points aren't known until the next one.
+  const isPending = Boolean(own && won && !paidPoints.has(own.id));
+  const closestGuess = isPending ? null : describeClosestGuess(winners, correctAnswer, own?.id ?? null);
+  if (!own && !closestGuess) return null;
+  return {
+    userId: viewerUserId,
+    scheduleId,
+    roundNumber,
+    questionIndex,
+    submittedAnswer: (own?.submitted_answer ?? "").trim(),
+    isCorrect: won && !isPending,
+    pointsAwarded: own && !isPending ? paidPoints.get(own.id) ?? 0 : 0,
+    pendingClosestGuess: isPending,
+    ...(closestGuess ? { closestGuess } : {}),
+  };
+}
+
+/** The questions of a round where the closest number wins, without the last one. An admin's replacement round has no occurrence date. */
+async function loadRoundClosestGuessQuestions(
+  scheduleId: string,
+  roundNumber: number,
+  occurrenceDate: string
+): Promise<LiveShowdownQuestionInternal[]> {
+  const admin = supabaseAdmin;
+  if (!admin) return [];
+
+  const loadSlots = async (isTemplate: boolean): Promise<TriviaSessionQuestionRow[]> => {
+    const slots = admin
+      .from("trivia_session_questions")
+      .select("id, schedule_id, question_id, round_number, question_index")
+      .eq("schedule_id", scheduleId)
+      .eq("round_number", roundNumber);
+    const { data, error } = await (isTemplate ? slots.is("occurrence_date", null) : slots.eq("occurrence_date", occurrenceDate));
+    if (error) {
+      throw new Error(error.message || "Failed to load the round's questions.");
+    }
+    return ((data ?? []) as TriviaSessionQuestionRow[]).filter((row) => row.question_index < QUESTIONS_PER_ROUND);
+  };
+  const slotByIndex = new Map((await loadSlots(false)).map((row) => [row.question_index, row]));
+  if (slotByIndex.size < QUESTIONS_PER_ROUND - 1) {
+    for (const row of await loadSlots(true)) {
+      if (!slotByIndex.has(row.question_index)) slotByIndex.set(row.question_index, row);
+    }
+  }
+
+  const loadQuestions = async (column: "slug" | "id", values: string[]): Promise<TriviaQuestionRow[]> => {
+    if (values.length === 0) return [];
+    const { data, error } = await admin
+      .from("trivia_questions")
+      .select("id, slug, question, options, correct_answer, category, difficulty, question_pool, image_url")
+      .in(column, values);
+    if (error) {
+      throw new Error(error.message || "Failed to load the round's questions.");
+    }
+    return (data ?? []) as TriviaQuestionRow[];
+  };
+  const questionIds = [...new Set([...slotByIndex.values()].map((row) => String(row.question_id ?? "").trim()).filter(Boolean))];
+  const questionById = new Map((await loadQuestions("slug", questionIds)).map((row) => [String(row.slug), row]));
+  for (const row of await loadQuestions("id", questionIds.filter((id) => !questionById.has(id) && isUuidLike(id)))) {
+    questionById.set(row.id, row);
+  }
+
+  return [...slotByIndex.values()].flatMap((slot) => {
+    const row = questionById.get(String(slot.question_id ?? "").trim());
+    const question = row ? mapQuestionInternal(row, slot) : null;
+    return question?.isClosestGuess ? [question] : [];
+  });
+}
+
+/**
+ * A closest guess is paid by a refresh during its own answer. When every phone was locked and no TV was on, there wasn't one, so
+ * the break looks at the round again. (The break settles the last question on every refresh.)
+ */
+async function settleMissedClosestGuesses(scheduleId: string, roundNumber: number, occurrenceDate: string): Promise<void> {
+  const admin = supabaseAdmin;
+  if (!admin) return;
+
+  const questions = await loadRoundClosestGuessQuestions(scheduleId, roundNumber, occurrenceDate);
+  if (questions.length === 0) return;
+
+  const answers: Array<LiveShowdownAnswerRow & { question_index: number }> = [];
+  for (let from = 0; ; from += FINAL_STANDINGS_PAGE_SIZE) {
+    const { data, error } = await admin
+      .from("live_showdown_answers")
+      .select("id, user_id, submitted_answer, normalized_answer, is_correct, points_awarded, question_index")
       .eq("schedule_id", scheduleId)
       .eq("occurrence_date", occurrenceDate)
       .eq("round_number", roundNumber)
-      .eq("question_index", questionIndex);
-
-    if (clearError) {
-      throw new Error(clearError.message || "Failed to clear showdown correctness flags.");
+      .in("question_index", questions.map((question) => question.questionIndex))
+      .order("id")
+      .range(from, from + FINAL_STANDINGS_PAGE_SIZE - 1);
+    if (error) {
+      throw new Error(error.message || "Failed to load the round's guesses.");
     }
-
-    if (winnerIds.size > 0) {
-      const { error: markError } = await admin
-        .from("live_showdown_answers")
-        .update({ is_correct: true })
-        .in("id", Array.from(winnerIds));
-
-      if (markError) {
-        throw new Error(markError.message || "Failed to mark showdown winners as correct.");
-      }
-    }
+    const batch = (data ?? []) as typeof answers;
+    answers.push(...batch);
+    if (batch.length < FINAL_STANDINGS_PAGE_SIZE) break;
   }
 
-  if (winnerIds.size > 0 && scoredWinnerIds.size === 0) {
-    return null;
+  // One after another: one player can be owed several.
+  for (const question of questions) {
+    if (question.correctAnswer === null || question.correctNumericAnswer === null) continue;
+    const guesses = answers.filter((row) => row.question_index === question.questionIndex);
+    const winnerIds = new Set(
+      computeClosestGuessWinners(
+        guesses.map((row) => ({
+          answerId: row.id,
+          userId: row.user_id,
+          username: null,
+          submittedAnswer: row.submitted_answer,
+          normalizedAnswer: row.normalized_answer,
+          isCorrect: row.is_correct,
+          pointsAwarded: row.points_awarded,
+        })),
+        question.correctNumericAnswer,
+        [question.correctAnswer, ...question.options]
+      ).map((winner) => winner.answerId)
+    );
+    // Somebody who isn't the closest has points: it was settled before a closer guess was saved. Paying that one too pays two.
+    const wasSettled = guesses.some((row) => row.points_awarded > 0 && !winnerIds.has(row.id));
+    const isOwed = guesses.some((row) => row.points_awarded <= 0 && winnerIds.has(row.id));
+    if (wasSettled || !isOwed) continue;
+    await settleClosestGuessQuestion("", scheduleId, question, occurrenceDate, false);
   }
-
-  return buildClosestGuessAnnouncement(winners, correctAnswer);
 }
+
+/** Every phone refreshes each second of the break. One look per round on each server, and the refreshes that overlap wait for it. */
+const missedClosestGuessLooks = new Map<string, Promise<void>>();
+
+const settleMissedClosestGuessesOnce = (
+  scheduleId: string,
+  roundNumber: number,
+  occurrenceDate: string,
+  startMs: number
+): Promise<void> => {
+  const key = `${scheduleId}:${occurrenceDate}:${startMs}:${roundNumber}`;
+  const running = missedClosestGuessLooks.get(key);
+  if (running) return running;
+  const look = settleMissedClosestGuesses(scheduleId, roundNumber, occurrenceDate).catch((error) => {
+    // The break still shows, and the next refresh tries again.
+    missedClosestGuessLooks.delete(key);
+    console.error(
+      "[getLiveShowdownState] missed closest guesses failed for",
+      key,
+      ":",
+      error instanceof Error ? error.message : error
+    );
+  });
+  missedClosestGuessLooks.set(key, look);
+  return look;
+};
 
 export type LiveOccurrenceSeedTarget = {
   scheduleId: string;
@@ -1682,6 +1875,41 @@ export const endedOccurrencesFromRows = (
   return targets;
 };
 
+/** Every answer of one game. The database sends 1,000 rows at most, without an error, so they are read in pages. */
+const loadGameAnswers = async (
+  admin: NonNullable<typeof supabaseAdmin>,
+  scheduleId: string,
+  occurrenceDate: string
+): Promise<LeaderboardAnswer[]> => {
+  const answers: LeaderboardAnswer[] = [];
+  for (let from = 0; ; from += FINAL_STANDINGS_PAGE_SIZE) {
+    const { data, error } = await admin
+      .from("live_showdown_answers")
+      .select("user_id, round_number, points_awarded, is_correct")
+      .eq("schedule_id", scheduleId)
+      .eq("occurrence_date", occurrenceDate)
+      // Pages of a list in no order can repeat one row and miss another.
+      .order("id")
+      .range(from, from + FINAL_STANDINGS_PAGE_SIZE - 1);
+    if (error) {
+      throw new Error(error.message || "Failed to load the game's answers.");
+    }
+
+    const batch = (data ?? []) as Array<{ user_id: string; round_number: number; points_awarded: number; is_correct: boolean }>;
+    for (const row of batch) {
+      const userId = String(row.user_id ?? "").trim();
+      if (!userId) continue;
+      answers.push({
+        userId,
+        roundNumber: Math.floor(Number(row.round_number)),
+        points: Math.max(0, Number(row.points_awarded ?? 0)),
+        isCorrect: Boolean(row.is_correct),
+      });
+    }
+    if (batch.length < FINAL_STANDINGS_PAGE_SIZE) return answers;
+  }
+};
+
 /**
  * Final standings for a finished occurrence: every player who scored, ordered by
  * total points descending. Unlike loadGameLeaderboard this is not viewer-scoped,
@@ -1696,24 +1924,8 @@ export async function loadOccurrenceFinalStandings(
   if (!admin) return [];
 
   const totals = new Map<string, number>();
-  for (let from = 0; ; from += FINAL_STANDINGS_PAGE_SIZE) {
-    const { data, error } = await admin
-      .from("live_showdown_answers")
-      .select("user_id, points_awarded")
-      .eq("schedule_id", scheduleId)
-      .eq("occurrence_date", occurrenceDate)
-      .range(from, from + FINAL_STANDINGS_PAGE_SIZE - 1);
-    if (error) {
-      throw new Error(error.message || "Failed to load final standings.");
-    }
-
-    const batch = (data ?? []) as Array<{ user_id: string; points_awarded: number }>;
-    for (const raw of batch) {
-      const userId = String(raw.user_id ?? "").trim();
-      if (!userId) continue;
-      totals.set(userId, (totals.get(userId) ?? 0) + Math.max(0, Number(raw.points_awarded ?? 0)));
-    }
-    if (batch.length < FINAL_STANDINGS_PAGE_SIZE) break;
+  for (const { userId, points } of await loadGameAnswers(admin, scheduleId, occurrenceDate)) {
+    totals.set(userId, (totals.get(userId) ?? 0) + points);
   }
 
   return Array.from(totals.entries())
@@ -2474,30 +2686,7 @@ async function loadGameLeaderboard(
 
   const viewerId = String(viewerUserId ?? "").trim();
 
-  const { data: answerData, error: answerError } = await admin
-    .from("live_showdown_answers")
-    .select("user_id, round_number, points_awarded, is_correct")
-    .eq("schedule_id", scheduleId)
-    .eq("occurrence_date", occurrenceDate);
-  if (answerError) {
-    throw new Error(answerError.message || "Failed to load Live Showdown leaderboard answers.");
-  }
-
-  const answers: LeaderboardAnswer[] = (
-    (answerData ?? []) as Array<{
-      user_id: string;
-      round_number: number;
-      points_awarded: number;
-      is_correct: boolean;
-    }>
-  )
-    .map((row) => ({
-      userId: String(row.user_id ?? "").trim(),
-      roundNumber: Math.floor(Number(row.round_number)),
-      points: Math.max(0, Number(row.points_awarded ?? 0)),
-      isCorrect: Boolean(row.is_correct),
-    }))
-    .filter((row) => row.userId && Number.isFinite(row.roundNumber));
+  const answers = (await loadGameAnswers(admin, scheduleId, occurrenceDate)).filter((row) => Number.isFinite(row.roundNumber));
 
   if (answers.length === 0) {
     return { leaderboard: [], viewerRank: null, viewerRoundByRound: null };
@@ -2615,7 +2804,6 @@ export async function getLiveShowdownState(
       currentQuestionIndex: null,
       activeQuestion: null,
       revealedAnswer: null,
-      emceeAnnouncement: null,
       viewerResult: null,
       nextSchedule: upcoming
         ? {
@@ -2676,7 +2864,6 @@ export async function getLiveShowdownState(
   let secondsRemaining = 1;
   let activeQuestion: LiveShowdownQuestionInternal | null = null;
   let revealedAnswer: string | null = null;
-  let emceeAnnouncement: string | null = null;
   let viewerResult: LiveShowdownViewerResult | null = null;
 
   if (roundElapsedMs < QUESTION_WINDOW_MS) {
@@ -2695,21 +2882,15 @@ export async function getLiveShowdownState(
     activeQuestion = await loadSessionQuestion(active.id, currentRound, questionIndex, occurrenceDate);
     if (activePhase !== "answering") {
       revealedAnswer = activeQuestion?.correctAnswer ?? null;
-      emceeAnnouncement = await settleClosestGuessQuestion(
-        active.id,
-        currentRound,
-        questionIndex,
-        activeQuestion?.correctAnswer ?? null,
-        occurrenceDate
-      );
-      viewerResult = await loadViewerResult(
-        viewerUserId,
-        active.id,
-        currentRound,
-        questionIndex,
-        activeQuestion?.correctNumericAnswer !== null,
-        occurrenceDate
-      );
+      viewerResult = activeQuestion?.isClosestGuess
+        ? await settleClosestGuessQuestion(
+            viewerUserId,
+            active.id,
+            activeQuestion,
+            occurrenceDate,
+            elapsedInQuestionMs < ANSWERING_MS + CLOSEST_GUESS_HOLD_MS
+          )
+        : await loadViewerResult(viewerUserId, active.id, currentRound, questionIndex, occurrenceDate);
     }
   } else {
     activePhase = "mid_game_break";
@@ -2717,21 +2898,9 @@ export async function getLiveShowdownState(
 
     const previousQuestion = await loadSessionQuestion(active.id, currentRound, QUESTIONS_PER_ROUND, occurrenceDate);
     revealedAnswer = previousQuestion?.correctAnswer ?? null;
-    emceeAnnouncement = await settleClosestGuessQuestion(
-      active.id,
-      currentRound,
-      QUESTIONS_PER_ROUND,
-      previousQuestion?.correctAnswer ?? null,
-      occurrenceDate
-    );
-    viewerResult = await loadViewerResult(
-      viewerUserId,
-      active.id,
-      currentRound,
-      QUESTIONS_PER_ROUND,
-      previousQuestion?.correctNumericAnswer !== null,
-      occurrenceDate
-    );
+    viewerResult = previousQuestion?.isClosestGuess
+      ? await settleClosestGuessQuestion(viewerUserId, active.id, previousQuestion, occurrenceDate, false)
+      : await loadViewerResult(viewerUserId, active.id, currentRound, QUESTIONS_PER_ROUND, occurrenceDate);
   }
 
   const isFinalResultsWindow =
@@ -2751,6 +2920,7 @@ export async function getLiveShowdownState(
   let viewerRank: number | null = null;
   let viewerRoundByRound: LiveShowdownViewerRoundSummary[] | null = null;
   if (activePhase === "mid_game_break") {
+    await settleMissedClosestGuessesOnce(active.id, currentRound, occurrenceDate, startMs);
     const board = await loadGameLeaderboard(
       active.id,
       occurrenceDate,
@@ -2783,7 +2953,6 @@ export async function getLiveShowdownState(
     secondsRemaining,
     activeQuestion: toPublicQuestion(activeQuestion, activePhase !== "answering"),
     revealedAnswer,
-    emceeAnnouncement,
     viewerResult,
     isFinalResultsWindow,
     currentRoundCategory,

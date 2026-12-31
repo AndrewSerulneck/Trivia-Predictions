@@ -133,8 +133,7 @@ opposite of polite SaaS copy.
 - **Title Case** for game names: *Hightop Speed Trivia*, *Hightop Sports
   Bingo™*. The ™ is part of the brand on the three competition products
   (Bingo, Pick 'Em, Fantasy) and is preserved verbatim.
-- **Sentence case** for everything else — rules bullets, error toasts,
-  emcee announcements.
+- **Sentence case** for everything else — rules bullets, error toasts.
 - **No oxford-period bullets.** Rules are written as imperative fragments,
   no terminating period: *"15 questions per round"*, *"15 seconds per question"*.
 
@@ -142,10 +141,9 @@ opposite of polite SaaS copy.
 
 - Errors are blunt and human: *"Join a venue first."* *"Venue session not
   found. Rejoin your venue."* — not "An error has occurred."
-- Punishments are stated as rules, not warnings: *"Forfeited Question. No
-  closing your browser or changing tabs during Live Trivia!"*
-- The emcee comments engine (`lib/liveShowdownComments.ts`) has a chatty,
-  smack‑talk register meant to read like a real MC mid‑round.
+- Punishments are stated as rules, not warnings: *"Question forfeited. Stay
+  in the app until you've answered."*
+- No joke lines or emcee in Live Trivia (Andrew, 2026-12-30).
 
 ### Emoji
 
@@ -166,7 +164,7 @@ opposite of polite SaaS copy.
 
 > **Eyebrow:** `LIVE TRIVIA RULES` &nbsp;·&nbsp; `ROUND 2 · QUESTION 7` &nbsp;·&nbsp; `ANSWER REVEAL`
 >
-> **Status:** `Next Live Trivia Showdown in 00:14:32`
+> **Status:** `Next Live Trivia in 00:14:32`
 >
 > **Rule:** *"Players get 30 seconds to type their answers."*
 >

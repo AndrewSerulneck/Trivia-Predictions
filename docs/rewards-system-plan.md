@@ -1,6 +1,6 @@
 # Rewards System — Implementation Plan
 
-> **Status:** Planning. No code written yet.
+> **Status:** Phases 1–7 done (see §6). CR-LT1 (prize progress, from the Live Trivia code review of 2026-12-30) awaits Andrew's OK.
 > **Owner:** Andrew
 > **Created:** 2026-07-20
 
@@ -380,6 +380,20 @@ behavior, fully inert. The rename is a straightforward cutover and need not be f
 | **5. Create Reward wizard (shared UI) + admin/partner wiring** ✅ **DONE (2026-07-20)** | Shared multi-step wizard (definition → cadence → prize → quantity → confirm). Replace admin Challenges form + owner Competitions gallery. API routes (`/api/owner/rewards`, admin equivalent). | **Sonnet 5** | **Medium-High** — UI-heavy, two host surfaces, but no novel logic. |
 | **6. Panel card states + Redeem Prizes rendering** ✅ **DONE (2026-07-20)** | Multi-winner card states (gauge / you-won→redeem / quota-exhausted congrats-to-winners). Card DTO + bootstrap additions. `PrizeWalletPanel` renders new prize shapes. | **Sonnet 5** | **Medium** — display logic + data plumbing. |
 | **7. Docs + process capture + E2E verify** ✅ **DONE (2026-07-20)** | Document "how to add a new reward" in **AGENTS.md** (new), **CLAUDE.md**, **SYSTEM_CONTEXT.md**. End-to-end browser verify with the `verify` skill (create Live Trivia reward, multi-winner win, redeem coupon). | **Sonnet 5** | **Low-Medium**. |
+
+| **CR-LT1. Prize progress never misses points** — awaiting Andrew's OK (2026-12-30) | Finding C24 of `docs/live-trivia-phone-hierarchy-plan.md`. See "CR-LT1" below | **Opus 5.6** | **High** — migration, and it decides who wins prizes |
+
+### CR-LT1. Prize progress never misses points
+
+**Finding (pre-existing, live, every game).** `applyChallengeCampaignPoints` (`lib/challengeCampaigns.ts:3018`, the write is at 3081) reads `points_earned`, adds to it and writes it back. A player on 90 earns 10
+from Live Trivia and 10 from another game at the same moment: both read 90 and both write 100, so 10 points are gone. Rare, but it can leave someone short of a prize they earned.
+
+1. Test first: two calls at once against a fake that lets both read before either writes. Today 100; after, 110.
+2. A migration adds one function that inserts the row or adds to it in a single statement (`insert … on conflict … do update set points_earned = challenge_campaign_progress.points_earned + excluded.points_earned returning points_earned`).
+   The table's first unique key had no `cycle_start` (`20260509003000`): check the current one before relying on it. `revoke all … from public, anon, authenticated` and `grant execute … to service_role`
+   (`tests/security-definer-execute-contract.test.ts`).
+3. Use the number it returns as `nextProgress`. Nothing else changes: which prizes count, the multiplier, and `award_cycle_winner`'s limit on winners. If the call fails, behave as today when the write fails.
+4. The old code keeps working with the function in place, so the migration can go first. **Cost:** one database call fewer per payment. Points already lost aren't paid back.
 
 ### Suggested build order note
 

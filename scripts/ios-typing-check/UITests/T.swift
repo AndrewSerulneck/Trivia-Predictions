@@ -1,7 +1,7 @@
 import XCTest
 
 /// Opens each screen on a simulated iPhone, taps its box, types, and saves a picture. Run by
-/// scripts/crowd-sourced-iphone.cjs, which reads the pictures. Nothing is judged here: an iPhone says a box is on screen
+/// scripts/lib/iphoneTyping.cjs, which reads the pictures. Nothing is judged here: an iPhone says a box is on screen
 /// when it hasn't painted it.
 final class T: XCTestCase {
   private let env = ProcessInfo.processInfo.environment
@@ -11,14 +11,26 @@ final class T: XCTestCase {
 
   private func type(in app: XCUIApplication, as name: String) {
     let box = app.webViews.textFields.firstMatch
+    // A game may have a button to tap first ("Join"), or open without it.
+    if let first = env["TAP_FIRST"], !first.isEmpty {
+      let button = app.webViews.buttons[first].firstMatch
+      for _ in 0..<100 where !box.exists && !button.exists { usleep(400_000) }
+      if !box.exists { usleep(400_000); button.tap() }
+    }
     guard box.waitForExistence(timeout: 40) else { return save("\(name)-nothing-to-tap", app) }
+    // "next": the box of the question after this one, 24 seconds on.
+    if name.contains("-next-") { sleep(24) }
     usleep(700_000)
-    box.tap()
+    // "untapped": the page opens the keyboard. Where it doesn't, nothing is typed, and the picture says so.
+    let isUntapped = name.hasSuffix("-untapped")
+    if !isUntapped { box.tap() }
     _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+    if isUntapped && !app.keyboards.firstMatch.exists { return save(name, app) }
     // The first keyboard on a new simulator opens under a tip.
     let tip = app.buttons["Continue"]
     if tip.exists { tip.tap(); usleep(400_000) }
     app.typeText(env["WORD"]!)
+    if name.hasSuffix("-leave") { return leave(app, as: name) }
     if name.hasSuffix("-again") {
       // Sent. A teammate goes on typing in the same box. For the player who is up it goes, and comes back a turn later.
       app.typeText("\n")
@@ -36,6 +48,20 @@ final class T: XCTestCase {
     save(name, app)
     drag(app)
     save("\(name)-dragged", app)
+  }
+
+  /// Goes to the Home Screen for 20 seconds, which freezes the page, and comes back. "answered" sends the word first.
+  private func leave(_ app: XCUIApplication, as name: String) {
+    if name.contains("-answered-") {
+      app.webViews.buttons["Submit"].firstMatch.tap()
+      usleep(1_500_000)
+    }
+    XCUIDevice.shared.press(.home)
+    sleep(20)
+    app.activate()
+    _ = app.webViews.firstMatch.waitForExistence(timeout: 10)
+    usleep(3_000_000)
+    save(name, app)
   }
 
   /// A finger down the page and back up it, between the box and the keyboard.

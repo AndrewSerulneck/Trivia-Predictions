@@ -209,7 +209,7 @@ describe("where they are on", () => {
 
   it("the ready-made designs don't load the tracker", async () => {
     render(createElement(StoryShareLauncher, { payload: result(1) }));
-    fireEvent.click(screen.getByRole("button", { name: "Use a design" }));
+    fireEvent.click(screen.getByRole("button", { name: "Design a victory post" }));
     for (let i = 0; i < 5; i += 1) await flush();
     expect(mocks.openFaceKit).not.toHaveBeenCalled();
   });
@@ -763,7 +763,7 @@ describe("a clip (V1)", () => {
     expect(liveNow().view()!.clip?.spec).toBe(liveNow().view()!.left);
     choose("Brainiac");
     expect(on()).toBe("Crown");
-    expect(["Clip", "Choose a photo", "Timer, 3 sec", "Use a design"].map(disabled)).toEqual([true, true, true, true]);
+    expect(["Clip", "Choose a photo", "Timer, 3 sec", "Design a post"].map(disabled)).toEqual([true, true, true, true]);
     await tap("Stop recording");
     expect(made.stop).toHaveBeenCalledTimes(1);
   });

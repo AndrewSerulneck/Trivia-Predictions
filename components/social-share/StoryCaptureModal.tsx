@@ -28,7 +28,7 @@ import {
   SHARE_PHOTO_FAILED,
   SHARE_PICTURE_FAILED,
   SHARE_RETAKE_LABEL,
-  SHARE_USE_DESIGN_LABEL,
+  SHARE_DESIGN_LABEL,
   SHARE_VENUE_LOADING,
   shareTagNudge,
 } from "@/lib/socialShare/copyPresets";
@@ -594,7 +594,7 @@ export function StoryCaptureModal({
   const useDesignButton = (
     <QuietButton onClick={openDesigns} disabled={sharing}>
       <LayoutTemplate className="h-4 w-4" aria-hidden="true" />
-      {SHARE_USE_DESIGN_LABEL}
+      {SHARE_DESIGN_LABEL}
     </QuietButton>
   );
 

@@ -1,4 +1,5 @@
-import { parseLargePureNumberAnswer } from "@/lib/liveShowdownClosestGuess";
+import { closestGuessNumber } from "@/lib/liveShowdownClosestGuess";
+import { LIVE_FORFEIT } from "@/lib/liveTriviaShared";
 import { callJson, claimFor, jsonOf } from "@/lib/openai/responses.cjs";
 
 // The AI answer judge for Live Trivia write-ins (docs/admin-simplification-plan.md Phase 10, D13). It asks OpenAI
@@ -36,11 +37,11 @@ export type LiveJudgeVerdict = "correct" | "incorrect";
 
 /** The question as the judge sees it. `answers[0]` is the official answer; the rest are accepted too. */
 export interface LiveJudgeItem {
+  /** Never sent. It says whether "1984" is a year or the novel (`closestGuessNumber`). */
+  slug: string;
   question: string;
   answers: readonly string[];
 }
-
-export const LIVE_FORFEIT = "__FORFEIT__";
 
 /** What the player typed, as sent: control and format characters and runs of spaces become one space; capped. */
 export const cleanTyped = (text: unknown): string =>
@@ -53,13 +54,13 @@ const keyOf = (item: LiveJudgeItem): string[] =>
 
 /**
  * Whether the judge may be asked at all. Never: a forfeit or an empty answer, a question with no answer, or a
- * closest-guess question (a big number or a year: the nearest guess wins, so there is nothing to judge).
+ * closest-guess question (the answer is a number: the nearest guess wins, so there is nothing to judge).
  */
 export const liveJudgeable = (item: LiveJudgeItem, typed: unknown): boolean => {
   const answers = keyOf(item);
   if (!answers.length || !String(item.question ?? "").trim()) return false;
   if (typeof typed !== "string" || typed.trim() === LIVE_FORFEIT || !cleanTyped(typed)) return false;
-  return parseLargePureNumberAnswer(answers[0]) === null;
+  return closestGuessNumber(item.slug, answers[0]) === null;
 };
 
 const INSTRUCTIONS = `Grade one written answer in a bar trivia game. You get the question and its answer key: the first answer is the official one, any others are also accepted. Decide whether what the player typed is correct.
