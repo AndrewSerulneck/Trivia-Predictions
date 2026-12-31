@@ -33,6 +33,7 @@ export const useStoryCamera = (active: boolean, onResult: (result: StoryCameraRe
   const sessionRef = useRef<StoryCameraSession | null>(null);
   // Only the newest request may change anything: a permission question can be answered long after the player moved on.
   const requestRef = useRef(0);
+  const askingRef = useRef<AbortController | null>(null);
   const onResultRef = useRef(onResult);
   useEffect(() => {
     onResultRef.current = onResult;
@@ -40,6 +41,8 @@ export const useStoryCamera = (active: boolean, onResult: (result: StoryCameraRe
 
   const release = useCallback(() => {
     requestRef.current += 1;
+    askingRef.current?.abort();
+    askingRef.current = null;
     sessionRef.current?.stop();
     sessionRef.current = null;
     setStream(null);
@@ -49,9 +52,11 @@ export const useStoryCamera = (active: boolean, onResult: (result: StoryCameraRe
     // Let go first: a phone runs one camera at a time.
     release();
     const request = requestRef.current;
+    const asking = new AbortController();
+    askingRef.current = asking;
     setState("requesting");
     try {
-      const session = await webStoryPlatform.requestCameraSession(asked);
+      const session = await webStoryPlatform.requestCameraSession(asked, asking.signal);
       if (request !== requestRef.current) {
         session.stop();
         return null;

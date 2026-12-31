@@ -51,7 +51,8 @@ grant select on table public.trivia_questions, public.trivia_session_questions t
 ### 5. Facts and traps
 
 - "The public key" is not the only outsider. Joining calls `signInAnonymously`, so every phone holds an `authenticated` session. Check policies for both roles.
-- Production has migration `20261230170000` (the selfie filter column), which is only on `feat/funny-selfie-filters`. `supabase db push` refuses when a production migration is missing locally. Copy `supabase/` to a scratch folder, add that file from its branch, and use `supabase --workdir <folder> db push --remote=pkmxupsayzshvpirkaav`, with `--dry-run` first and then `--yes`.
+- `supabase db push` refuses when production has a migration that is missing locally. That happened here with `20261230170000` (selfie filters), which is on `main` since PR #142. If it happens again: copy `supabase/` to a scratch folder, add the missing file from its branch, and use `supabase --workdir <folder> db push --remote=pkmxupsayzshvpirkaav`, `--dry-run` first, then `--yes`.
+- Merging `main` here kept this branch's `app/trivia/live/page.tsx`, and `main`'s `SelfieCamera.tsx` with this branch's `SHARE_DESIGN_LABEL`. The closest-guess code needs every accepted answer, so `options` is on `LiveShowdownQuestionInternal` only. Never add it to `LiveShowdownQuestionPublic` or `toPublicQuestion`.
 - `supabase migration new` waits for standard input in a script: add `</dev/null`.
 - `supabase db query --remote=pkmxupsayzshvpirkaav --read-only -f file.sql` reads production without a link.
 - Garden State Bar (`venue-garden-state-bar`) has a 14-round game every Wednesday, Thursday and Friday from 3 PM Eastern: a real game to look at.
@@ -71,6 +72,8 @@ Commands: `npm run test`, `npm run lint`, `npx tsc --noEmit`. Never run typechec
 | Real route on a local server without `.env.local` | No cookie: 403. Another player's id: 403. Own cookie: passes the check, then 500 because no database was configured |
 | Real page in Playwright, made-up game | Question and picture shown, answer sent, answer and Report shown on the reveal, no page errors |
 | Production database after the migration | Public key refused on both tables; `venues` still 200; `/api/trivia` (Speed Trivia) still returns 15 questions |
+| Production after the deploy, Garden State Bar's real game, 2026-12-30 about 19:16 to 19:25 Eastern | Answers open: no `options`, no `questionId`, no answer. Answer shown: `questionId` and the answer are there, still no `options`. `submit-answer` with a made-up player and no cookie: 403 |
+| This branch after merging `main` | Lint and typecheck clean. No single full run was green: the Mac slept with its lid closed and tests timed out. Every failed file was rerun; the last run (186 files, all Live Trivia tests included, 60 s limits) had 3,357 pass and 2 fail. One was a renamed button in `tests/funny-selfie-sheet.test.ts`, fixed. The other, in `tests/components.question-review-lists.test.ts` (same as `main`), looks like timing, not proven: a different test fails each time. On their own, those tests passed 2 of 3 repeats; the third took 260 s instead of about 5, probably asleep, and one failed. Run the full suite once, plugged in with the lid open, before the push |
 
 Not checked: a real answer from a real phone or from the phone apps. They load the same website, and Pick 'Em already relies on the same cookie.
 

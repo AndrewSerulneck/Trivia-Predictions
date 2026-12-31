@@ -184,6 +184,8 @@ export const useShareDestinations = ({ isOpen, story, blob, fileName, video, ven
 
   return {
     sharing: sendState === "sharing",
+    /** From the tap until the picture is handed over, whichever way it goes. */
+    busy: busy || sendState === "sharing",
     result,
     hint,
     canSend: venueReady && blob !== null && sendState !== "sharing" && !busy,

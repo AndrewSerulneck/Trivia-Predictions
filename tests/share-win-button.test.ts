@@ -94,7 +94,7 @@ describe("Phase 9c — sharing a win", () => {
     expect(read("app/api/analytics/events/route.ts")).toContain("STORY_SHARE_GAME_TYPES");
     const migrations = fs
       .readdirSync(path.join(root, "supabase/migrations"))
-      .filter((name) => name.includes("story_share_events"))
+      .filter((name) => name.includes("story_share_events") && /game_type in \(/.test(read(`supabase/migrations/${name}`)))
       .sort();
     const latest = read(`supabase/migrations/${migrations[migrations.length - 1]}`);
     for (const gameType of STORY_SHARE_GAME_TYPES) {

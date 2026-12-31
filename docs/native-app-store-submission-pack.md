@@ -119,6 +119,9 @@ check but declaring it is the safe reading — VERIFY with Andrew's legal review
 Not collected: name, email, phone, address, contacts, photos/videos (story pictures stay on the phone), health,
 financial info, purchases, browsing history, search history, sensitive info.
 
+**Selfie filters that follow a face (checked 2026-12-30, `docs/funny-selfie-filters-plan.md` F4):** no new answer on Apple or Google. The face is found on the phone and
+nothing about it is saved or sent, which neither store counts as collected. The name of the filter used is part of Product Interaction / App interactions.
+
 ## 5. Apple age rating (answer honestly; this is the proposed set)
 
 | Question | Answer |

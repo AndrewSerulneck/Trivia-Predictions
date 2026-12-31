@@ -18,6 +18,8 @@ import { buildStorySharePayload } from "@/lib/socialShare/storyPayloads";
 
 const mocks = vi.hoisted(() => ({
   native: false,
+  instagram: false,
+  shareToInstagram: vi.fn(),
   requestCameraSession: vi.fn(),
   hasSecondCamera: vi.fn(async () => true),
   captureFrame: vi.fn(async (_input: { source: unknown; spec: unknown }) => new Blob(["selfie"], { type: "image/png" })),
@@ -55,9 +57,9 @@ vi.mock("@/lib/nativeApp", async (importOriginal) => ({
   isNativeApp: () => mocks.native,
 }));
 vi.mock("@/lib/nativeInstagramStories", () => ({
-  getInstagramStorySupport: async () => ({ picture: false, video: false }),
+  getInstagramStorySupport: async () => ({ picture: mocks.instagram, video: false }),
   NO_INSTAGRAM_STORY: { picture: false, video: false },
-  shareToInstagramStory: vi.fn(),
+  shareToInstagramStory: mocks.shareToInstagram,
 }));
 vi.mock("@/lib/copyText", () => ({ copyText: async () => true }));
 vi.mock("@/lib/haptics", () => ({ haptic: vi.fn() }));
@@ -68,6 +70,8 @@ vi.mock("@/components/social-share/useShareVenue", () => ({
     ready: true,
   }),
 }));
+
+import { scrollLikeABrowser } from "./helpers/filterTray";
 
 const { StoryShareLauncher } = await import("@/components/social-share/StoryShareLauncher");
 
@@ -124,6 +128,7 @@ const xhrSpy = vi.fn();
 beforeEach(() => {
   tracks = [];
   mocks.native = false;
+  mocks.instagram = false;
   mocks.requestCameraSession.mockReset().mockImplementation(async (facing: StoryCameraFacing) => openCamera(facing));
   mocks.hasSecondCamera.mockReset().mockResolvedValue(true);
   mocks.captureFrame.mockReset().mockResolvedValue(new Blob(["selfie"], { type: "image/png" }));
@@ -132,6 +137,7 @@ beforeEach(() => {
   mocks.loadChosenPhoto.mockReset().mockImplementation(async () => ({ photo: true }) as unknown as HTMLCanvasElement);
   window.sessionStorage.clear();
   window.localStorage.clear();
+  scrollLikeABrowser();
   vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(xhrSpy);
   let count = 0;
@@ -179,7 +185,7 @@ describe("the camera", () => {
   it("opens with the tap, takes the picture, and shares that picture", async () => {
     await openSelfie();
     expect(mocks.requestCameraSession).toHaveBeenCalledTimes(1);
-    expect(mocks.requestCameraSession).toHaveBeenCalledWith("user");
+    expect(mocks.requestCameraSession).toHaveBeenCalledWith("user", expect.any(AbortSignal));
     expect(maybe("Instagram Story")).toBeNull();
     await takeSelfie();
     tap("Instagram Story");
@@ -208,23 +214,27 @@ describe("the camera", () => {
     expect(tracks[1].stop).toHaveBeenCalled();
   });
 
-  it("filters: a tap or a sideways swipe; an up-and-down swipe scrolls", async () => {
+  it("filters: a tap, an arrow key or a sideways swipe; it stops at both ends, and an up-and-down swipe scrolls", async () => {
     await openSelfie();
     expect(filterOn()).toBe("House Lights");
-    fireEvent.click(screen.getByRole("radio", { name: "Bar Print" }));
-    expect(filterOn()).toBe("Bar Print");
     const stage = screen.getByRole("region", { name: "Story camera preview" }).parentElement!;
     const swipe = (dx: number, dy: number) => {
-      fireEvent.pointerDown(stage, { clientX: 200, clientY: 200 });
-      fireEvent.pointerUp(stage, { clientX: 200 + dx, clientY: 200 + dy });
+      fireEvent.pointerDown(stage, { clientX: 200, clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(stage, { clientX: 200 + dx, clientY: 200 + dy, isPrimary: true });
     };
-    swipe(-80, 5);
-    expect(filterOn()).toBe("House Lights");
     swipe(80, 5);
-    expect(filterOn()).toBe("Bar Print");
+    expect(filterOn()).toBe("House Lights");
+    swipe(-80, 5);
+    expect(filterOn()).toBe("Champion Card");
     swipe(50, 200);
     swipe(-10, 0);
+    expect(filterOn()).toBe("Champion Card");
+    fireEvent.click(screen.getByRole("radio", { name: "Bar Print" }));
+    swipe(-80, 5);
     expect(filterOn()).toBe("Bar Print");
+    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowLeft" });
+    expect(filterOn()).toBe("Champion Card");
+    expect(document.activeElement?.textContent).toBe("Champion Card");
   });
 
   it("a new filter or size redraws the same photo, and the old picture can't be shared meanwhile", async () => {
@@ -246,6 +256,92 @@ describe("the camera", () => {
     expect(mocks.snapshot).toHaveBeenCalledTimes(1);
     // One photo, however often it was redrawn.
     expect(events().filter((event) => event.type === "story_capture_completed")).toHaveLength(1);
+  });
+
+  describe("while the row of filters moves (R6)", () => {
+    const row = () => screen.getByRole("radiogroup");
+    /** A flick, part of the way: the browser goes on moving the row after the finger has left. */
+    const flick = (places: number) => act(() => {
+      fireEvent.pointerDown(row());
+      row().scrollLeft = places * 72;
+      fireEvent.scroll(row());
+    });
+    const canSend = () => !named("Instagram Story").hasAttribute("disabled");
+
+    it("the last picture can't be shared under another filter's name", async () => {
+      await openSelfie();
+      await takeSelfie();
+      flick(0.3);
+      expect([filterOn(), canSend()]).toEqual(["House Lights", true]);
+      flick(1.8);
+      expect([filterOn(), canSend()]).toEqual(["Bar Print", false]);
+      tap("Instagram Story");
+      await settle();
+      expect(mocks.shareImage).not.toHaveBeenCalled();
+      // Back where it was: the picture was right all along.
+      flick(0.1);
+      expect([filterOn(), canSend()]).toEqual(["House Lights", true]);
+      flick(2);
+      await settle(200);
+      expect([filterOn(), canSend()]).toEqual(["Bar Print", true]);
+      tap("Instagram Story");
+      await waitFor(() => expect(mocks.shareImage).toHaveBeenCalledTimes(1));
+    });
+
+    it("nor from the panel that opens when sharing fails", async () => {
+      mocks.shareImage.mockResolvedValueOnce({ status: "failed", fallbackRecommended: true, reason: "test" } as never);
+      await openSelfie();
+      await takeSelfie();
+      tap("More");
+      await waitFor(() => expect(maybe("Try share sheet")).not.toBeNull());
+      flick(1.8);
+      expect(named("Try share sheet").hasAttribute("disabled")).toBe(true);
+      await settle();
+      expect(named("Save image").hasAttribute("disabled")).toBe(true);
+    });
+
+    it.each(["the share sheet", "Instagram, straight from the app"])("a row still moving when the share opens goes back, and the picture stays: %s", async (way) => {
+      let finish: () => void = () => undefined;
+      const direct = way !== "the share sheet";
+      mocks.native = mocks.instagram = direct;
+      if (direct) mocks.shareToInstagram.mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve("opened"))));
+      else mocks.shareImage.mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve({ status: "shared", fallbackRecommended: false } as never))));
+      await openSelfie();
+      await takeSelfie();
+      const drawn = mocks.captureFrame.mock.calls.length;
+      flick(0.3);
+      tap("Instagram Story");
+      await settle();
+      expect(direct ? mocks.shareToInstagram : mocks.shareImage).toHaveBeenCalledTimes(1);
+      flick(1.8);
+      expect(filterOn()).toBe("House Lights");
+      await settle(200);
+      expect([filterOn(), row().scrollLeft]).toEqual(["House Lights", 0]);
+      await act(async () => finish());
+      await settle(200);
+      expect([filterOn(), mocks.captureFrame.mock.calls.length, canSend()]).toEqual(["House Lights", drawn, true]);
+    });
+
+    it("a finger on the picture when the share opens: the row goes back, and swiping works afterwards", async () => {
+      let finish: () => void = () => undefined;
+      mocks.shareImage.mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve({ status: "shared", fallbackRecommended: false } as never))));
+      await openSelfie();
+      await takeSelfie();
+      const stage = screen.getByRole("region", { name: "Story camera preview" }).parentElement!;
+      Object.defineProperty(stage, "clientWidth", { value: 360, configurable: true });
+      const at = (clientX: number) => ({ clientX, clientY: 200, pointerId: 1, isPrimary: true });
+      fireEvent.pointerDown(stage, at(300));
+      fireEvent.pointerMove(stage, at(210));
+      expect(row().scrollLeft).toBe(18);
+      tap("Instagram Story");
+      await settle(200);
+      fireEvent.pointerUp(stage, at(210));
+      expect([filterOn(), row().scrollLeft, row().dataset.dragged]).toEqual(["House Lights", 0, undefined]);
+      await act(async () => finish());
+      flick(1);
+      await settle(200);
+      expect(filterOn()).toBe("Champion Card");
+    });
   });
 
   it("Retake goes back to the live camera; it doesn't shoot at once or ask again", async () => {
@@ -282,7 +378,7 @@ describe("the camera", () => {
     await openSelfie();
     tap("Flip camera");
     await settle();
-    expect(mocks.requestCameraSession).toHaveBeenLastCalledWith("environment");
+    expect(mocks.requestCameraSession).toHaveBeenLastCalledWith("environment", expect.any(AbortSignal));
     expect(tracks[0].stop).toHaveBeenCalled();
     mocks.requestCameraSession.mockRejectedValueOnce(cameraError("unknown"));
     tap("Flip camera");
@@ -552,7 +648,7 @@ describe("the photo never leaves the phone (I6)", () => {
 
   it("nothing on the photo's way can send or store it", () => {
     const files = [
-      ...fs.readdirSync(path.join(root, "components/social-share")).filter((file) => /^(Selfie|useSelfie|useStoryCamera|useShutter|CameraViewport|StoryCaptureModal|SharePicture)/.test(file)).map((file) => `components/social-share/${file}`),
+      ...fs.readdirSync(path.join(root, "components/social-share")).filter((file) => /^(Selfie|useSelfie|FilterTray|useFilterTray|useFaceKit|useStoryCamera|useShutter|CameraViewport|StoryCaptureModal|SharePicture)/.test(file)).map((file) => `components/social-share/${file}`),
       "lib/socialShare/chosenPhoto.ts",
       "lib/socialShare/cameraSession.ts",
       "lib/socialShare/livePicture.ts",

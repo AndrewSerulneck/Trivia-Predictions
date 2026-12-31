@@ -100,9 +100,9 @@ export type LiveTriviaSeedSlot = {
 
 export type LiveShowdownQuestionPublic = {
   id: string;
-  questionId: string;
+  /** The question's slug, for Report. Only once the answer is on screen. */
+  questionId?: string;
   question: string;
-  options: string[];
   category: string | null;
   difficulty: string | null;
   roundNumber: number;
@@ -112,6 +112,9 @@ export type LiveShowdownQuestionPublic = {
 };
 
 type LiveShowdownQuestionInternal = LiveShowdownQuestionPublic & {
+  questionId: string;
+  /** Every accepted answer. Never sent to a phone. */
+  options: string[];
   correctAnswer: string | null;
   correctNumericAnswer: number | null;
 };
@@ -968,25 +971,28 @@ function mapQuestionInternal(
     id: row.id,
     questionId,
     question: row.question,
-    options,
     category: row.category ?? null,
     difficulty: row.difficulty ?? null,
     roundNumber: sessionRow.round_number,
     questionIndex: sessionRow.question_index,
     isClosestGuess: correctNumericAnswer !== null,
     imageUrl: row.image_url ?? null,
+    options,
     correctAnswer,
     correctNumericAnswer,
   };
 }
 
-function toPublicQuestion(question: LiveShowdownQuestionInternal | null): LiveShowdownQuestionPublic | null {
+/** What a phone is given: only what its screen uses (tests/lib.live-trivia-public-question.test.ts). */
+function toPublicQuestion(
+  question: LiveShowdownQuestionInternal | null,
+  isRevealed: boolean
+): LiveShowdownQuestionPublic | null {
   if (!question) return null;
   return {
     id: question.id,
-    questionId: question.questionId,
+    ...(isRevealed ? { questionId: question.questionId } : {}),
     question: question.question,
-    options: question.options,
     category: question.category,
     difficulty: question.difficulty,
     roundNumber: question.roundNumber,
@@ -2941,7 +2947,7 @@ export async function getLiveShowdownState(
     currentQuestionIndex,
     activePhase,
     secondsRemaining,
-    activeQuestion: toPublicQuestion(activeQuestion),
+    activeQuestion: toPublicQuestion(activeQuestion, activePhase !== "answering"),
     revealedAnswer,
     viewerResult,
     isFinalResultsWindow,

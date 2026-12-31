@@ -1,3 +1,4 @@
+import type { FunnyFilterId } from "@/lib/faceFilters/filters";
 import type { StoryShareGameType } from "./shareGames";
 
 export type { StoryShareGameType } from "./shareGames";
@@ -327,6 +328,8 @@ export interface StoryRenderSpec {
   mirrorPreview: boolean;
   /** A selfie filter's photo windows and color treatment; absent = the photo fills the picture untouched. */
   photoLayers?: readonly StoryPhotoLayer[] | null;
+  /** A funny filter drawn on the players' faces (lib/faceFilters), in place of the plain photo. Without a face, the photo. */
+  faceArt?: FunnyFilterId | null;
   /** Painted when there is no photo (the ready-made designs). */
   background?: StoryFill | null;
   /** Pictures right on the background, under every shape (a bar's photo in its post, lib/promo/posts/). Not with a selfie. */
@@ -343,6 +346,26 @@ export interface StoryRenderSpec {
   effects?: StoryEffectLayers | null;
 }
 
+/** The part of the photo in the picture, as shares of its width and height. */
+export interface PhotoCrop {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface FaceArtInput {
+  filter: FunnyFilterId;
+  source: CanvasImageSource;
+  crop: PhotoCrop;
+  width: number;
+  height: number;
+  mirrored: boolean;
+}
+
+/** Draws a funny filter with the photo it sits on (lib/faceFilters/faceKit.ts). False: nobody to draw it on, and nothing drawn. */
+export type FaceArtist = (context: CanvasRenderingContext2D, input: FaceArtInput) => boolean;
+
 export interface StoryBlocks {
   shapes: StoryShapeBlock[];
   textBlocks: StoryTextBlock[];
@@ -351,6 +374,8 @@ export interface StoryBlocks {
 export interface StoryShareFrameCaptureInput<FrameSource = unknown> {
   source: FrameSource;
   spec: StoryRenderSpec;
+  /** Draws the spec's `faceArt`. */
+  faceArtist?: FaceArtist | null;
   exportMirrored?: boolean;
   outputType?: string;
   quality?: number;
@@ -363,7 +388,7 @@ export interface StorySharePlatformAdapter<
   id: string;
   detectCapabilities: () => StoryShareCapabilitySnapshot;
   getCameraPermissionState: () => Promise<CameraPermissionState>;
-  requestCameraSession: (facing: StoryCameraFacing) => Promise<CameraSession>;
+  requestCameraSession: (facing: StoryCameraFacing, signal?: AbortSignal) => Promise<CameraSession>;
   /** More than one camera to flip between. Ask once a camera is open: before that, a browser may not say. */
   hasSecondCamera: () => Promise<boolean>;
   captureFrame: (input: StoryShareFrameCaptureInput<FrameSource>) => Promise<Blob>;

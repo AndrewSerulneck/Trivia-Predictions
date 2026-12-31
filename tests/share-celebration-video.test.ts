@@ -161,7 +161,7 @@ describe("moving effects stay off the content (every moving frame)", () => {
     const hits: string[] = [];
     for (const [payload, filter] of PAYLOADS.flatMap((each) => SELFIE_FILTER_ORDER.map((id) => [each, id] as const))) {
       const prepared = prepareStorySharePayload(payload);
-      const face = shareDesignCelebrationStage(prepared, "selfie", "story", filter).face!;
+      const face = shareDesignCelebrationStage(prepared, "selfie", "story", filter).faces[0];
       const animation = buildShareDesignAnimation(prepared, "selfie", "story", { filter, effects: ["lasers"] });
       for (const t of MOVING_FRAMES) {
         const beams = animation.effectsAt(t).behind.filter((block: StoryShapeBlock) => block.transform);

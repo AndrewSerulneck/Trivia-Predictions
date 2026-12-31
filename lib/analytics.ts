@@ -13,6 +13,7 @@ import type {
   StorySharePipelineStatus,
   StoryShareTemplateVariant,
 } from "@/lib/socialShare/contracts";
+import type { SelfieLookId } from "@/lib/socialShare/selfieFilters";
 
 export type AnalyticsConsent = "granted" | "denied";
 // Must stay inside game_sessions_type_valid (latest: 20261130233000_game_sessions_crowd_sourced.sql): one name it doesn't
@@ -43,6 +44,8 @@ export interface StoryShareAnalyticsContext {
   gameType: StoryShareGameType;
   /** A selfie, a photo from the phone, or a ready-made design; never the picture itself. */
   pictureKind?: StorySharePictureKind | null;
+  /** The filter on the selfie or photo; its name only, never anything about the face. */
+  selfieFilter?: SelfieLookId | null;
   templateVariant?: StoryShareTemplateVariant | null;
   finalRank?: number | null;
   finalPoints?: number | null;
@@ -91,6 +94,7 @@ type QueuedEvent = {
   dataSource?: "geolocation" | "signup";
   storyShareId?: string;
   pictureKind?: StorySharePictureKind | null;
+  selfieFilter?: SelfieLookId | null;
   templateVariant?: StoryShareTemplateVariant | null;
   fallbackMode?: StoryShareFallbackMode | null;
   externalAppTarget?: StoryExternalAppTarget | null;
@@ -481,6 +485,7 @@ function enqueueStoryShareEvent(input: StoryShareAnalyticsEventInput) {
     venueId: input.venueId,
     storyShareId,
     pictureKind: input.pictureKind ?? null,
+    selfieFilter: input.selfieFilter ?? null,
     templateVariant: input.templateVariant ?? null,
     fallbackMode: input.fallbackMode ?? null,
     externalAppTarget: input.externalAppTarget ?? null,

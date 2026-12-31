@@ -57,6 +57,8 @@ Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-gr
 [A-CR.3](instagram-growth-plan_PHASE_A-CR.3_HANDOFF.md),
 [A-CR.1](instagram-growth-plan_PHASE_A-CR.1_HANDOFF.md), [A-CR.2](instagram-growth-plan_PHASE_A-CR.2_HANDOFF.md).
 
+**Funny selfie filters for Live Trivia** (planned 2026-12-29) extend part A in their own plan: [funny-selfie-filters-plan.md](funny-selfie-filters-plan.md).
+
 Each phase ends with `docs/instagram-growth-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
 **This repo is public:** no partner names, customer counts or revenue in this plan or its handoffs.
 

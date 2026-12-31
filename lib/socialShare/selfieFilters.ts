@@ -1,3 +1,4 @@
+import { FUNNY_FILTER_NAMES, isFunnyFilter, type FunnyFilterId } from "@/lib/faceFilters/filters";
 import type {
   StoryFill,
   StoryImageBlock,
@@ -26,10 +27,14 @@ import { SHARE_LOGO_SRC } from "./storyAssets";
  */
 
 export type SelfieFilterId = keyof typeof SHARE_FILTER_NAMES;
+/** Any look a selfie can take: one of these filters, or a funny one drawn from the face (docs/funny-selfie-filters-plan.md). */
+export type SelfieLookId = SelfieFilterId | FunnyFilterId;
 
 /** The order players swipe through; the camera opens on the first (I24). */
 export const SELFIE_FILTER_ORDER: readonly SelfieFilterId[] = ["house-lights", "champion-card", "bar-print"];
 export const DEFAULT_SELFIE_FILTER: SelfieFilterId = SELFIE_FILTER_ORDER[0];
+/** Every look there is; `story_share_events.selfie_filter` takes these and nothing else. */
+export const SELFIE_LOOK_IDS: readonly SelfieLookId[] = [...SELFIE_FILTER_ORDER, ...(Object.keys(FUNNY_FILTER_NAMES) as FunnyFilterId[])];
 
 interface Rect {
   x: number;
@@ -362,9 +367,11 @@ export const SELFIE_FILTERS: Record<SelfieFilterId, { name: string; layout: (inp
   "bar-print": { name: SHARE_FILTER_NAMES["bar-print"], layout: barPrint },
 };
 
-/** One filter's picture for a win, at a size. */
-export const buildSelfieLayout = (payload: StorySharePayload, filter: SelfieFilterId, frame: SelfieFrame): SelfieLayout =>
-  SELFIE_FILTERS[filter].layout({
+export const selfieLookName = (look: SelfieLookId): string => (isFunnyFilter(look) ? FUNNY_FILTER_NAMES[look] : SELFIE_FILTERS[look].name);
+
+/** One look's picture for a win, at a size. A funny one is House Lights around the drawn face, and House Lights without a face. */
+export const buildSelfieLayout = (payload: StorySharePayload, look: SelfieLookId, frame: SelfieFrame): SelfieLayout =>
+  SELFIE_FILTERS[isFunnyFilter(look) ? "house-lights" : look].layout({
     frame,
     words: shareWinWords(payload),
     bar: barLinesOf(payload),

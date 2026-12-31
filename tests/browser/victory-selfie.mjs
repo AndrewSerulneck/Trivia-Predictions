@@ -68,7 +68,7 @@ const openPage = async (browser, html, { width, height, init }) => {
 const checkLayout = async (page, label) => {
   const { width, scrollWidth, buttons, small } = await page.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]') ?? document.body;
-    const visible = [...dialog.querySelectorAll("button")].filter((button) => button.offsetParent && !button.closest('[aria-label="Share to"]'));
+    const visible = [...dialog.querySelectorAll("button")].filter((button) => button.offsetParent && !button.closest('[aria-label="Share to"], [role="radiogroup"]'));
     return {
       width: innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
@@ -135,8 +135,17 @@ const withCamera = async (html) => {
       await page.waitForTimeout(400);
       await shoot(page, `${width}-3-swiped`);
 
-      const shutter = await button(page, "Take the picture").locator("span").boundingBox();
-      assert(Math.abs(shutter.width - shutter.height) < 1, `${width}: the shutter is ${shutter.width}×${shutter.height}`);
+      // The ring is round, on the screen without scrolling, and exactly over the filter that is on.
+      const [shutter, chosen] = [await button(page, "Take the picture").boundingBox(), await page.getByRole("radio", { checked: true }).boundingBox()];
+      assert.deepEqual([shutter.width, shutter.height, chosen.width, chosen.height], [78, 78, 60, 60], `${width}`);
+      assert(shutter.y >= 0 && shutter.y + shutter.height <= height, `${width}: the shutter is off the screen`);
+      assert(Math.abs(shutter.x + 39 - chosen.x - 30) < 1.5 && Math.abs(shutter.y + 39 - chosen.y - 30) < 1.5, `${width}: the ring isn't over the filter`);
+      // The next one along is on the screen too, and a tap on it chooses it; the last one is an end.
+      await page.getByRole("radio", { name: "Bar Print" }).click();
+      await page.getByRole("radio", { name: "Bar Print", checked: true }).waitFor();
+      await page.waitForTimeout(500);
+      await page.getByRole("radiogroup").press("ArrowRight");
+      await page.getByRole("radio", { name: "Bar Print", checked: true }).waitFor();
       await button(page, "Flip camera").click();
       await page.waitForFunction(() => [...document.querySelectorAll("button")].some((item) => item.getAttribute("aria-label") === "Take the picture" && !item.disabled));
 
@@ -148,7 +157,26 @@ const withCamera = async (html) => {
       await checkLayout(page, `${width} review`);
       await shoot(page, `${width}-5-review`);
 
-      await page.getByRole("radio", { name: "Bar Print" }).click();
+      await page.getByRole("radio", { name: "Bar Print", checked: true }).waitFor();
+      // While the row runs on to another filter, the picture of the last one can't be sent.
+      const row = page.getByRole("radiogroup");
+      const canSend = () => page.evaluate(() => ![...document.querySelectorAll("button")].find(({ textContent }) => textContent === "Facebook").disabled);
+      for (const [place, name] of [[1, "Champion Card"], [0, "House Lights"], [2, "Bar Print"]]) {
+        await row.evaluate((item, left) => {
+          item.style.scrollSnapType = "none";
+          let by = 2;
+          window.__running = setInterval(() => (item.scrollLeft = left + (by = -by)), 20);
+        }, place * 72);
+        await page.getByRole("radio", { name, checked: true }).waitFor();
+        await page.waitForTimeout(300);
+        assert.equal(await canSend(), false, `${width}: ${name} is in the ring over another picture`);
+        await row.evaluate((item) => {
+          clearInterval(window.__running);
+          item.style.scrollSnapType = "";
+        });
+        await ready(page);
+        await page.getByRole("radio", { name, checked: true }).waitFor();
+      }
       await button(page, "Post").click();
       await ready(page);
       await shoot(page, `${width}-6-print-post`);
