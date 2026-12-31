@@ -6,7 +6,7 @@ production** (`pkmxupsayzshvpirkaav`) and verified; code is committed and pushed
 `docs/supabase-data-api-grants-plan_PHASE_2_HANDOFF.md` (Phase 1's note:
 `docs/supabase-data-api-grants-plan_PHASE_1_HANDOFF.md`).
 
-**Follow-up (2026-12-30):** the public key's access to `trivia_questions` is removed by CR1.2 in [live-trivia-phone-hierarchy-plan.md](live-trivia-phone-hierarchy-plan.md), awaiting Andrew's OK.
+**Follow-up (2026-12-30):** browser access to `trivia_questions` and `trivia_session_questions` was removed on 2026-12-30 by `20261230210703_question_tables_server_only.sql` (CR1.2 in [live-trivia-phone-hierarchy-plan.md](live-trivia-phone-hierarchy-plan.md)). `live_showdown_answers` and `trivia_answers` are next: CR1.6 there, awaiting Andrew's OK.
 
 ## Summary for Andrew
 

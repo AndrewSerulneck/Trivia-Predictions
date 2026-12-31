@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). Phase 5 (round break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_5_HANDOFF.md). Phase 6 (before the game, and arriving in the middle) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_6_HANDOFF.md). Phase 7 (final screen, small messages, share buttons) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_7_HANDOFF.md). Phase 8 (CR1, the code review) done 2026-12-30: 25 findings, [handoff](live-trivia-phone-hierarchy-plan_PHASE_8_HANDOFF.md). **Next: CR1.1 to CR1.5, awaiting Andrew's OK, then Phase 9.** Recommended: CR1.1 and CR1.2 first and by themselves, because the answers can be read on the live site today. **Don't push this branch before those two are live: the repo is public and this plan describes the hole.**
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). Phase 5 (round break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_5_HANDOFF.md). Phase 6 (before the game, and arriving in the middle) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_6_HANDOFF.md). Phase 7 (final screen, small messages, share buttons) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_7_HANDOFF.md). Phase 8 (CR1, the code review) done 2026-12-30: 25 findings, [handoff](live-trivia-phone-hierarchy-plan_PHASE_8_HANDOFF.md). CR1.1 and CR1.2 (the answers stay on the server) are **live since 2026-12-30** (PR #143): [handoff](live-trivia-phone-hierarchy-plan_PHASE_CR1_1_CR1_2_HANDOFF.md). **Next: CR1.6 (new, a live hole), then CR1.3 to CR1.5, all awaiting Andrew's OK, then Phase 9. Don't push this branch before CR1.6 is live: the repo is public and this plan describes the hole.**
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -134,12 +134,13 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **6** ✅ | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 3.3, 4 |
 | **7** ✅ | Final screen, small messages | Sonnet 5.6 / medium | Well specified below | 5, 6 |
 | **8** ✅ | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | 1–7, with 3.1–3.3 |
-| **CR1.1** | The server stops sending the answer early, and stops taking a player's word for who they are (C1, C2, C4). Own branch from `main`, shipped with CR1.2 | Opus 5.6 / high | Live security hole, sign-in code | Andrew's OK |
-| **CR1.2** | Migration: the public key can no longer read `trivia_questions` (C3) | Opus 5.6 / high | Migration on production | Andrew's OK; ships with CR1.1 |
+| **CR1.1** ✅ | The server stops sending the answer early, and stops taking a player's word for who they are (C1, C2, C4). Own branch from `main`, shipped with CR1.2 | Opus 5.6 / high | Live security hole, sign-in code | Andrew's OK |
+| **CR1.2** ✅ | Migration: the public key can no longer read `trivia_questions`, nor a signed-in phone each game's list (C3, C26) | Opus 5.6 / high | Migration on production | Andrew's OK; ships with CR1.1 |
 | **CR1.3** | Points: wrong exact guesses, late answers, lost points, big games (C5–C11) | Opus 5.6 / high | Decides who is paid | Andrew's OK |
 | **CR1.4** | The phone's clock, refreshes and coming back (C12–C14, C20) | Opus 5.6 / high | Forfeits and typing depend on it | Andrew's OK; CR1.3 |
 | **CR1.5** | Ads and animations (C15–C19, C21–C23) | Sonnet 5.6 / medium | Small, well specified, one test each | Andrew's OK; CR1.4 |
-| **9** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | CR1.1 and CR1.2 live, and any other CR1.x he OKs |
+| **CR1.6** | Migration: a phone can no longer write its own Live Trivia score (C27) | Opus 5.6 / high | Live hole, migration on production, prizes | Andrew's OK. **Before CR1.3** |
+| **9** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | CR1.6 live, and any other CR1.x he OKs |
 
 Commit after each phase locally. Push once, in Phase 9. Each phase ends with `docs/live-trivia-phone-hierarchy-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -580,10 +581,12 @@ What the four questions above came to: 1 is C7. 2 is C24. 3 is C9: the limit **i
 | C23 | "Take a victory selfie" with 0 points | `isVictory`, `components/social-share/StoryShareLauncher.tsx:21` | Nit, every game | Low | Everyone on 0 shares 1st place | Needs points too | CR1.5 |
 | C24 | Progress toward a prize can miss points | `applyChallengeCampaignPoints`, `lib/challengeCampaigns.ts:3081` | Pre-existing, live, every game | Medium, rare | Two payments at once count as one | One database statement | **CR-LT1** in [rewards-system-plan.md](rewards-system-plan.md) |
 | C25 | A picture's file name can name the answer | `activeQuestion.imageUrl` | Pre-existing, live | Low | 204 of 334 live pictures ("The_Scream.jpg"). Only someone who inspects the picture's link sees it | None planned: hiding it means sending every picture through our own server, which costs bandwidth | – |
+| C26 | A signed-in phone can read each game's question list, up to a day ahead | Policy "Authenticated can view trivia session questions", `supabase/migrations/20260516170000_add_live_showdown_schedule_tables.sql:58` | Pre-existing, was live | **High: the same as C2** | Found while doing CR1.2. Joining signs a phone in (`signInAnonymously`), so it could read the slugs; many name the answer. The public key alone could not | Same as C3 | CR1.2 ✅ |
+| C27 | A signed-in phone can write its own answers, marked right, with any points | Policy "Users can insert own live showdown answers", `supabase/migrations/20260516183000_add_live_showdown_answers.sql:36`, and `grant all` in `20260923130841_explicit_api_grants_baseline.sql:74`. `trivia_answers` (Speed Trivia) is the same | Pre-existing, **live** | **High: wrong points, prizes** | Found while doing CR1.2; read in production's settings on 2026-12-30, not tried. The only limit is points of 0 or more. `liveTriviaRankedRewards.ts` adds these points up for the weekly prize. Pick 'Em had the same fault (its F1) | Take the write away: only the server writes these tables | CR1.6 |
 
 **Beyond the code:** the live questions and answers are also in this public repository (`data/live-trivia/categories/`). CR1.1 and CR1.2 stop the game from handing over the answer; they don't stop someone who finds that file. Andrew chose to keep the repository public.
 
-## CR1.1 — The answer stays on the server (Awaiting Andrew's OK)
+## CR1.1 — The answer stays on the server (✅ live 2026-12-30, PR #143)
 
 C1, C2, C4. **Its own branch from `origin/main`** (`fix/live-trivia-answers`), not this one, so it can be live long before the redesign. Write nothing in that PR or its commits that explains the hole. CR1.2 goes in the same PR.
 
@@ -596,7 +599,7 @@ C1, C2, C4. **Its own branch from `origin/main`** (`fix/live-trivia-answers`), n
 
 **Cost:** none; each refresh gets slightly smaller.
 
-## CR1.2 — Close the question table (Awaiting Andrew's OK)
+## CR1.2 — Close the question table (✅ live 2026-12-30, PR #143)
 
 C3. Same branch and PR as CR1.1.
 
@@ -649,9 +652,23 @@ C15–C19 and C21–C23, on this branch. One failing test first for each.
 6. **C21.** `updateAnimationPayload` when `pointsAwarded` changes while it plays.
 7. **C23.** `isVictory` also needs more than 0 points where the payload has points. This is every game's share button: a prize win without points must stay a victory.
 
+## CR1.6 — A phone can't write its own score (Awaiting Andrew's OK)
+
+C27. Its own branch from `origin/main` (`fix/trivia-answers-server-only`), before CR1.3, with wording that doesn't explain the hole.
+
+1. **Failing test first:** add `live_showdown_answers` and `trivia_answers` to `LOCKDOWNS` in `tests/player-table-write-lockdown-contract.test.ts`, each with its "insert own" policy.
+2. Check that no browser file names either table (none did on 2026-12-30), and that every write in `lib` uses `supabaseAdmin`.
+3. `supabase migration new trivia_answers_server_only_writes </dev/null`. Copy `20261101150024_pickem_picks_server_only_writes.sql`: revoke `insert, update, delete, truncate, references, trigger` on both tables from `anon, authenticated`, and drop "Users can insert own live showdown answers" and "Users can insert own trivia answers". Reading your own rows stays.
+4. Consider `user_seen_questions` too: "Users can insert own seen questions" lets a phone add rows, but no points hang on it.
+5. Look for past misuse, read only: rows in `live_showdown_answers` with `points_awarded` above 10, or `is_correct` with 0 points on a finished game. Tell Andrew what you find; change nothing.
+6. Dry run, push, check with `has_table_privilege`, PR, CI, merge. See the CR1.1/CR1.2 handoff for how to push with another branch's migration in production.
+7. **Undo:** a new migration that grants the same back and creates the two policies again.
+
+**Cost:** none.
+
 ## Phase 9 — Ship
 
-0. CR1.1 and CR1.2 must be live first: this plan, which describes them, becomes public with the push.
+0. CR1.6 must be live first: this plan, which describes it, becomes public with the push. (CR1.1 and CR1.2 are.)
 1. Merge `main`. Run the yardstick, the iPhone check, tests, lint and typecheck, then build. Never typecheck and build together.
 2. Android: a question in the `hightop_api36` emulator with the keyboard open.
 3. `scripts/capture-info-shots.cjs`: if a Live Trivia phone picture on `/info` shows an old screen, retake it. New file name (`/brand/web/*` is cached for good).
