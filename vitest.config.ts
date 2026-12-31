@@ -33,5 +33,9 @@ export default defineConfig({
     environment: "node",
     include: ["tests/**/*.test.ts"],
     clearMocks: true,
+    // GitHub's runners are up to five times slower than a Mac, so honest tests passed Vitest's 5 s (10 s for hooks) now
+    // and then. A test that hangs still fails, after 20 s.
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
   },
 });
