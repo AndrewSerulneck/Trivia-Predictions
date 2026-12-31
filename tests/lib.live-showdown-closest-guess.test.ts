@@ -13,23 +13,39 @@ const db = vi.hoisted(() => ({
   /** Also let the other tables' reads and writes be overtaken: two payments to one player. */
   everyTable: false,
   reads: 0,
+  /** Says no to a read or a write, as a lost connection does. `columns` is what a read asked for. */
+  fails: null as null | ((call: { table: string; isWrite: boolean; columns: string }) => boolean),
   campaign: vi.fn(),
 }));
 
+/** The most rows the real database sends back, without an error, whatever is asked for. */
+const MAX_ROWS = 1_000;
+
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/challengeCampaigns", () => ({ applyChallengeCampaignPoints: db.campaign }));
+// Only for the answers that are sent in: anything but "wrong" is right.
+vi.mock("@/lib/liveTriviaJudging", () => ({ gradeLiveShowdownSubmission: async ({ submitted }: { submitted: string }) => ({ isCorrect: submitted !== "wrong" }) }));
+vi.mock("@/lib/liveShowdown", () => ({ trackLiveShowdownQuestionExposure: async () => undefined }));
 vi.mock("@/lib/supabaseAdmin", () => ({
   supabaseAdmin: {
     from: (table: string) => {
       const tests: Array<(row: Row) => boolean> = [];
       let patch: Row | null = null;
       let single = false;
+      let columns = "";
+      let orderedBy = "";
+      let page: [number, number] | null = null;
       const run = async () => {
         if (db.turn && (db.everyTable ? ["live_showdown_answers", "users"].includes(table) : table === "live_showdown_answers")) await db.turn();
+        if (db.fails?.({ table, isWrite: patch !== null, columns })) return { data: null, error: { message: "no connection" }, count: null };
         const hits = (db.tables[table] ?? []).filter((row) => tests.every((test) => test(row)));
         if (patch) hits.forEach((row) => Object.assign(row, patch));
         else if (table === "live_showdown_answers") db.reads += 1;
-        const data = hits.map((row) => ({ ...row }));
+        // Pages of a list in no order can repeat a row and miss another.
+        if (page && !orderedBy) throw new Error(`${table} was read in pages without an order`);
+        if (orderedBy) hits.sort((a, b) => (String(a[orderedBy]) < String(b[orderedBy]) ? -1 : 1));
+        const [from, to] = page ?? [0, Infinity];
+        const data = hits.slice(from, Math.min(to + 1, from + MAX_ROWS)).map((row) => ({ ...row }));
         return { data: single ? data[0] ?? null : data, error: null, count: hits.length };
       };
       const query: Record<string, unknown> = {
@@ -38,7 +54,15 @@ vi.mock("@/lib/supabaseAdmin", () => ({
         in: (key: string, values: unknown[]) => (tests.push((row) => values.includes(row[key])), query),
         update: (values: Row) => ((patch = values), query),
         maybeSingle: () => ((single = true), query),
-        select: () => query, order: () => query, limit: () => query, range: () => query,
+        insert: async (row: Row) => {
+          if (db.turn) await db.turn();
+          (db.tables[table] ??= []).push({ id: `new-${row.user_id}-${row.question_index}`, ...row });
+          return { data: null, error: null };
+        },
+        select: (asked = "") => ((columns = asked), query),
+        order: (key: string) => ((orderedBy = key), query),
+        range: (from: number, to: number) => ((page = [from, to]), query),
+        limit: () => query,
         then: (done: (value: unknown) => unknown, fail: (reason: unknown) => unknown) => run().then(done, fail),
       };
       return query;
@@ -48,6 +72,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 
 const { getLiveShowdownState } = await import("@/lib/liveShowdownEngine");
 const { normalizeWriteInForStorage } = await import("@/lib/liveShowdownGrading");
+const { submitLiveShowdownAnswer } = await import("@/lib/liveShowdownSubmission");
 
 const START = Date.parse("2027-01-12T23:00:00Z");
 /** Seconds into question 1. The answer is shown from 60 to 75. */
@@ -87,6 +112,7 @@ beforeEach(() => {
   db.turn = null;
   db.everyTable = false;
   db.reads = 0;
+  db.fails = null;
   db.campaign.mockReset().mockResolvedValue(null);
 });
 
@@ -236,6 +262,19 @@ describe("every number answer goes to the closest guess (H31)", () => {
     ["1", ["0.5", ".9"], ["sam"]],
     // The unit alone is part of the answer, not the answer.
     ["12 yards", ["yards", "14"], ["sam"]],
+    // Part of the answer in words isn't the answer (C5).
+    [{ answer: "435", accepted: ["Four hundred thirty-five"] }, ["4", "434"], ["sam"]],
+    [{ answer: "270", accepted: ["Two hundred seventy"] }, ["2", "two", "200"], ["andrew"]],
+    [{ answer: "554", accepted: ["Five hundred fifty-four"] }, ["5", "five hundred"], ["sam"]],
+    [{ answer: "120 yards", accepted: ["one hundred twenty yards"] }, ["100", "119"], ["sam"]],
+    // "k" is thousands when the answer is (C10).
+    ["238,900", ["240k", "5000"], ["jess"]],
+    ["238,900", ["about 230 K miles", "250k", "200,000"], ["jess"]],
+    ["100", ["10k", "300"], ["jess"]],
+    // Amounts in words (C11).
+    ["$4.56 million", ["half a million", "100,000"], ["jess"]],
+    ["238,900", ["half a million", "900,000"], ["jess"]],
+    ["120 yards", ["one twenty", "119"], ["jess"]],
     // A forfeit and "no idea" are no number, however small the answer is.
     ["2", ["__FORFEIT__", "no idea", "40"], ["andrew"]],
   ])("%j with %j pays %j", async (correct, guesses, winners) => {
@@ -250,6 +289,8 @@ describe("every number answer goes to the closest guess (H31)", () => {
     [{ answer: "24", accepted: ["12 pairs", "24 ribs"] }, ["12 pairs", "25"], ["jess"]],
     [{ answer: "12 yards", accepted: ["11 meters"] }, ["11 meters", "13"], ["jess"]],
     ["98.6°F", ["98", "98.5"], ["jess"]],
+    [{ answer: "435", accepted: ["Four hundred thirty-five"] }, ["four hundred and thirty five", "434"], ["jess"]],
+    [{ answer: "3.14", accepted: ["Three point one four"] }, ["three point one four", "4"], ["jess"]],
     // Right without a number in it.
     [{ answer: "0", accepted: ["zero", "Nought", "Nil"] }, ["nil", "naught", "1"], ["jess", "sam"]],
   ])("%j with %j is exact for %j, and nobody else wins", async (correct, guesses, winners) => {
@@ -386,5 +427,100 @@ describe("a closest guess nobody was awake for", () => {
     log.mockRestore();
     expect(await board(1_131)).toEqual({ Jess: 10 });
     expect(points("jess")).toBe(110);
+  });
+
+  it("a payment that failed is tried again by the break's next refresh", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    game([answered("jess", "1,450")]);
+    db.fails = failsOnce(isReadingTheTotal);
+    expect(await board()).toEqual({ Jess: 0 });
+    expect(await board(1_131)).toEqual({ Jess: 10 });
+    expect(points("jess")).toBe(110);
+    log.mockRestore();
+  });
+});
+
+type Call = Parameters<NonNullable<typeof db.fails>>[0];
+const isReadingTheTotal = ({ table, isWrite, columns }: Call) => table === "users" && !isWrite && columns.includes("points");
+const isWritingTheTotal = ({ table, isWrite }: Call) => table === "users" && isWrite;
+const failsOnce = (matches: (call: Call) => boolean) => {
+  let hasFailed = false;
+  return (call: Call) => !hasFailed && matches(call) && (hasFailed = true);
+};
+
+describe("points are never lost", () => {
+  it("a winner whose total couldn't be read is paid by the next refresh, once (C8)", async () => {
+    game([answered("jess", "1,450"), answered("sam", "900")]);
+    db.fails = failsOnce(isReadingTheTotal);
+    await expect(refresh("sam")).rejects.toThrow("no connection");
+    expect(points("jess")).toBe(100);
+    expect(db.campaign).not.toHaveBeenCalled();
+    expect(await refresh("jess")).toMatchObject({ isCorrect: true, pointsAwarded: 10 });
+    await refresh("jess");
+    expect(points("jess")).toBe(110);
+    expect(db.campaign).toHaveBeenCalledTimes(1);
+  });
+
+  it("a payment that may have arrived is never made twice, and says which answer it was for (C8)", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    game([answered("jess", "1,450"), answered("sam", "900")]);
+    db.fails = failsOnce(isWritingTheTotal);
+    await expect(refresh("sam")).rejects.toThrow("no connection");
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0].join(" ")).toContain("a-jess-1");
+    await refresh("jess");
+    expect(points("jess")).toBe(100);
+    expect(db.campaign).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+  });
+
+  it("a right answer isn't saved when the total can't be read, so it can be sent again and is paid (C8)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: at(80) });
+    try {
+      game([], ["1,500", "Paris"]);
+      const send = () => submitLiveShowdownAnswer({ userId: "jess", venueId: "v1", scheduleId: schedule, roundNumber: 1, questionIndex: 2, submittedAnswer: "Paris" });
+      db.fails = failsOnce(isReadingTheTotal);
+      await expect(send()).rejects.toThrow("no connection");
+      expect(db.tables.live_showdown_answers).toEqual([]);
+      expect(await send()).toMatchObject({ isCorrect: true, pointsAwarded: 10, alreadySubmitted: false });
+      expect(points("jess")).toBe(110);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a right answer and a closest guess paid at the same moment both count (C7)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: at(80) });
+    try {
+      db.everyTable = true;
+      for (let seed = 0; seed < 150; seed += 1) {
+        game([answered("jess", "1,450")], ["1,500", "Paris"]);
+        const send = () => submitLiveShowdownAnswer({ userId: "jess", venueId: "v1", scheduleId: schedule, roundNumber: 1, questionIndex: 2, submittedAnswer: "Paris" });
+        // The refresh was asked for while question 1's answer was up.
+        await together<unknown>(seed, [() => refresh("jess", 74), send]);
+        expect([seed, points("jess")]).toEqual([seed, 120]);
+        expect(db.tables.live_showdown_answers.map((row) => row.points_awarded)).toEqual([10, 10]);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("a big game", () => {
+  it("the board counts every answer, past the 1,000 the database sends at once (C9)", async () => {
+    const players = Array.from({ length: 70 }, (_, index) => `p${String(index).padStart(2, "0")}`);
+    // 1,050 answers. The last player has all 15 right and everybody else has one.
+    game(players.flatMap((user) => Array.from({ length: 15 }, (_, index) => {
+      const isRight = user === "p69" || index === 0;
+      return answered(user, "Paris", { id: `${user}-${String(index).padStart(2, "0")}`, question_index: index + 1, is_correct: isRight, points_awarded: isRight ? 10 : 0 });
+    })), "Paris");
+    db.tables.users.push(...players.map((id) => ({ id, username: id, points: 100, venue_id: "v1" })));
+
+    const state = await getLiveShowdownState(at(BREAK), "v1", "p69");
+    if (!state.isGameActive) throw new Error("no game");
+    expect(state.leaderboard?.[0]).toMatchObject({ rank: 1, username: "p69", totalPoints: 150 });
+    expect(state.leaderboard).toHaveLength(10);
+    expect(state.viewerRank).toBe(1);
   });
 });

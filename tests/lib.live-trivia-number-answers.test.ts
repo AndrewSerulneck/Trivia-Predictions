@@ -47,6 +47,23 @@ describe("the number in a guess", () => {
     ["10k", 10], ["100m", 100],
     ["__FORFEIT__", null], ["no idea", null], ["and", null], ["what's the point", null], ["", null],
   ])("%j is %j", (guess, value) => expect(readGuess(guess)).toBe(value));
+
+  // C10: thousands only where the answer is in thousands. "10k" for a race of 10 km is 10.
+  it.each<[string, number, number]>([
+    ["240k", 238_900, 240_000], ["240 K", 238_900, 240_000], ["5.2k", 5_280, 5_200], ["about 230k miles", 238_900, 230_000], ["1k", 1_000, 1_000], ["y2k", 2009, 2000],
+    ["10k", 10, 10], ["10k", 999, 10], ["240km", 238_900, 240], ["240 kilometers", 238_900, 240], ["240 thousand", 238_900, 240_000], ["240,000", 238_900, 240_000],
+  ])("%j for %d is %d", (guess, correct, value) => expect(readGuess(guess, correct)).toBe(value));
+
+  // C11
+  it.each<[string, number]>([
+    ["half a million", 500_000], ["Half million", 500_000], ["about half a billion", 500_000_000], ["half a thousand", 500],
+    ["one twenty", 120], ["one twenty-five", 125], ["two seventy", 270], ["five fifty-four", 554], ["one twenty thousand", 120_000],
+    ["six seven", 6], ["one two", 1], ["six, seventy", 6], ["one half", 1], ["half", NaN], ["a million", 1_000_000], ["twenty twenty", 2020], ["zero zero seven", 0],
+  ])("%j is %d", (guess, value) => expect(readGuess(guess) ?? NaN).toBe(value));
+
+  it("an answer is read as before: these aren't amounts there", () => {
+    for (const answer of ["one twenty", "Half a million", "240k"]) expect([answer, closestGuessNumber("any", answer)]).toEqual([answer, null]);
+  });
 });
 
 // ── The real questions ───────────────────────────────────────────────────────────────────────────────────────────
@@ -101,6 +118,31 @@ describe("the real questions", () => {
       return key.filter((typed) => !computeClosestGuessWinners([guess(typed)], closestGuessNumber(q.slug, q.answer) ?? NaN, key)[0]?.isExact).map((typed) => `${q.slug}: ${typed}`);
     });
     expect(close).toEqual([]);
+  });
+
+  /** Whole numbers that aren't the answer and still win as if they were. Each is one the ordinary grading rules let through (H33). */
+  const ALSO_EXACT: Record<string, number[]> = {
+    "adult-rib-count": [12], // 12 pairs
+    "average-body-temperature-fahrenheit": [98],
+    "human-chromosome-pairs": [46],
+    "earths-rotation-axis-tilt-degrees": [23],
+    "rounded-to-two-decimal-places-what-is-pi-the-number-celebrated-every-march-14": [3],
+    "soccer-penalty-kick-distance": [11], // 11 meters
+    "masters-golf-lowest-score": [20], // 20 under par
+    "mlb-perfect-game-count": [23],
+    "marathon-distance-miles": [26],
+    "squid-game-reality-show-prize": [4], // $4.56 million
+    "digital-tv-transition-year-us": [12], // June 12, 2009
+  };
+  /** Failing for a new question? A wrong number is being paid as exact. Fix the accepted answers, or add it here if it should win. */
+  it("no other whole number wins as an exact answer (C5)", { timeout: 120_000 }, () => {
+    const answered = Array.from({ length: 561 }, (_, value) => ({ answerId: String(value), userId: String(value), username: null, submittedAnswer: String(value), normalizedAnswer: "", isCorrect: false, pointsAwarded: 0 }));
+    const found = numbers.flatMap((q) => {
+      const correct = closestGuessNumber(q.slug, q.answer) ?? NaN;
+      const exact = answered.filter((guess) => Number(guess.submittedAnswer) !== correct && computeClosestGuessWinners([guess], correct, [q.answer, ...(q.acceptableAnswers ?? [])])[0]?.isExact);
+      return exact.length > 0 ? [[q.slug, exact.map((guess) => Number(guess.submittedAnswer))]] : [];
+    });
+    expect(Object.fromEntries(found)).toEqual(ALSO_EXACT);
   });
 
   it("the questions that can fill a round are the same as before", () => {

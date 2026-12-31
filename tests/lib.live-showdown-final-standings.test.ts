@@ -29,6 +29,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
     from: (_table: string) => {
       const query = {
         eq: () => query,
+        order: () => query,
         range: (from: number, to: number) => {
           const data = mocks.rows.slice(from, to + 1);
           return Promise.resolve({ data, error: null });

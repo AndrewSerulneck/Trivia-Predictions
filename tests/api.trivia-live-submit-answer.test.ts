@@ -63,6 +63,13 @@ describe("POST /api/trivia/live/submit-answer", () => {
     expect(mocks.submit).not.toHaveBeenCalled();
   });
 
+  it("tells the phone the question is over when the answer was for an earlier one", async () => {
+    mocks.submit.mockRejectedValue(new Error("This question has ended."));
+    const response = await submit({}, cookieFor(ME));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ ok: false, code: "question_ended" });
+  });
+
   it("without a secret (local dev) still takes the id it is given", async () => {
     vi.stubEnv("SESSION_SECRET", "");
     expect((await submit()).status).toBe(200);

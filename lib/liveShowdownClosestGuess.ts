@@ -38,20 +38,31 @@ const TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty"
 /** How many zeros each word adds. */
 const SCALES = new Map([["hundred", 2], ["thousand", 3], ["million", 6], ["billion", 9]]);
 
-/** "1,450", "$42 million", "4,000 feet", ".5", "5 hundred thousand". Never "k" or "m": "10k" and "100m" are races. */
-const digitsIn = (text: string): NumberInText | null => {
+/** The correct number, when the text is a player's guess at it. People write a guess more loosely than an answer is written. */
+type GuessAt = { correctNumber: number };
+
+/** From here up, a guess of "240k" is 240 thousand. Below it, "10k" is a race. */
+const K_IS_THOUSANDS_FROM = 1_000;
+
+/** "1,450", "$42 million", "4,000 feet", ".5", "5 hundred thousand"; in a guess, "240k". Never "m": "100m" is a race. */
+const digitsIn = (text: string, guessAt?: GuessAt): NumberInText | null => {
   const match = /(?:(?<!\w)[+-])?(?:\d[\d,]*(?:\.\d+)?|(?<![\w.])\.\d+)/.exec(text);
   if (!match) return null;
-  const scales = /^(?:\s*(?:hundred|thousand|million|billion)\b)+/i.exec(text.slice(match.index + match[0].length))?.[0] ?? "";
-  const zeros = (scales.toLowerCase().match(/[a-z]+/g) ?? []).reduce((sum, word) => sum + (SCALES.get(word) ?? 0), 0);
+  const rest = text.slice(match.index + match[0].length);
+  const isThousands = guessAt !== undefined && Math.abs(guessAt.correctNumber) >= K_IS_THOUSANDS_FROM;
+  const scales = /^(?:\s*(?:hundred|thousand|million|billion)\b)+/i.exec(rest)?.[0] ?? (isThousands ? /^\s*k\b/i.exec(rest)?.[0] : undefined) ?? "";
+  const zeros = (scales.toLowerCase().match(/[a-z]+/g) ?? []).reduce((sum, word) => sum + (word === "k" ? 3 : SCALES.get(word) ?? 0), 0);
   // The zeros go on as text: 4.56 * 1,000,000 isn't always the number "4.56 million" is.
   const value = Number(`${match[0].replace(/,/g, "")}e${zeros}`);
   if (!Number.isFinite(value)) return null;
   return { value, before: text.slice(0, match.index), after: text.slice(match.index + match[0].length + scales.length) };
 };
 
-/** "six", "one hundred and twenty", "nineteen eighty-four", "three point one four", "four point five six million". */
-const wordsIn = (text: string): NumberInText | null => {
+/**
+ * "six", "one hundred and twenty", "nineteen eighty-four", "three point one four", "four point five six million"; in a guess, also "one
+ * twenty" for 120 and "half a million".
+ */
+const wordsIn = (text: string, guessAt?: GuessAt): NumberInText | null => {
   const words = [...text.toLowerCase().matchAll(/[a-z]+/g)].map((match) => ({ word: match[0], start: match.index, end: match.index + match[0].length }));
   /** The word at `index`, when only a space or a hyphen parts it from the one before: "six, seven" is two numbers. */
   const wordAt = (index: number, first: number): string => {
@@ -79,7 +90,7 @@ const wordsIn = (text: string): NumberInText | null => {
         const rest = underHundred(afterAnd(start.next + 1));
         return rest ? { value: start.value * 100 + rest.value, next: rest.next } : { value: start.value * 100, next: start.next + 1 };
       }
-      if (start.value < 10) return start;
+      if (start.value < (guessAt ? 1 : 10)) return start;
       const isOh = at(start.next) === "oh";
       const rest = underHundred(isOh ? start.next + 1 : start.next);
       return rest && (isOh ? rest.value < 10 : rest.value >= 10) ? { value: start.value * 100 + rest.value, next: rest.next } : start;
@@ -93,6 +104,12 @@ const wordsIn = (text: string): NumberInText | null => {
       }
       return digits ? { digits, next } : { digits, next: index };
     };
+
+    if (guessAt && at(first) === "half") {
+      const scale = at(first + 1) === "a" ? first + 2 : first + 1;
+      const zeros = SCALES.get(at(scale));
+      return zeros ? { value: Number(`0.5e${zeros}`), next: scale + 1 } : null;
+    }
 
     let total: number | null = null;
     let next = first;
@@ -117,10 +134,10 @@ const wordsIn = (text: string): NumberInText | null => {
   return null;
 };
 
-const numberIn = (text: string): NumberInText | null => digitsIn(text) ?? wordsIn(text);
+const numberIn = (text: string, guessAt?: GuessAt): NumberInText | null => digitsIn(text, guessAt) ?? wordsIn(text, guessAt);
 
 /** The number a player wrote, whatever stands around it. Null for a forfeit or "no idea". */
-export const readGuess = (text: string): number | null => numberIn(collapseWhitespace(text))?.value ?? null;
+export const readGuess = (text: string, correctNumber = 0): number | null => numberIn(collapseWhitespace(text), { correctNumber })?.value ?? null;
 
 /**
  * Answers that look like an amount and are a name (H32). By slug, because "60 Minutes" and "8 Mile" can't be told apart from "10
@@ -155,6 +172,16 @@ const hasDigit = (text: string): boolean => /\d/.test(normalizeWriteInForStorage
 const acceptedBefore = new Map<string, boolean>();
 const ACCEPTED_BEFORE_MAX = 5_000;
 
+/** 98.5 and 98.7 are as far from 98.6 as each other, which subtracting them doesn't say. */
+const distance = (left: number, right: number): number => Math.round(Math.abs(left - right) * 1e6) / 1e6;
+
+/** The grading rules read an answer in words as words, so a part of it passes: "4" for "Four hundred thirty-five". */
+const isAnotherNumber = (guess: string, answer: string): boolean => {
+  if (/\d/.test(answer)) return false;
+  const [guessed, accepted] = [readGuess(guess), readGuess(answer)];
+  return guessed !== null && accepted !== null && distance(guessed, accepted) > 0;
+};
+
 /**
  * Right by the rules every other question is graded by: "six" for 6, "46" where the key also accepts it (H33). A part of the answer
  * with no number in it is not: "yards" for "12 yards".
@@ -163,14 +190,11 @@ const isAccepted = (guess: string, answers: readonly string[]): boolean => {
   const key = JSON.stringify([guess, answers]);
   const before = acceptedBefore.get(key);
   if (before !== undefined) return before;
-  const accepted = answers.some((answer) => gradeWriteInAnswer(guess, answer) && (hasDigit(guess) || !hasDigit(answer)));
+  const accepted = answers.some((answer) => !isAnotherNumber(guess, answer) && gradeWriteInAnswer(guess, answer) && (hasDigit(guess) || !hasDigit(answer)));
   if (acceptedBefore.size >= ACCEPTED_BEFORE_MAX) acceptedBefore.clear();
   acceptedBefore.set(key, accepted);
   return accepted;
 };
-
-/** 98.5 and 98.7 are as far from 98.6 as each other, which subtracting them doesn't say. */
-const distance = (left: number, right: number): number => Math.round(Math.abs(left - right) * 1e6) / 1e6;
 
 /** `answers`: the official answer and every other accepted one. If anybody has it exactly, only they win; if not, the nearest number. */
 export function computeClosestGuessWinners(
@@ -181,7 +205,7 @@ export function computeClosestGuessWinners(
   const guesses = rows.flatMap((row): ClosestGuessWinner[] => {
     const submittedAnswer = collapseWhitespace(row.submittedAnswer);
     if (submittedAnswer === LIVE_FORFEIT) return [];
-    const number = readGuess(submittedAnswer) ?? readGuess(row.normalizedAnswer);
+    const number = readGuess(submittedAnswer, correctNumber) ?? readGuess(row.normalizedAnswer, correctNumber);
     const isExact = (number !== null && distance(number, correctNumber) === 0) || isAccepted(submittedAnswer, answers);
     if (number === null && !isExact) return [];
     return [{

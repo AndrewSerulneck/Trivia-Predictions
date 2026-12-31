@@ -1272,24 +1272,31 @@ async function loadRoundCategory(
   return category || null;
 }
 
-async function awardTriviaPointsForLiveShowdown(userId: string, basePoints: number): Promise<number> {
-  if (!supabaseAdmin || basePoints <= 0) {
-    return 0;
-  }
+export type LivePlayerTotal = { userId: string; row: { points: number; venue_id: string | null } | null };
 
-  const { data: userRow, error: userError } = await supabaseAdmin
+/** A player's points and venue: what `payLiveTriviaPoints` needs. Read it before saving anything that says they were paid. */
+export const loadLivePlayerTotal = async (userId: string): Promise<LivePlayerTotal> => {
+  if (!supabaseAdmin) return { userId, row: null };
+  const { data, error } = await supabaseAdmin
     .from("users")
     .select("points, venue_id")
     .eq("id", userId)
     .limit(1)
     .maybeSingle<{ points: number; venue_id: string | null }>();
 
-  if (userError) {
-    throw new Error(userError.message || "Failed to load user points.");
+  if (error) {
+    throw new Error(error.message || "Failed to load user points.");
+  }
+  return { userId, row: data };
+};
+
+const addLiveTriviaPoints = async ({ userId, row }: LivePlayerTotal, basePoints: number): Promise<number> => {
+  if (!supabaseAdmin || basePoints <= 0) {
+    return 0;
   }
 
   let pointsAwarded = basePoints;
-  const venueId = String(userRow?.venue_id ?? "").trim();
+  const venueId = String(row?.venue_id ?? "").trim();
   if (venueId) {
     const campaignResult = await applyChallengeCampaignPoints({
       userId,
@@ -1304,7 +1311,7 @@ async function awardTriviaPointsForLiveShowdown(userId: string, basePoints: numb
   }
 
   // Another server, or another game, may be paying this player now: write only over the total that was read, or read it again.
-  let current = userRow;
+  let current = row;
   for (let attempt = 0; current && attempt < POINTS_WRITE_ATTEMPTS; attempt += 1) {
     const { data: written, error: updateError } = await supabaseAdmin
       .from("users")
@@ -1319,17 +1326,7 @@ async function awardTriviaPointsForLiveShowdown(userId: string, basePoints: numb
     if (written && written.length > 0) {
       return pointsAwarded;
     }
-
-    const { data: latest, error: latestError } = await supabaseAdmin
-      .from("users")
-      .select("points, venue_id")
-      .eq("id", userId)
-      .limit(1)
-      .maybeSingle<{ points: number; venue_id: string | null }>();
-    if (latestError) {
-      throw new Error(latestError.message || "Failed to load user points.");
-    }
-    current = latest;
+    current = (await loadLivePlayerTotal(userId)).row;
   }
   if (current) {
     throw new Error(`Failed to update points for user ${userId}: the total kept changing.`);
@@ -1337,7 +1334,20 @@ async function awardTriviaPointsForLiveShowdown(userId: string, basePoints: numb
 
   // The account is gone.
   return pointsAwarded;
-}
+};
+
+/**
+ * Adds the points for one answer, and any prize progress. The one way Live Trivia pays. A payment that fails here may still have
+ * arrived, and the prize progress is already counted, so it is never tried again: the log says which answer to look at.
+ */
+export const payLiveTriviaPoints = async (player: LivePlayerTotal, basePoints: number, answer: string): Promise<number> => {
+  try {
+    return await addLiveTriviaPoints(player, basePoints);
+  } catch (error) {
+    console.error(`[live-trivia] points may be missing for answer ${answer}:`, error instanceof Error ? error.message : error);
+    throw error;
+  }
+};
 
 async function loadViewerResult(
   userIdRaw: string,
@@ -1479,12 +1489,15 @@ async function settleClosestGuessQuestion(
   const unscoredWinnerRows = winnerRows.filter((row) => row.points_awarded <= 0);
 
   for (const winnerRow of unscoredWinnerRows) {
+    // Before the claim: if this fails, nothing says they were paid and the next refresh tries again.
+    const player = await loadLivePlayerTotal(winnerRow.user_id);
+
     const { data: claimedRows, error: claimError } = await admin
       .from("live_showdown_answers")
       .update({ points_awarded: 10, is_correct: true })
       .eq("id", winnerRow.id)
       .eq("points_awarded", 0)
-      .select("user_id")
+      .select("id")
       .limit(1);
 
     if (claimError) {
@@ -1495,12 +1508,7 @@ async function settleClosestGuessQuestion(
       continue;
     }
 
-    const claimedUserId = String(claimedRows[0]?.user_id ?? "").trim();
-    if (!claimedUserId) {
-      continue;
-    }
-
-    const finalPointsAwarded = await awardTriviaPointsForLiveShowdown(claimedUserId, 10);
+    const finalPointsAwarded = await payLiveTriviaPoints(player, 10, winnerRow.id);
     if (finalPointsAwarded !== 10) {
       const { error: finalPointsError } = await admin
         .from("live_showdown_answers")
@@ -1867,6 +1875,41 @@ export const endedOccurrencesFromRows = (
   return targets;
 };
 
+/** Every answer of one game. The database sends 1,000 rows at most, without an error, so they are read in pages. */
+const loadGameAnswers = async (
+  admin: NonNullable<typeof supabaseAdmin>,
+  scheduleId: string,
+  occurrenceDate: string
+): Promise<LeaderboardAnswer[]> => {
+  const answers: LeaderboardAnswer[] = [];
+  for (let from = 0; ; from += FINAL_STANDINGS_PAGE_SIZE) {
+    const { data, error } = await admin
+      .from("live_showdown_answers")
+      .select("user_id, round_number, points_awarded, is_correct")
+      .eq("schedule_id", scheduleId)
+      .eq("occurrence_date", occurrenceDate)
+      // Pages of a list in no order can repeat one row and miss another.
+      .order("id")
+      .range(from, from + FINAL_STANDINGS_PAGE_SIZE - 1);
+    if (error) {
+      throw new Error(error.message || "Failed to load the game's answers.");
+    }
+
+    const batch = (data ?? []) as Array<{ user_id: string; round_number: number; points_awarded: number; is_correct: boolean }>;
+    for (const row of batch) {
+      const userId = String(row.user_id ?? "").trim();
+      if (!userId) continue;
+      answers.push({
+        userId,
+        roundNumber: Math.floor(Number(row.round_number)),
+        points: Math.max(0, Number(row.points_awarded ?? 0)),
+        isCorrect: Boolean(row.is_correct),
+      });
+    }
+    if (batch.length < FINAL_STANDINGS_PAGE_SIZE) return answers;
+  }
+};
+
 /**
  * Final standings for a finished occurrence: every player who scored, ordered by
  * total points descending. Unlike loadGameLeaderboard this is not viewer-scoped,
@@ -1881,24 +1924,8 @@ export async function loadOccurrenceFinalStandings(
   if (!admin) return [];
 
   const totals = new Map<string, number>();
-  for (let from = 0; ; from += FINAL_STANDINGS_PAGE_SIZE) {
-    const { data, error } = await admin
-      .from("live_showdown_answers")
-      .select("user_id, points_awarded")
-      .eq("schedule_id", scheduleId)
-      .eq("occurrence_date", occurrenceDate)
-      .range(from, from + FINAL_STANDINGS_PAGE_SIZE - 1);
-    if (error) {
-      throw new Error(error.message || "Failed to load final standings.");
-    }
-
-    const batch = (data ?? []) as Array<{ user_id: string; points_awarded: number }>;
-    for (const raw of batch) {
-      const userId = String(raw.user_id ?? "").trim();
-      if (!userId) continue;
-      totals.set(userId, (totals.get(userId) ?? 0) + Math.max(0, Number(raw.points_awarded ?? 0)));
-    }
-    if (batch.length < FINAL_STANDINGS_PAGE_SIZE) break;
+  for (const { userId, points } of await loadGameAnswers(admin, scheduleId, occurrenceDate)) {
+    totals.set(userId, (totals.get(userId) ?? 0) + points);
   }
 
   return Array.from(totals.entries())
@@ -2659,30 +2686,7 @@ async function loadGameLeaderboard(
 
   const viewerId = String(viewerUserId ?? "").trim();
 
-  const { data: answerData, error: answerError } = await admin
-    .from("live_showdown_answers")
-    .select("user_id, round_number, points_awarded, is_correct")
-    .eq("schedule_id", scheduleId)
-    .eq("occurrence_date", occurrenceDate);
-  if (answerError) {
-    throw new Error(answerError.message || "Failed to load Live Showdown leaderboard answers.");
-  }
-
-  const answers: LeaderboardAnswer[] = (
-    (answerData ?? []) as Array<{
-      user_id: string;
-      round_number: number;
-      points_awarded: number;
-      is_correct: boolean;
-    }>
-  )
-    .map((row) => ({
-      userId: String(row.user_id ?? "").trim(),
-      roundNumber: Math.floor(Number(row.round_number)),
-      points: Math.max(0, Number(row.points_awarded ?? 0)),
-      isCorrect: Boolean(row.is_correct),
-    }))
-    .filter((row) => row.userId && Number.isFinite(row.roundNumber));
+  const answers = (await loadGameAnswers(admin, scheduleId, occurrenceDate)).filter((row) => Number.isFinite(row.roundNumber));
 
   if (answers.length === 0) {
     return { leaderboard: [], viewerRank: null, viewerRoundByRound: null };

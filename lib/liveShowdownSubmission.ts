@@ -1,10 +1,8 @@
 import "server-only";
 
-import { applyChallengeCampaignPoints } from "@/lib/challengeCampaigns";
 import { closestGuessNumber } from "@/lib/liveShowdownClosestGuess";
-import { getLiveShowdownState } from "@/lib/liveShowdownEngine";
+import { getLiveShowdownState, loadLivePlayerTotal, payLiveTriviaPoints } from "@/lib/liveShowdownEngine";
 import { normalizeWriteInForStorage } from "@/lib/liveShowdownGrading";
-import { LIVE_FORFEIT } from "@/lib/liveTriviaShared";
 import { gradeLiveShowdownSubmission } from "@/lib/liveTriviaJudging";
 import { trackLiveShowdownQuestionExposure } from "@/lib/liveShowdown";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -242,50 +240,6 @@ async function getCorrectAnswerForScheduleSlot(
   };
 }
 
-async function awardTriviaPointsForLiveShowdown(userId: string, basePoints: number): Promise<number> {
-  if (!supabaseAdmin || basePoints <= 0) {
-    return 0;
-  }
-
-  const { data: userRow, error: userError } = await supabaseAdmin
-    .from("users")
-    .select("points, venue_id")
-    .eq("id", userId)
-    .limit(1)
-    .maybeSingle<{ points: number; venue_id: string | null }>();
-
-  if (userError) {
-    throw new Error(userError.message || "Failed to load user points.");
-  }
-
-  let pointsAwarded = basePoints;
-  const venueId = String(userRow?.venue_id ?? "").trim();
-  if (venueId) {
-    const campaignResult = await applyChallengeCampaignPoints({
-      userId,
-      venueId,
-      gameType: "live-trivia",
-      basePoints,
-    }).catch(() => null);
-
-    if (campaignResult) {
-      pointsAwarded = Math.max(0, Number(campaignResult.finalPoints ?? basePoints));
-    }
-  }
-
-  const nextPoints = Math.max(0, Number(userRow?.points ?? 0) + pointsAwarded);
-  const { error: updateError } = await supabaseAdmin
-    .from("users")
-    .update({ points: nextPoints })
-    .eq("id", userId);
-
-  if (updateError) {
-    throw new Error(updateError.message || "Failed to update user points.");
-  }
-
-  return pointsAwarded;
-}
-
 export async function submitLiveShowdownAnswer(
   params: SubmitLiveShowdownAnswerParams
 ): Promise<SubmitLiveShowdownAnswerResult> {
@@ -342,14 +296,8 @@ export async function submitLiveShowdownAnswer(
     roundNumber !== authoritativeRoundNumber ||
     questionIndex !== authoritativeQuestionIndex
   ) {
-    // A late forfeit is for a question that is over. Saved here it would close the one the player is looking at.
-    if (submittedAnswer === LIVE_FORFEIT) {
-      throw new Error("This question has ended.");
-    }
-    console.warn(
-      `[live-trivia][submission] Client slot mismatch ignored for user ${userId}: ` +
-        `client=${scheduleId}/${roundNumber}/${questionIndex} server=${authoritativeScheduleId}/${authoritativeRoundNumber}/${authoritativeQuestionIndex}`
-    );
+    // It is for a question that is over. Saved here it would be the player's answer to the one they are looking at.
+    throw new Error("This question has ended.");
   }
 
   const effectiveScheduleId = authoritativeScheduleId;
@@ -445,6 +393,9 @@ export async function submitLiveShowdownAnswer(
         })
       ).isCorrect;
 
+  // Before the answer is saved: if this fails the player can send it again. Saved, it would be right and never paid.
+  const player = isCorrect ? await loadLivePlayerTotal(userId) : null;
+
   await trackLiveShowdownQuestionExposure([userId], questionId);
 
   const insertRowWithOccurrence = {
@@ -521,8 +472,12 @@ export async function submitLiveShowdownAnswer(
   }
 
   let pointsAwarded = 0;
-  if (isCorrect) {
-    pointsAwarded = await awardTriviaPointsForLiveShowdown(userId, LIVE_SHOWDOWN_POINTS_PER_CORRECT);
+  if (player) {
+    pointsAwarded = await payLiveTriviaPoints(
+      player,
+      LIVE_SHOWDOWN_POINTS_PER_CORRECT,
+      `${effectiveScheduleId} ${occurrenceDate} round ${effectiveRoundNumber} question ${effectiveQuestionIndex}, player ${userId}`
+    );
     if (pointsAwarded > 0) {
       const { error: awardedUpdateError } = await runOccurrenceCompatibleQuery(
         "submitLiveShowdownAnswer:award_update",
