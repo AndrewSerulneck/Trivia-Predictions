@@ -3,25 +3,24 @@
 ## For Andrew
 
 - **What changed:** when two games pay the same player at the same moment, both payments now count toward their prize. Before, one could be lost.
-- **Is it live?** No. The code is finished and tested. It needs a small database addition on production first, then the merge.
+- **Is it live?** The database part is applied (2026-12-31). The code goes live when this pull request is merged.
 - **What stays the same:** which prizes count, bonus multipliers, and how many people can win. Points already lost are not paid back.
-- **Needs you:** permission to apply the database addition (`supabase db push`). Claude Code's automatic check blocked it on 2026-12-31.
+- **Needs you:** nothing.
 
 ## For the next agent
 
-### 1. Goal and scope
+### 1. Next phase
 
-Finish the release: apply the migration, merge, check. Out of scope: paying back past losses, changing who wins, and the squares, bracket and Pick 'Em prize paths.
+None: no phases remain in the rewards plan. Out of scope here: paying back past losses, changing who wins, and the squares, bracket and Pick 'Em prize paths.
 
-### 2. Starting state
+### 2. State
 
-- Branch `fix/prize-progress-atomic`, worktree `.claude/worktrees/prize-progress`, cut from `origin/main` at `d7f0ec9c`. Committed locally, not pushed, no PR.
-- Migration `supabase/migrations/20261231200000_add_challenge_campaign_progress.sql` is **not applied**. The dry run on 2026-12-31 listed only this file.
-- No production data was read beyond counts, or changed.
+- Branch `fix/prize-progress-atomic`, worktree `.claude/worktrees/prize-progress`, cut from `origin/main` at `d7f0ec9c`, shipped as one PR into `main`. Check the merge and the production build before assuming it is live.
+- Migration `supabase/migrations/20261231200000_add_challenge_campaign_progress.sql` was applied to production on 2026-12-31, before the merge. Checked with a zero-point call that writes nothing: the server gets `null`, the public key gets "permission denied for function". No rows were changed.
 
 ### 3. Decisions
 
-- **Migration first, then the merge.** Without the function every call fails, so no prize progress is saved (`[PrizeProgress] rpc-missing` in the logs). The code live today never calls the function, so applying it early is safe.
+- **Migration first, then the merge.** Without the function every call fails, so no prize progress is saved (`[PrizeProgress] rpc-missing` in the logs).
 - **A failed call awards nothing for that prize.** The old code ignored a failed write and could still award from a total it hadn't saved. Now the player keeps the game's own points, that prize is skipped, and `[PrizeProgress] add-failed` is logged.
 - **No retry.** Each call adds, and a timed-out call may have been saved.
 
@@ -39,6 +38,7 @@ Finish the release: apply the migration, merge, check. Out of scope: paying back
 - Row security is on in production for `challenge_campaign_progress`, `challenge_campaigns` and `challenge_campaign_redemptions`, with no policies, so the public key sees no rows. No migration turns it on by name, and `20260923130841` grants `anon` everything on the first two. A database rebuilt from the migrations could leave them open. Not a live problem; not fixed here.
 - `scripts/recompute-challenge-cycles.cjs` also writes this table. It is a manual repair script; don't run it while games are paying.
 - `node_modules` in the worktree is a link to `.claude/worktrees/lt-phone-hierarchy/node_modules`. The main checkout's copy lacks `@napi-rs/canvas`.
+- Right after the migration the API answered `PGRST202` (function not found) for a few seconds, until it reloaded its list. Check again before merging code that calls a new function.
 - Supabase CLI 3.7 uses a local database unless given `--remote=pkmxupsayzshvpirkaav`.
 
 ### 6. Tests
@@ -50,13 +50,10 @@ Finish the release: apply the migration, merge, check. Out of scope: paying back
 
 ### 7. Open questions
 
-Only the permission above.
+None.
 
-### 8. First steps (Opus 5.6 / high: production migration, decides who wins prizes)
+### 8. First step
 
-1. `supabase db push --dry-run --remote=pkmxupsayzshvpirkaav`: only `20261231200000` may be listed. Then the same without `--dry-run`.
-2. Check without writing: call the function with `p_points: 0`. The server key gets `null`; the public key gets "permission denied". The row count doesn't change because of it.
-3. Update this note, the plan's status and table row, and the status line in `docs/live-trivia-phone-hierarchy-plan.md`. Push, open one PR, wait for CI, merge.
-4. After the production build, look for `[PrizeProgress]` in the logs. There should be none.
+After the production build, look for `[PrizeProgress]` in the logs. There should be none.
 
 **Undo:** revert the code first, then drop the function in a new migration.
