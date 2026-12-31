@@ -7,6 +7,8 @@
 //   supabase/migrations/20261231150736_trivia_answers_server_only_writes.sql
 // and for the other games, prizes, challenges and notifications (same plan, phase CR1.7):
 //   supabase/migrations/20261231153227_game_tables_server_only_writes.sql
+// and for reading Category Blitz (same plan, phase CR1.9), applied last because the checks before it cover the reads:
+//   supabase/migrations/20261231160604_category_blitz_server_only_reads.sql
 // No network, no application imports, never touches Supabase. Runs on PGlite (devDependency):
 //   npm run test:player-write-lockdown-sql
 // or point at another copy: PICKEM_POINTS_PGLITE_MODULE=/path/to/node_modules/@electric-sql/pglite node scripts/test-player-write-lockdown-sql.cjs
@@ -28,6 +30,7 @@ const MIGRATIONS = [
   "supabase/migrations/20261231150736_trivia_answers_server_only_writes.sql",
   "supabase/migrations/20261231153227_game_tables_server_only_writes.sql",
 ];
+const CATEGORY_BLITZ_READS = "supabase/migrations/20261231160604_category_blitz_server_only_reads.sql";
 
 // Each table as a minimal stand-in: its columns, one of the player's own rows to try to write, and
 // production's policies (read on 2026-12-31). `write` policies are the ones the migrations drop.
@@ -381,6 +384,18 @@ async function run() {
     }
     console.log("ok - a player still reads what they read before (their own rows; in Category Blitz, their venue's); anon sees none");
 
+    // ── Category Blitz answers and participants: from here on, the server alone reads them ────────
+    await db.exec(fs.readFileSync(CATEGORY_BLITZ_READS, "utf8"));
+    for (const { table, readsVenue } of SERVER_ONLY_TABLES) {
+      const count = () => rows(`select count(*)::int as n from ${table}`);
+      if (readsVenue) {
+        await assert.rejects(player(count), DENIED, `authenticated: read ${table}`);
+        await assert.rejects(as("anon", null, count), DENIED, `anon: read ${table}`);
+      } else assert.equal((await player(count))[0].n, 1, table);
+      assert.equal((await as("service_role", null, count))[0].n, 2, table);
+    }
+    console.log("ok - only service_role reads the Category Blitz tables; the other reads are as before");
+
     // ── The server (service_role) still writes every table ───────────────────────────────────────
     await as("service_role", null, async () => {
       const [created] = await rows(`insert into users(auth_id, username, venue_id) values ($1, 'new', 'venue-b') returning id`, [OTHER_AUTH]);
@@ -399,7 +414,7 @@ async function run() {
     console.log("ok - service_role still inserts, updates and deletes every table");
 
     // ── Re-running the migrations is harmless ────────────────────────────────────────────────────
-    for (const file of MIGRATIONS) await db.exec(fs.readFileSync(file, "utf8"));
+    for (const file of [...MIGRATIONS, CATEGORY_BLITZ_READS]) await db.exec(fs.readFileSync(file, "utf8"));
     console.log("ok - all the migrations re-run cleanly");
   } finally {
     await db.close();

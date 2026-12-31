@@ -132,7 +132,7 @@ vi.mock("@/lib/llmCostTracker", () => ({
   trackAnthropicUsage: mocks.trackAnthropicUsage,
 }));
 
-import { scoreRound, submitAnswer } from "@/lib/categoryBlitz";
+import { getRoundResults, scoreRound, submitAnswer } from "@/lib/categoryBlitz";
 
 // Answers every validate/moderate LLM call with all-clear (valid=true /
 // safe=true) by index, regardless of which prompt fired — this harness pins
@@ -579,5 +579,37 @@ describe("Category Blitz — answers only for categories on the board (CR1.1)", 
     const twelve = await submitAnswer({ roundId: "round-live", userId: "u1", venueId: "venue-alpha", categoryIndex: 11, answer: "Tiger" });
     expect(twelve.categoryIndex).toBe(11);
     expect(oldState.category_blitz_submissions).toHaveLength(1);
+  });
+});
+
+describe("getRoundResults", () => {
+  const seed = (status: string): void => {
+    mocks.from.mockImplementation(
+      makeFakeDb({
+        category_blitz_rounds: [makeRound({ status })],
+        category_blitz_sessions: [{ id: "sess-1", cumulative_totals: { u1: 7 } }],
+        category_blitz_session_participants: ["u1", "u2", "u3"].map((user_id) => ({ session_id: "sess-1", user_id })),
+        category_blitz_submissions: [
+          makeSubmission({ id: "sub-1", user_id: "u1", answer: "Tiger", normalized_answer: "tiger" }),
+          makeSubmission({ id: "sub-2", user_id: "u2", answer: "Toad", normalized_answer: "toad" }),
+        ],
+        users: [{ id: "u1", username: "Ann" }, { id: "u2", username: "Bo" }],
+      }),
+    );
+  };
+
+  it("while a round is on: the standings, and no answers", async () => {
+    seed("active");
+    const results = await getRoundResults("round-1");
+    expect(results.results).toHaveLength(CATEGORIES.length);
+    expect(results.results.flatMap((category) => category.answers)).toEqual([]);
+    expect(results.totals).toEqual([{ userId: "u1", username: "Ann", points: 7 }]);
+    expect(JSON.stringify(results)).not.toMatch(/tiger|toad/i);
+  });
+
+  it.each(["scoring", "complete"])("once it has closed (%s): every answer", async (status) => {
+    seed(status);
+    const results = await getRoundResults("round-1");
+    expect(results.results[0].answers.map((answer) => answer.answer)).toEqual(["Tiger", "Toad"]);
   });
 });
