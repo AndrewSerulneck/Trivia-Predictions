@@ -43,8 +43,8 @@ const judge = (state, lines, _keyboard, dragged) => {
   // By itself: twice over is a page that was typed on before.
   if (!new RegExp(`\\b${WORD}\\b`, "i").test(text)) faults.push("can't see the typed word");
   if (!/\b(submit|send|lock)\b/i.test(text)) faults.push("can't see the button");
-  // The made-up games stand still at 52 seconds.
-  if (!/(?<!\d)(0:)?52s?(?!\d)/.test(text)) faults.push("can't see the clock");
+  // The made-up games stand still at 52 seconds. The phone counts on, and is put right when it is 2 seconds out.
+  if (!/(?<!\d)(0:)?5[0-2]s?(?!\d)/.test(text)) faults.push("can't see the clock");
   if (!flag("box") && !canRead(STATES[state].activeQuestion.question, text)) faults.push("can't see the question");
   return faults;
 };

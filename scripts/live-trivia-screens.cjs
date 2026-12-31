@@ -30,7 +30,8 @@ const DAY = 86_400;
 
 /** What each screen must say. Words are matched against a whole line of text, whatever its case. */
 const COUNTDOWN = /^\d{1,2}:\d\d(:\d\d)?$/;
-const CLOCK = /^(0:)?42s?$/;
+/** The made-up games stand still, at 42 seconds or 11. The phone counts on, and is put right when it is 2 seconds out. */
+const CLOCK = /^(0:)?4[0-2]s?$/;
 const A_DAY = /(day|tomorrow|[a-z]{3} \d+)\b.* \d{1,2}:\d\d [AP]M$/i;
 const says = (words) => new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
 const CATEGORY = { category: says("History") };
@@ -80,11 +81,11 @@ const STATES = {
   "join-three-days-a-week": { state: upcoming(NOW, DAY + 7_200, { recurringDays: ["wed", "thu", "sat"], firstRoundCategory: LONG_CATEGORY }), join: false, wants: { ...weekly("Every Wed, Thu & Sat"), shows: { ...weekly("Every Wed, Thu & Sat").shows, category: says(LONG_CATEGORY) } } },
   "join-none-scheduled": { state: nothingScheduled(), join: false, wants: none },
   "how-to-play": { state: upcoming(NOW, 754), join: false, act: "rules", wants: { shows: { "line 1": /^60 seconds to answer\. 10 points each\.$/, "line 2": /^if the answer is a number, the player with the closest guess wins\.$/i, "line 3": /^if you close the game before answering, you forfeit the question\.$/i, "Got it": /^got it$/i } } },
-  "open-in-play": { state: live({ secondsRemaining: 58 }), isNew: true, wants: { ...question(), bigger: /^\d+$|^History$|^Submit$|^4 of 15$/, shows: { ...question().shows, clock: /^58$/ } } },
+  "open-in-play": { state: live({ secondsRemaining: 58 }), isNew: true, wants: { ...question(), bigger: /^\d+$|^History$|^Submit$|^4 of 15$/, shows: { ...question().shows, clock: /^5[678]$/ } } },
   "open-mid-question": { state: live({ secondsRemaining: 32 }), isNew: true, wants: waiting() },
   "open-mid-question-15": { state: live({ secondsRemaining: 32, currentQuestionIndex: 15, currentRoundCategory: LONG_CATEGORY }), isNew: true, wants: waiting("Question 15 has already started. You'll play from round 2.", LONG_CATEGORY) },
   "open-last-question": { state: live({ secondsRemaining: 32, currentQuestionIndex: 15, currentRound: 3 }), isNew: true, wants: waiting("This is the last question. Results are next.") },
-  "open-answer": { state: reveal(null), before: live({ secondsRemaining: 32 }), isNew: true, wants: { first: says(ANSWER), shows: { ...CATEGORY, "what is next": /^next question 0:11$/i }, hides: { "a verdict": /no answer|wrong/i } } },
+  "open-answer": { state: reveal(null), before: live({ secondsRemaining: 32 }), isNew: true, wants: { first: says(ANSWER), shows: { ...CATEGORY, "what is next": /^next question 0:(09|1[01])$/i }, hides: { "a verdict": /no answer|wrong/i } } },
   "joined": { state: upcoming(NOW, 754), wants: joined },
   "joined-hours": { state: upcoming(NOW, 21_310, { firstRoundCategory: LONG_CATEGORY }), wants: { ...joined, shows: { ...joined.shows, category: says(LONG_CATEGORY) } } },
   // With the sponsor banner over the bottom of the screen.
@@ -100,10 +101,12 @@ const STATES = {
   "question-picture-longest": { state: live({ activeQuestion: LONG_PICTURE_QUESTION }), keyboard: true, wants: pictureQuestion(LONG_PICTURE_QUESTION.question, 38) },
   "question-no-category": { state: live({ currentRoundCategory: null }), keyboard: true, wants: question(undefined, "Live Trivia") },
   "question-locked": { state: live(), act: "answer", wants: { ...question(), shows: { question: question().shows.question, clock: CLOCK, ...CATEGORY, "locked in": /^locked in$/i, "may leave": /you can leave until the next question/i } } },
+  // The Wi-Fi went, and the phone counted down by itself (C13).
+  "question-time-up": { state: live(), act: "offline", held: true, wants: { first: says(QUESTION.question), bigger: /^0$|^History$|^Submit$|^4 of 15$/, box: true, shows: { question: says(QUESTION.question), clock: /^0$/, ...CATEGORY, "time's up": /^time's up\.$/i, "no connection": /^can't connect\. trying again\.$/i } } },
   "question-forfeited": { state: live(), act: "leave", wants: { first: /forfeited/i, shows: {} } },
   "answer-right": { state: reveal({ isCorrect: true, pointsAwarded: 10 }), before: live(), wants: answer(/^right!?$/i, { points: /\+?10 points/i }) },
   "answer-longest": { state: reveal({ isCorrect: true, pointsAwarded: 10 }, { revealedAnswer: LONG_ANSWER, currentRoundCategory: LONG_CATEGORY }), before: live(), wants: answer(/^right!?$/i, { category: says(LONG_CATEGORY), "correct answer": says(LONG_ANSWER) }) },
-  "answer-last-of-round": { state: reveal({}, { currentQuestionIndex: 15, viewerResult: { userId: PLAYER.id, scheduleId: "s1", roundNumber: 1, questionIndex: 15, submittedAnswer: "Franklin", isCorrect: false, pointsAwarded: 0, pendingClosestGuess: false } }), before: live({ currentQuestionIndex: 15 }), wants: { ...answer(/^wrong$/i, { "what is next": /^standings next 0:11$/i }), hides: { "a next question": /next question/i } } },
+  "answer-last-of-round": { state: reveal({}, { currentQuestionIndex: 15, viewerResult: { userId: PLAYER.id, scheduleId: "s1", roundNumber: 1, questionIndex: 15, submittedAnswer: "Franklin", isCorrect: false, pointsAwarded: 0, pendingClosestGuess: false } }), before: live({ currentQuestionIndex: 15 }), wants: { ...answer(/^wrong$/i, { "what is next": /^standings next 0:(09|1[01])$/i }), hides: { "a next question": /next question/i } } },
   "answer-wrong": { state: reveal({}), before: live(), wants: answer(/^wrong$/i) },
   "answer-none": { state: reveal(null), before: live(), wants: answer(/^no answer/i) },
   "answer-closest-pending": { state: reveal({ pendingClosestGuess: true }, { activeQuestion: CLOSEST_QUESTION }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^checking guesses/i) },
@@ -263,9 +266,11 @@ const open = async (browser, base, name) => {
     for (const [key, val] of Object.entries(kept)) localStorage.setItem(key, val);
   }, { "tp:user-id": PLAYER.id, "tp:venue-id": "v1", "tp:username": PLAYER.name, "tp:god-mode": "1", ...memory });
   let says_ = before ?? state;
+  let isOffline = false;
   await context.route((url) => url.protocol.startsWith("http") && url.origin !== base, (route) => route.abort());
   await context.route(`${base}/api/**`, (route) => {
     const url = route.request().url();
+    if (url.includes("/live/state") && isOffline) return route.abort();
     if (url.includes("/live/state")) return route.fulfill({ json: says_ ? { ok: true, state: says_ } : { ok: false, error: "down" } });
     if (url.includes("/submit-answer")) return route.fulfill({ json: { ok: true, result: { isCorrect: false, submittedAnswer: route.request().postDataJSON().submittedAnswer, pointsAwarded: 0, pendingClosestGuess: false } } });
     const wantsAd = (ad && url.includes("popup-on-entry") && url.includes("round-end")) || (banner && url.includes("slot=mobile-adhesion") && url.includes("on-load"));
@@ -323,6 +328,12 @@ const open = async (browser, base, name) => {
   if (act === "answer") {
     await page.fill("input", "Franklin");
     await page.getByRole("button", { name: /submit|lock|send/i }).click();
+    await page.waitForTimeout(80);
+    await pass(500);
+  }
+  if (act === "offline") {
+    isOffline = true;
+    await pass(44_000);
     await page.waitForTimeout(80);
     await pass(500);
   }

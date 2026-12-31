@@ -1,6 +1,6 @@
 /**
- * The round break on the phone (docs/live-trivia-phone-hierarchy-plan.md, Phase 5): its countdown, when it buzzes, and the pop-up
- * that is shown once. Pure, except for the note of the last break that had its pop-up.
+ * The round break on the phone (docs/live-trivia-phone-hierarchy-plan.md, Phase 5): the clock, which a question and its answer
+ * use too, when it buzzes, and the pop-up that is shown once. Pure, except for the note of the last break that had its pop-up.
  */
 
 /** "Round 1 over", then "Up next: Round 2". */
@@ -18,10 +18,11 @@ export const isTimeForPopUp = (secondsLeft: number): boolean => secondsLeft >= P
 const CORRECT_FROM_MS = 2_000;
 
 /**
- * When the break ends, by the phone's clock. `seconds` was true at some moment between asking and hearing back, so a slow answer
- * says little: the end already known stays, unless it is 2 seconds or more outside what this answer allows. 0 is none known.
+ * When a question, its answer or a break ends, by the phone's clock. `seconds` was true at some moment between asking and hearing
+ * back, so a slow answer says little: the end already known stays, unless it is 2 seconds or more outside what this answer allows.
+ * The next phase ends much later, so it always starts afresh. 0 is none known.
  */
-export const breakEndsAt = (known: number, { askedAt, heardAt, seconds }: { askedAt: number; heardAt: number; seconds: number }): number => {
+export const phaseEndsAt = (known: number, { askedAt, heardAt, seconds }: { askedAt: number; heardAt: number; seconds: number }): number => {
   const left = seconds * 1000;
   return known > askedAt + left - CORRECT_FROM_MS && known < heardAt + left + CORRECT_FROM_MS ? known : askedAt + left;
 };

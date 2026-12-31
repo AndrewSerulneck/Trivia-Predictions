@@ -143,6 +143,18 @@ describe("leaving a question", () => {
     expect(forfeits()).toHaveLength(1);
   });
 
+  it("forfeited, back, and then a reload: it isn't sent again", async () => {
+    await start();
+    takePart();
+    await show("hidden");
+    await wait(6_000);
+    await show("visible");
+    await wait(1_000);
+    await reopen(8);
+    expect(screen.getAllByText(/forfeited/i)).toHaveLength(1);
+    expect(forfeits()).toHaveLength(1);
+  });
+
   it("an iPhone froze the page: back at a later question, nothing is sent, and it can be answered", async () => {
     await start();
     takePart();

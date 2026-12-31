@@ -362,6 +362,62 @@ describe("arriving while a game is on", () => {
   });
 });
 
+describe("the page reloads while the phone is locked (C14)", () => {
+  const answer = async (text: string) => {
+    fireEvent.change(box()!, { target: { value: text } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Submit" })); });
+  };
+  /** Nobody is looking when the page opens. */
+  const reloadLocked = async () => {
+    await show("hidden");
+    cleanup();
+    vi.spyOn(performance, "timeOrigin", "get").mockReturnValue(Date.now());
+    await open();
+    await wait(2_000);
+  };
+
+  it("an answered question is still locked in, and leaving it again costs nothing", async () => {
+    server = question(58);
+    await open();
+    await answer("Rome");
+    await reloadLocked();
+    await show("visible");
+    await wait(1_500);
+    expect(screen.getByRole("button", { name: "Locked in" })).toBeTruthy();
+    expect(box()?.value).toBe("Rome");
+    await leave();
+    expect(screen.queryByText(/forfeited/i)).toBeNull();
+    expect(sent).toEqual(["Rome"]);
+  });
+
+  it("a forfeited question is still forfeited", async () => {
+    server = question(58);
+    await open();
+    fireEvent.click(box()!);
+    await leave();
+    await reloadLocked();
+    await show("visible");
+    await wait(1_500);
+    expect(screen.getByText("Question forfeited")).toBeTruthy();
+    expect(box()?.disabled).toBe(true);
+    expect(sent).toEqual(["__FORFEIT__"]);
+  });
+
+  it("but another game's answer, restored while nobody looked, isn't kept for tonight's", async () => {
+    server = question(58);
+    await open();
+    await answer("Rome");
+    await reloadLocked();
+    server = question(58, 4, { occurrenceDate: "2027-01-13" });
+    await wait(2_000);
+    await show("visible");
+    await wait(1_500);
+    expect(box()?.disabled).toBe(false);
+    expect(box()?.value).toBe("");
+    expect(screen.getByRole("button", { name: "Submit" })).toBeTruthy();
+  });
+});
+
 describe("looking isn't playing (H12)", () => {
   it("leaving locks the question on the phone, and nothing is sent; the next one is open", async () => {
     server = question(50);
@@ -450,6 +506,27 @@ describe("the final screen", () => {
     server = () => ({ isGameActive: false, activePhase: "mid_game_break", secondsRemaining: 0, totalRounds: 0, currentRound: null, nextSchedule: null });
     await wait(16_000);
     expect(screen.getByText("4th place")).toBeTruthy();
+  });
+
+  const OFF = () => ({ isGameActive: false, activePhase: "mid_game_break", secondsRemaining: 0, totalRounds: 0, currentRound: null, nextSchedule: null });
+
+  it("reloaded in the final results: it stays once the game is off (C20)", async () => {
+    server = ended();
+    await open();
+    expect(screen.getByText("4th place")).toBeTruthy();
+    server = OFF;
+    await wait(16_000);
+    expect(screen.getByText("4th place")).toBeTruthy();
+    expect(screen.getByText("90 points")).toBeTruthy();
+  });
+
+  it("someone who only watched goes back to the screen before a game", async () => {
+    server = ended({ viewerRank: null, viewerRoundByRound: [] });
+    await open();
+    expect(screen.getByText("Winner")).toBeTruthy();
+    server = OFF;
+    await wait(16_000);
+    expect(screen.getByText("No game scheduled")).toBeTruthy();
   });
 
   it("a phone that never heard how it ended says only that it did", async () => {

@@ -33,6 +33,7 @@ const LOOK: Record<LiveTriviaVerdict, string> = {
 /** The 15 seconds after a question: how this player did, and the answer. Give it a key for each question. */
 export const AnswerScreen = ({
   state,
+  secondsLeft,
   activeKey,
   result,
   isSending,
@@ -41,6 +42,7 @@ export const AnswerScreen = ({
   report,
 }: {
   state: LiveState;
+  secondsLeft: number;
   activeKey: string;
   result: SubmissionResult | undefined;
   /** Their answer is still on its way. */
@@ -93,7 +95,7 @@ export const AnswerScreen = ({
             <p className="mt-[4px] text-[38px] font-black leading-[1.1] [overflow-wrap:anywhere]">{state.revealedAnswer}</p>
           </div>
         ) : null}
-        <p className="text-[20px] font-bold tabular-nums text-slate-300">{next} {formatCountdown(state.secondsRemaining)}</p>
+        <p className="text-[20px] font-bold tabular-nums text-slate-300">{next} {formatCountdown(secondsLeft)}</p>
       </div>
       {reportSlug ? (
         <div className="flex shrink-0 justify-center">

@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { backBy, breakEndsAt, isTimeForPopUp, isTimeToBuzz } from "@/lib/liveTriviaBreak";
+import { backBy, phaseEndsAt, isTimeForPopUp, isTimeToBuzz } from "@/lib/liveTriviaBreak";
 
 const NOW = Date.parse("2027-01-12T23:00:00Z");
 
 describe("when the break ends", () => {
-  const known = breakEndsAt(0, { askedAt: NOW, heardAt: NOW + 100, seconds: 300 });
+  const known = phaseEndsAt(0, { askedAt: NOW, heardAt: NOW + 100, seconds: 300 });
 
   it("is worked out from the first answer", () => expect(known).toBe(NOW + 300_000));
 
   it("doesn't move for less than 2 seconds", () => {
-    expect(breakEndsAt(known, { askedAt: NOW + 1_000, heardAt: NOW + 1_100, seconds: 300 })).toBe(known);
-    expect(breakEndsAt(known, { askedAt: NOW + 1_900, heardAt: NOW + 1_950, seconds: 297 })).toBe(known);
+    expect(phaseEndsAt(known, { askedAt: NOW + 1_000, heardAt: NOW + 1_100, seconds: 300 })).toBe(known);
+    expect(phaseEndsAt(known, { askedAt: NOW + 1_900, heardAt: NOW + 1_950, seconds: 297 })).toBe(known);
   });
 
   it("doesn't move for an answer that was slow to arrive", () => {
     // Asked at 10 s, answered by the server at 18 s with 282 left.
-    expect(breakEndsAt(known, { askedAt: NOW + 10_000, heardAt: NOW + 19_000, seconds: 282 })).toBe(known);
+    expect(phaseEndsAt(known, { askedAt: NOW + 10_000, heardAt: NOW + 19_000, seconds: 282 })).toBe(known);
   });
 
   it("moves when it was wrong", () => {
-    expect(breakEndsAt(known, { askedAt: NOW + 10_000, heardAt: NOW + 10_100, seconds: 280 })).toBe(NOW + 290_000);
-    expect(breakEndsAt(known, { askedAt: NOW + 10_000, heardAt: NOW + 10_100, seconds: 300 })).toBe(NOW + 310_000);
+    expect(phaseEndsAt(known, { askedAt: NOW + 10_000, heardAt: NOW + 10_100, seconds: 280 })).toBe(NOW + 290_000);
+    expect(phaseEndsAt(known, { askedAt: NOW + 10_000, heardAt: NOW + 10_100, seconds: 300 })).toBe(NOW + 310_000);
   });
 });
 

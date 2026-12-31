@@ -18,7 +18,7 @@ import { TopBar } from "@/components/live-trivia/TopBar";
 import { useLeaving } from "@/components/live-trivia/useLeaving";
 import { useRoundBreak, useSecondsUntil } from "@/components/live-trivia/useRoundBreak";
 import { HightopLoader } from "@/components/ui/HightopLoader";
-import { breakEndsAt } from "@/lib/liveTriviaBreak";
+import { phaseEndsAt } from "@/lib/liveTriviaBreak";
 import { liveTriviaResult } from "@/lib/liveTriviaFinal";
 import { allowScreenWakeLock, useScreenWakeLock } from "@/lib/useScreenWakeLock";
 import type { FinalResults, LiveState, PopupAd } from "@/components/live-trivia/types";
@@ -33,7 +33,7 @@ import {
 import {
   FORFEIT_TITLE, LEAVE_WARNING, MAY_LEAVE, NOT_SENT, TIMES_UP, forfeitMessage, isForfeit, liveTriviaGame, recallLiveTrivia, rememberLiveTrivia, type LiveTriviaMemory, type QuestionStatus,
 } from "@/lib/liveTriviaPresence";
-import { LIVE_FORFEIT, LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
+import { LIVE_FORFEIT, LIVE_TRIVIA_ANSWER_SECONDS, LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { liveTriviaReaction, liveTriviaVerdict, type SubmissionResult } from "@/lib/liveTriviaVerdict";
 import { useIsNativeApp } from "@/lib/useIsNativeApp";
 import { RoundStartCountdownOverlay } from "@/components/animations/RoundStartCountdownOverlay";
@@ -101,8 +101,12 @@ function LiveShowdownPageContent() {
   const [joinedOccasion, setJoinedOccasion] = useState("");
   const joinedOccasionRef = useRef("");
   /** How they came into the game that is on: decided once, on the first word of it while they are looking. */
-  const [arrival, setArrival] = useState({ occasion: "", waitsFor: "", waitEndsAt: 0 });
+  const [arrival, setArrival] = useState({ occasion: "", waitsFor: "" });
   const arrivedOccasionRef = useRef("");
+  /** The game this page last heard was on, whether or not anyone was looking. */
+  const heardOccasionRef = useRef("");
+  /** Refreshes are numbered: on weak Wi-Fi an old one can arrive after a newer one. */
+  const refreshRef = useRef({ asked: 0, used: 0 });
   /** The game this player has taken part in (LiveTriviaMemory.hasTakenPart). */
   const tookPartRef = useRef("");
   const [hasJoinedSession, setHasJoinedSession] = useState(false);
@@ -111,10 +115,8 @@ function LiveShowdownPageContent() {
   const lobbyAdKeyRef = useRef("");
   const activeKeyRef = useRef("");
   const submitRef = useRef<(submittedAnswer: string) => Promise<void>>(() => Promise.resolve());
-  /** When the question stops taking answers, by the phone's clock. 0 when it takes none. */
-  const [questionEndsAt, setQuestionEndsAt] = useState(0);
-  /** When the round break ends, by the phone's clock. */
-  const [breakEnd, setBreakEnd] = useState(0);
+  /** When this question, its answer or this break ends, by the phone's clock. 0 when no game is on. */
+  const [phaseEnd, setPhaseEnd] = useState(0);
   const [fetchFailureCategory, setFetchFailureCategory] = useState<
     "missing_venue" | "network" | "non_ok_payload" | "missing_fields" | "invalid_date" | null
   >(null);
@@ -151,7 +153,8 @@ function LiveShowdownPageContent() {
   const isIn = hasArrived && !isWaiting;
 
   const screen = selectLiveTriviaPhoneScreen({
-    hasPlayed: Object.keys(participatingQuestionKeys).length > 0,
+    // Having a place counts: after a reload in the final results the phone has seen no question.
+    hasPlayed: Object.keys(participatingQuestionKeys).length > 0 || (savedResults?.rank ?? null) !== null,
     isGameActive: Boolean(state?.isGameActive),
     activePhase: state?.activePhase ?? null,
     isFinalResultsWindow: Boolean(state?.isFinalResultsWindow),
@@ -228,6 +231,8 @@ function LiveShowdownPageContent() {
       return;
     }
 
+    const refresh = (refreshRef.current.asked += 1);
+    const isOld = () => refresh < refreshRef.current.used;
     try {
       const userId = String(getUserId() ?? "").trim();
       const params = new URLSearchParams();
@@ -238,6 +243,7 @@ function LiveShowdownPageContent() {
       const response = await fetch(`/api/trivia/live/state${query}`, { cache: "no-store" });
       const payload = (await response.json()) as { ok: boolean; state?: LiveState; error?: string };
       const heardAt = Date.now();
+      if (isOld()) return;
       if (!payload.ok) {
         failureReason = "non_ok_payload";
         setFetchFailureCategory(failureReason);
@@ -280,27 +286,33 @@ function LiveShowdownPageContent() {
         nextStartTime: nextStartTimeRaw || null,
       });
 
+      refreshRef.current.used = refresh;
+      const { isGameActive: isOn, activePhase, secondsRemaining: seconds } = payload.state;
       const occasion = occasionOf(payload.state.scheduleId, payload.state.occurrenceDate);
+      if (isOn && heardOccasionRef.current !== occasion) {
+        // A page left open since another game. Tonight's questions have the same keys as last night's. The first game this page
+        // hears of clears nothing: what onReopen restores is of that game (C14).
+        if (heardOccasionRef.current) {
+          setParticipatingQuestionKeys({});
+          setResultByKey({});
+          setAnswer("");
+          setSubmittedKey("");
+          setForfeitKey("");
+          setSavedResults(null);
+        }
+        heardOccasionRef.current = occasion;
+      }
       // A page nobody is looking at doesn't arrive: a player who comes back to it an hour later does.
-      if (payload.state.isGameActive && arrivedOccasionRef.current !== occasion && document.visibilityState !== "hidden") {
+      if (isOn && arrivedOccasionRef.current !== occasion && document.visibilityState !== "hidden") {
         arrivedOccasionRef.current = occasion;
-        const { activePhase, secondsRemaining } = payload.state;
         const isInGame = joinedOccasionRef.current === occasion || recallLiveTrivia(liveTriviaGame(userId, payload.state)) !== null;
-        const isLate = arrivesLate({ isInGame, activePhase, secondsRemaining });
-        setArrival({ occasion, waitsFor: isLate ? questionKeyOf(payload.state) : "", waitEndsAt: askedAt + secondsRemaining * 1000 });
-        // A page left open since the last game. Tonight's questions have the same keys as last night's.
-        setParticipatingQuestionKeys({});
-        setResultByKey({});
-        setSubmittedKey("");
-        setForfeitKey("");
-        setSavedResults(null);
+        const isLate = arrivesLate({ isInGame, activePhase, secondsRemaining: seconds });
+        setArrival({ occasion, waitsFor: isLate ? questionKeyOf(payload.state) : "" });
       }
 
       // With the state, never before it: this time belongs to that question.
       setState(payload.state);
-      setQuestionEndsAt(payload.state.isGameActive && payload.state.activePhase === "answering" ? askedAt + payload.state.secondsRemaining * 1000 : 0);
-      const { isGameActive: isOn, activePhase, secondsRemaining: seconds } = payload.state;
-      setBreakEnd((known) => (isOn && activePhase === "mid_game_break" ? breakEndsAt(known, { askedAt, heardAt, seconds }) : 0));
+      setPhaseEnd((known) => (isOn ? phaseEndsAt(known, { askedAt, heardAt, seconds }) : 0));
       setFetchFailureCategory(null);
       const viewerResult = payload.state.viewerResult;
       if (
@@ -325,6 +337,7 @@ function LiveShowdownPageContent() {
       setIsEngineReady(true);
       setError("");
     } catch (e) {
+      if (isOld()) return;
       const reason = failureReason ?? "network";
       setFetchFailureCategory(reason);
       debugLiveTrivia("state_fetch_failed", {
@@ -368,6 +381,8 @@ function LiveShowdownPageContent() {
   // Slow to 15s on the final results screen since state no longer changes.
   const isGameActive = Boolean(state?.isGameActive);
   const isFinalResultsWindow = Boolean(state?.isFinalResultsWindow);
+  /** Left of this question, answer or break, counted on the phone: weak Wi-Fi can't freeze it (C13). */
+  const phaseSeconds = useSecondsUntil(isFinalResultsWindow ? 0 : phaseEnd);
   const isStarting =
     Boolean(nextGame) &&
     ((secondsToStart <= STARTING_FROM_SECONDS && secondsToStart > STARTING_UNTIL_SECONDS) || (state?.secondsRemaining ?? Infinity) <= STARTING_SOON_SECONDS);
@@ -472,7 +487,7 @@ function LiveShowdownPageContent() {
     state?.isGameActive && state.activePhase === "mid_game_break" && !state.isFinalResultsWindow && state.scheduleId && state.currentRound && state.currentRound < state.totalRounds
       ? [viewerId, state.scheduleId, state.occurrenceDate ?? "", state.currentRound].join("|")
       : "";
-  const breakSeconds = useSecondsUntil(breakId ? breakEnd : 0);
+  const breakSeconds = breakId ? phaseSeconds : 0;
   const breakIdRef = useRef("");
   useEffect(() => { breakIdRef.current = breakId; }, [breakId]);
   const currentRound = state?.currentRound ?? 0;
@@ -662,7 +677,7 @@ function LiveShowdownPageContent() {
   }, [state?.activePhase, state?.scheduleId]);
 
   const onBack = useCallback(() => void fetchState(), [fetchState]);
-  useLeaving({ game, questionKey: activeKey, status: questionStatus, endsAt: questionEndsAt, onForfeit, onBack, onReopen });
+  useLeaving({ game, questionKey: activeKey, status: questionStatus, endsAt: state?.activePhase === "answering" ? phaseEnd : 0, onForfeit, onBack, onReopen });
   // After useLeaving, which must find only what was remembered before this page was opened.
   useEffect(() => {
     if (isIn) rememberLiveTrivia(game);
@@ -760,13 +775,14 @@ function LiveShowdownPageContent() {
   }
 
   const answering = state.isGameActive && state.activePhase === "answering";
-  const locked = forfeitKey === activeKey || submittedKey === activeKey || !answering;
-  const progressPct = answering ? Math.max(0, Math.min(100, (state.secondsRemaining / 60) * 100)) : 0;
+  const isOpen = answering && forfeitKey !== activeKey && submittedKey !== activeKey;
+  // The phone may not hear of the answer for a while. One that is on its way still counts.
+  const isTimeUp = isOpen && phaseSeconds <= 0 && sendingKey !== activeKey;
+  const secondsLeft = Math.max(0, phaseSeconds);
   // Everyone looking at the page goes in, joined or not.
   const showGameStartPrompt = Boolean(nextGame) && secondsToStart <= 10 && secondsToStart > -3;
   const showRoundStartPrompt = Boolean(
     breakId &&
-    breakEnd &&
     breakSeconds <= 10 &&
     // "Go!" until the question arrives. If it doesn't, the screen under this says why.
     breakSeconds > -3
@@ -792,7 +808,7 @@ function LiveShowdownPageContent() {
         onExit={() => void goHome()}
         disabled={isLeaving}
         right={
-          screen === "question" && compact ? <ClockNumber seconds={state.secondsRemaining} className="text-[42px]" />
+          screen === "question" && compact ? <ClockNumber seconds={secondsLeft} className="text-[42px]" />
           : isInQuestion && state.currentQuestionIndex ? (
             <span className="shrink-0 whitespace-nowrap text-[16px] font-bold text-slate-400">{state.currentQuestionIndex} of {LIVE_TRIVIA_QUESTIONS_PER_ROUND}</span>
           ) : null
@@ -831,31 +847,33 @@ function LiveShowdownPageContent() {
         ) : screen === "late" ? (
           <LateScreen
             key="late"
-            endsAt={arrival.waitEndsAt}
+            endsAt={phaseEnd}
             words={lateWords({ questionIndex: state.currentQuestionIndex ?? 0, roundNumber: state.currentRound ?? 0, totalRounds: state.totalRounds })}
           />
         ) : screen === "question" ? (
           <QuestionScreen
             key={`question-${activeKey}`}
             state={state}
-            progressPct={progressPct}
+            secondsLeft={secondsLeft}
+            share={(secondsLeft / LIVE_TRIVIA_ANSWER_SECONDS) * 100}
             compact={compact}
             answer={answer}
             onTakePart={onTakePart}
             onAnswerChange={setAnswer}
             onSubmit={() => void submit(answer)}
             inputRef={answerInputRef}
-            locked={locked}
+            locked={!isOpen || isTimeUp}
             submitted={isLocked}
             isSubmitting={sendingKey === activeKey}
             hint={hint}
-            message={submitMessage}
+            message={isTimeUp ? TIMES_UP : submitMessage}
             report={report}
           />
         ) : screen === "answer" ? (
           <AnswerScreen
             key={`rest-${activeKey}`}
             state={state}
+            secondsLeft={secondsLeft}
             activeKey={activeKey}
             result={activeKey ? resultByKey[activeKey] : undefined}
             isSending={sendingKey === activeKey}
@@ -870,7 +888,7 @@ function LiveShowdownPageContent() {
             viewerId={viewerId}
             viewerName={playerName}
             secondsLeft={breakSeconds}
-            endsAt={breakEnd}
+            endsAt={phaseEnd}
             popUp={<BreakPopUp isOpen={isPopUpOpen} onClose={closePopUp} />}
             ad={popupAd ? <SponsorAd ad={popupAd} isInBreak onClose={() => setPopupAd(null)} /> : null}
           />

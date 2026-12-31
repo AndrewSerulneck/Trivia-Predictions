@@ -18,7 +18,8 @@ import type { useHeldReport } from "@/components/trivia/ReportQuestionSheet";
  */
 export const QuestionScreen = ({
   state,
-  progressPct,
+  secondsLeft,
+  share,
   compact,
   answer,
   onTakePart,
@@ -33,7 +34,9 @@ export const QuestionScreen = ({
   report,
 }: {
   state: LiveState;
-  progressPct: number;
+  secondsLeft: number;
+  /** How much of the time that is, from 0 to 100. */
+  share: number;
   /** The seconds are in the top bar then. */
   compact: boolean;
   answer: string;
@@ -42,7 +45,7 @@ export const QuestionScreen = ({
   onAnswerChange: (answer: string) => void;
   onSubmit: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
-  /** Answered, or forfeited. */
+  /** Answered, forfeited, or out of time. */
   locked: boolean;
   submitted: boolean;
   isSubmitting: boolean;
@@ -80,7 +83,7 @@ export const QuestionScreen = ({
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       className={`flex h-full flex-col px-[16px] ${compact ? "pb-[8px]" : "pb-[20px]"}`}
     >
-      {compact ? <ClockBar seconds={state.secondsRemaining} share={progressPct} className="mb-[8px] h-[5px] w-full shrink-0" /> : null}
+      {compact ? <ClockBar seconds={secondsLeft} share={share} className="mb-[8px] h-[5px] w-full shrink-0" /> : null}
       <div key="question" ref={space} className="flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto">
         {picture ? (
           <div className={`flex flex-1 flex-col ${compact ? "min-h-[40px]" : "max-h-[280px] min-h-[64px]"}`}>
@@ -98,8 +101,8 @@ export const QuestionScreen = ({
       </div>
       {compact ? null : (
         <div className="my-[12px] flex shrink-0 items-center gap-[14px]">
-          <ClockNumber seconds={state.secondsRemaining} className="text-[56px]" />
-          <ClockBar seconds={state.secondsRemaining} share={progressPct} className="h-[8px] min-w-0 flex-1" />
+          <ClockNumber seconds={secondsLeft} className="text-[56px]" />
+          <ClockBar seconds={secondsLeft} share={share} className="h-[8px] min-w-0 flex-1" />
         </div>
       )}
       {report.held && report.minimized ? (

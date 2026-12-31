@@ -49,6 +49,9 @@ export type LiveClosestGuess = {
   winningGuess: string;
 };
 
+/** How long a question takes answers. */
+export const LIVE_TRIVIA_ANSWER_SECONDS = ANSWERING_MS / 1000;
+
 /** Questions in one Live Trivia round (engine QUESTIONS_PER_ROUND). */
 export const LIVE_TRIVIA_QUESTIONS_PER_ROUND = QUESTIONS_PER_ROUND;
 
