@@ -1,6 +1,6 @@
 # Funny selfie filters for Live Trivia
 
-**Status (2026-12-30):** shipped to every bar with F-Ship (`NEXT_PUBLIC_FUNNY_SELFIES=all`), on Andrew's word without the phone test, which he will do later. Next is V1, the moving clip. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md), [F3](funny-selfie-filters-plan_PHASE_F3_HANDOFF.md), [F4](funny-selfie-filters-plan_PHASE_F4_HANDOFF.md), [F-CR](funny-selfie-filters-plan_PHASE_F-CR_HANDOFF.md), [F-CR.1](funny-selfie-filters-plan_PHASE_F-CR.1_HANDOFF.md), [F-CR.2](funny-selfie-filters-plan_PHASE_F-CR.2_HANDOFF.md), [F-Ship](funny-selfie-filters-plan_PHASE_F-SHIP_HANDOFF.md) (read this one first).
+**Status (2026-12-31):** the filters are live at every bar (F-Ship, 2026-12-30). **The moving clip (V1) is reviewed, fixed and shipped** by the V-Ship PR (`feat/funny-selfie-clip`). Left: Andrew's phone check, then E1 about 2027-01-13. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md), [F3](funny-selfie-filters-plan_PHASE_F3_HANDOFF.md), [F4](funny-selfie-filters-plan_PHASE_F4_HANDOFF.md), [F-CR](funny-selfie-filters-plan_PHASE_F-CR_HANDOFF.md), [F-CR.1](funny-selfie-filters-plan_PHASE_F-CR.1_HANDOFF.md), [F-CR.2](funny-selfie-filters-plan_PHASE_F-CR.2_HANDOFF.md), [F-Ship](funny-selfie-filters-plan_PHASE_F-SHIP_HANDOFF.md), [V1](funny-selfie-filters-plan_PHASE_V1_HANDOFF.md), [V-Ship](funny-selfie-filters-plan_PHASE_V-SHIP_HANDOFF.md) (read this one first).
 Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), merged by the F-Ship PR. The F1 test page is on `preview/funny-selfies-f1`, which is never merged.
 **F2.1 done 2026-12-30:** Andrew's changes to Brainiac, Nerd and Empty Head (G25 to G27).
 **F3 done 2026-12-30:** Mad Genius, final art for all six, and ideas S1 to S3. Andrew approved Mad Genius's look on 2026-12-30: [private page](https://claude.ai/artifact/5uFkdV75dxung5HD8f4fQS).
@@ -9,7 +9,8 @@ Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`),
 **F-CR.1 done 2026-12-30:** when the tracker, a drawing or the phone fails, the player is told the truth and can still share (R1, R2, R4, R5, R8, R9).
 **F-CR.2 done 2026-12-30:** swiping never lands on the wrong filter or sends the wrong picture, effects stay off every face in a group, and the camera is let go at once (R3, R6, R7, R10, R11).
 **F-Ship done 2026-12-30:** on for every bar, Illinois included (G38). **Not yet tried on a real phone:** the checklist is in the F-Ship handoff.
-**Next: V1.**
+**V-Ship done 2026-12-31:** four review findings fixed (VR1 to VR4, §10). Clips have not been tried on a real phone.
+**Next: E1**, about 2027-01-13.
 **Andrew's phone, 2026-12-30 (F1 page):** smooth once running, slow the first time it opens (F4 step 2). Don't ask for that test again; the newer drawings, the swipe and the camera zoom fix get their phone test in F-Ship.
 Six filters work in the real selfie camera: Crown, Brainiac, Nerd, Mad Genius, Dunce and Empty Head.
 
@@ -58,8 +59,8 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | **F-CR.1** (done) | When the tracker, a drawing or the phone lets us down, the player is told the truth and can still share (R1, R2, R4, R5, R8, R9) | Agent | Opus 5.6 / high | Failure handling across the tracker, the drawing engine and the sheet |
 | **F-CR.2** (done) | Swiping never lands on the wrong filter or shares the wrong picture; effects stay off faces; the camera is let go at once (R3, R6, R7, R10, R11) | Agent | Opus 5.6 / medium | Reaches every game's selfies, but each fix is small and spelled out |
 | **F-Ship** (done; phone test later) | Push, PR, CI, merge, on for everyone | Agent + Andrew's phone | Opus 5.6 / medium | Staged switch-on, plus the store privacy answers |
-| **V1** | Moving clip: a few silent seconds of the player with the filter on | Agent | Opus 5.6 / high | Live camera, tracking and video encoding all at once on a phone |
-| **V-Ship** | Review and ship the clip | Agent + Andrew's phone | Opus 5.6 / medium | A small batch, so review and ship are one phase |
+| **V1** (done) | Moving clip: a few silent seconds of the player with the filter on | Agent | Opus 5.6 / high | Live camera, tracking and video encoding all at once on a phone |
+| **V-Ship** (done; phone check later) | Review and ship the clip | Agent + Andrew's phone | Opus 5.6 / medium | A small batch, so review and ship are one phase |
 | **E1** | Two weeks after F-Ship: which filters get shared, and the bandwidth used | Agent | Haiku 5.5 / low | Read numbers and report |
 
 **Order:** F1 → (Andrew tries it) → F2 → F3 → F4 → F-CR → F-CR.1 → F-CR.2 → F-Ship → V1 → V-Ship. E1 falls whenever its date comes.
@@ -112,6 +113,11 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | G38 | **On in every state, Illinois included.** Similar companies offer similar features there. A state is turned off by adding its code to `FACE_LAW_STATES` (`lib/faceFilters/faceLaw.ts`). | Andrew, 2026-12-30 |
 | G39 | **Shipped to every bar without the phone test**, skipping the `own` stage; he will test later. | Andrew, 2026-12-30 |
 | G40 | Mad Genius's look is approved. | Andrew, 2026-12-30 |
+| G41 | The clip is made **live**, while the filter runs. Filming first and drawing afterwards wasn't needed on the Mac; a phone hasn't been tried. | Planner (V1) |
+| G42 | **Clip** is offered to players who get funny filters (Live Trivia), with any look in their row, the usual three too. Other games: not yet. The one switch turns it off with the filters. | Planner (V1), from G1 |
+| G43 | A clip keeps the filter it was filmed with and is always a Story. So its review has no filter row, size or effects. | Planner (V1) |
+| G44 | 3.5 s moving, then the last picture held for 1 s. Tapping the ring ends it early: 1 s or more is kept. | Planner (V1), from "about 4 seconds" |
+| G45 | A clip whose filter is lost on the way is given up, never offered without it. | Planner (V1), follows §9 |
 
 ## 4. Questions for Andrew
 
@@ -172,6 +178,8 @@ Runs were in headless Chromium on a Mac, CPU.
 | T10 | A face turned well to the side has little picture on its far side. The example borrows the near side, mirrored. Good up to about the angle of the woman in `group.jpg`; beyond that is untested. | Tested on 4 AI-made faces |
 | T11 | **Likely, not yet confirmed on his phone:** an iPhone held upright can answer a request for a tall camera picture (1080×1920, what `lib/socialShare/cameraSession.ts` asks for) with a sideways 1920×1080 one. Its middle strip fills the tall frame at about 3 times the zoom, so the tracker sees no whole face and Crown runs off the top. A wide request (1920×1080) comes back upright. If so, **today's live selfie camera is zoomed in too**. F2 fixes it on this branch without needing to know which: it looks at the first picture and asks another way if it is sideways. | Reported in [WebKit bug 323550](https://bugs.webkit.org/show_bug.cgi?id=323550) and [Apple's forum](https://developer.apple.com/forums/thread/844826) (no reply from Apple); reproduced with a made-up camera |
 | T12 | Google's face model works without its expressions part (`face_blendshapes.tflite`, 0.96 MB) and gives the same points. First open to Crown on a simulated 12 Mbps connection: 5.5 to 5.8 s, was 6.0 to 6.3 s; again: under 0.6 s. | Measured on the Mac, F4 |
+| T13 | Changing the size of the drawing engine's canvas is slow. The clip (1080) and the screen (720) are drawn in turn, so while filming both ask for 1080 (`pixels`). With the processor 6 times slower: Mad Genius 16 pictures a second without this, 23 with it. | Measured in Chrome on the Mac, V1 |
+| T14 | Playwright's Safari engine now makes H.264 video, so clips are tested in both. | Tested, V1 |
 | T8 | `detectForVideo` blocks its thread. Run it in a Web Worker. | Google's docs |
 
 **Our code** (as it was before F4; `FilterPicker` and `filterAfter` are gone, see the F4 handoff)
@@ -345,15 +353,18 @@ Check the live site serves `/face/v1/tracker-worker.js` with the `Content-Securi
 On his iPhone also look at: the camera zoom (T11), how the swipe feels, the wait for Crown the first time, and heat. If the wait is too long, see the brotli idea in the F4 handoff, Traps.
 `all` needs Q2. Undo: set the switch to `off` and redeploy.
 
-### V1 — Moving clip
+### V1 — Moving clip (done 2026-12-31)
+**As built:** see the V1 handoff. The first way below worked: clips come out at 27 to 30 pictures a second on the Mac, in both engines.
 - A **Clip** choice beside the photo: about 4 seconds, silent, 1080×1920, H.264 MP4, made on the phone with `mediabunny` as `celebrationVideo.ts` does.
 - **First, try** encoding the live canvas as it is drawn. If phones can't track and encode together, record the camera first and add the art afterwards.
 - It ends on a held frame with the words. It reuses the sheet's existing video sharing. Phones that can't make video don't see the choice.
 - The privacy line covers it: made on the phone, not sent to us.
 - Out of scope: sound, and longer clips.
 
-### V-Ship — Ship the clip
-Review, fix, one PR, then check on his iPhone and one Android: length, file size, plays in an Instagram Story.
+### V-Ship — Ship the clip (done 2026-12-31; phone check later)
+Review, fix, one PR, then check on his iPhone and one Android: length, file size, plays in an Instagram Story, and **how smooth it is**.
+If it is choppy on his iPhone, first draw the screen only every other picture while filming; if that isn't enough, film the camera first
+and add the art afterwards. Look also at heat, and at a clip in a group.
 
 ### E1 — Two weeks after F-Ship
 Selfies shared by filter; shares per Live Trivia game before and after; bandwidth for `/face/`. Suggest which filters to keep.
@@ -385,6 +396,8 @@ but they would tell another company who is using it, so we host our own.
 - What the ring names is what is shared, and nothing changes the picture while it is being shared.
 - Celebration effects stay off every face in a group: a whole scene's seats are kept clear (`seatedFaces`).
 - Live, saved and moving pictures use the same drawing code.
+- A clip with a funny filter starts only after the first face search, and is given up when the tracker isn't there. It ends with the camera, and every wait for the encoder has a time limit.
+- A clip is made on the phone from the live picture. It is never a mirror, never changes filter on the way, and never waits for the encoder: a picture is left out instead.
 - Tests and examples use AI-made people only.
 
 ## 10. Review findings (F-CR, 2026-12-30)
@@ -419,3 +432,14 @@ Reviewed `origin/main` `509073bf` to `c5801ef7`. Each finding below was reproduc
 - **A late tracker** never changes a filter the player picked, nor a photo taken or chosen, nor a running timer. R3 is the one gap.
 - **Other games** never load the tracker and keep their three looks. R6 and R10 are the only changes for the worse there.
 - **Who gets what:** the place comes from the finished game; no place means no funny filters. The Illinois answer is decided on our server (no state is off since G38). The new column takes known filter names only.
+
+### The clip (V-Ship, 2026-12-31)
+
+Reviewed `origin/main` `55fba015` to V1's commit. All four were added by V1, none was ever live, and each has a test that failed before its fix. How often phones do these isn't known.
+
+| # | Finding | Where | Severity | What a player sees | Phase |
+|---|---|---|---|---|---|
+| **VR1** | A clip could begin before the first face search was over | `livePicture.ts` `film` | Important | On a slow first opening, the clip starts on the bare face and the filter pops on partway | V-Ship, **fixed** |
+| **VR2** | The tracker or drawing engine could go away between the tap and the first picture, unnoticed | `useSelfieClip.ts` `start`, `StoryCaptureModal.tsx` | Important | A clip with no filter at all is offered. Breaks G45 | V-Ship, **fixed** |
+| **VR3** | A clip went on after the camera stopped, and won over a photo chosen since | `StoryCaptureModal.tsx` `onPhotoChosen` | Important | Chooses a photo after the camera fails; Share sends the old clip | V-Ship, **fixed** |
+| **VR4** | Finishing the file had no time limit | `selfieClip.ts` `make` | Important | If the encoder dies silently: stuck on "Stop recording" with every button off, until the sheet is closed | V-Ship, **fixed** |
