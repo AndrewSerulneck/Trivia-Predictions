@@ -79,25 +79,25 @@ const TRIVIA_SHOWCASES: readonly GameShowcase[] = [
       "A trivia night that runs itself. Every guest competes together in real time — the shared energy drives rounds of drinks, keeps people seated longer, and builds the kind of weekly ritual that fills seats on your slowest nights.",
     shots: [
       {
-        src: "/info/live-trivia-question.png",
+        src: "/info/live-trivia-question-v2.webp",
         alt: "Live Trivia question screen",
         width: 750,
         height: 1484,
         callouts: [
-          { x: 50, y: 25, label: "Massive question database", description: "You get access to our huge library of trivia questions across dozens of categories — fresh rounds every time." },
-          { x: 22, y: 31, label: "Timed rounds", description: "Every question is a race against the clock, so the energy is always high." },
-          { x: 50, y: 40, label: "Everyone answers at once", description: "Every guest at the bar answers in real time from their own phone — no pen and paper." },
+          { x: 50, y: 24, label: "Massive question database", description: "You get access to our huge library of trivia questions across dozens of categories — fresh rounds every time." },
+          { x: 26, y: 63, label: "Timed rounds", description: "Every question is a race against the clock, so the energy is always high." },
+          { x: 86, y: 78, label: "Everyone answers at once", description: "Every guest at the bar answers in real time from their own phone — no pen and paper." },
         ],
       },
       {
-        src: "/info/live-trivia-leaderboard.png",
+        src: "/info/live-trivia-leaderboard-v2.webp",
         alt: "Live Trivia intermission and leaderboard",
         width: 750,
         height: 1484,
         callouts: [
-          { x: 80, y: 13, label: "Built-in intermissions", description: "Scheduled breaks between rounds are the perfect window for guests to flag down a bartender for another round." },
-          { x: 50, y: 42, label: "Venue-only leaderboard", description: "Standings update live and rank the players in your bar." },
-          { x: 86, y: 30, label: "Guests can join anytime", description: "Each round is a new opportunity for new users to join the game. Latecomers are always welcome!" },
+          { x: 88, y: 18, label: "Built-in intermissions", description: "Scheduled breaks between rounds are the perfect window for guests to flag down a bartender for another round." },
+          { x: 62, y: 54, label: "Venue-only leaderboard", description: "Standings update live and rank the players in your bar." },
+          { x: 92, y: 35, label: "Guests can join anytime", description: "Each round is a new opportunity for new users to join the game. Latecomers are always welcome!" },
         ],
       },
     ],
