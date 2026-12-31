@@ -217,7 +217,7 @@ describe("keeping up", () => {
 
 describe("following the camera", () => {
   const face = new Float32Array(FACE_POINTS * 3).map((_, i) => (i % 97) + 1);
-  const stage = (answer: () => Promise<{ faces: Float32Array[]; ms: number }>) => {
+  const stage = (answer: () => Promise<{ faces: Float32Array[]; ms: number }>, isBusy?: () => boolean) => {
     const painter = { keepFrame: vi.fn(), showFrame: vi.fn(), paintOnto: vi.fn((_c: unknown, { faces }: { faces: unknown[] }) => faces.length > 0), isLost: vi.fn(() => false) };
     const [onFresh, onTrouble] = [vi.fn(), vi.fn()];
     const video = Object.assign(document.createElement("video"), {});
@@ -228,6 +228,7 @@ describe("following the camera", () => {
       crop: () => ({ x: 0, y: 0, width: 1, height: 1 }),
       height: 1920,
       onFresh,
+      isBusy,
       onTrouble,
     });
     const input: FaceArtInput = { filter: "crown", source: video, crop: { x: 0, y: 0, width: 1, height: 1 }, width: 1080, height: 1920, mirrored: true };
@@ -265,6 +266,20 @@ describe("following the camera", () => {
     expect(await takes([900], 45)).toEqual(Array(8).fill(true));
     // A phone that really is slow still guesses, from the third search on.
     expect(await takes([], 100)).toEqual([true, true, true, false, false, false, false, false]);
+    vi.useRealTimers();
+  });
+
+  it("a phone that is slow only while it makes a clip keeps its filters (V1)", async () => {
+    vi.useFakeTimers();
+    const slowFor = async (isBusy: () => boolean) => {
+      const { live, onTrouble } = stage(() => new Promise((resolve) => setTimeout(() => resolve({ faces: [face], ms: 1 }), 300)), isBusy);
+      for (let i = 0; i < 200; i += 1) {
+        live.onFrame();
+        await vi.advanceTimersByTimeAsync(33);
+      }
+      return onTrouble.mock.calls;
+    };
+    expect([await slowFor(() => true), await slowFor(() => false)]).toEqual([[], [["slow"]]]);
     vi.useRealTimers();
   });
 

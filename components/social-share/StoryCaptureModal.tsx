@@ -17,6 +17,7 @@ import { setScrollLock } from "@/lib/scrollLock";
 import { celebrationEffectsKey, normalizeCelebrationEffects, type CelebrationEffect } from "@/lib/socialShare/celebrationEffects";
 import type { CelebrationVideoInput } from "@/lib/socialShare/celebrationVideo";
 import { loadChosenPhoto } from "@/lib/socialShare/chosenPhoto";
+import { loadClipMaker } from "@/lib/socialShare/selfieClip";
 import type { StoryRenderSpec, StorySharePictureKind } from "@/lib/socialShare/contracts";
 import {
   SHARE_ANOTHER_PHOTO_LABEL,
@@ -55,6 +56,7 @@ import { StoryShareStatusToast, type StoryShareStatusTone } from "./StoryShareSt
 import { useCanMakeVideo, useCelebrationVideo } from "./useCelebrationVideo";
 import { useFaceKit, usePhotoFaces } from "./useFaceKit";
 import { useFilterTray } from "./useFilterTray";
+import { useSelfieClip } from "./useSelfieClip";
 import { useSelfiePicture, type SelfieDrawing, type SelfieSource } from "./useSelfiePicture";
 import { useShareDestinations } from "./useShareDestinations";
 import { useSharePictures } from "./useSharePictures";
@@ -159,7 +161,10 @@ export function StoryCaptureModal({
   const [timerOn, setTimerOn] = useState(false);
   // What went wrong with the last photo.
   const [photoProblem, setPhotoProblem] = useState<string | null>(null);
-  const [size, setSize] = useState<StoryShareSize>("story");
+  const [chosenSize, setSize] = useState<StoryShareSize>("story");
+  // The ring films a clip instead of taking a picture.
+  const [clipOn, setClipOn] = useState(false);
+  const clip = useSelfieClip(() => setPhotoProblem(SHARE_CAPTURE_FAILED));
   const [chosenDesign, setChosenDesign] = useState<StoryShareDesign | null>(null);
   // The celebration effects the guest switched on (docs/share-win-celebration-plan.md): all off at open.
   const [effects, setEffects] = useState<CelebrationEffect[]>([]);
@@ -173,7 +178,11 @@ export function StoryCaptureModal({
   const countedSourceRef = useRef<SelfieSource | null>(null);
 
   const inSelfie = mode === "selfie";
-  const reviewing = inSelfie && source !== null;
+  // The finished clip; its filter and size were settled when it was made.
+  const madeClip = inSelfie ? clip.made : null;
+  const reviewing = inSelfie && (source !== null || madeClip !== null);
+  // A clip is always a Story.
+  const size: StoryShareSize = inSelfie && clipOn && source === null ? "story" : chosenSize;
   // The funny filters' tracker starts loading with the camera, for a player who gets one. The usual look shows meanwhile;
   // without a tracker the usual filters are all there is (G13).
   const firstFunny = allFilters.find(isFunnyFilter) ?? null;
@@ -267,8 +276,8 @@ export function StoryCaptureModal({
   });
   const lookingForFaces = funnyFilter !== null && photoFaces === null;
   const people = photoFaces?.people ?? 0;
-  const nobodyFound = photoFaces !== null && people === 0;
-  const photoFilter = nobodyFound ? DEFAULT_SELFIE_FILTER : filter;
+  const nobodyFound = madeClip ? isFunnyFilter(madeClip.look) && !madeClip.faceSeen : photoFaces !== null && people === 0;
+  const photoFilter = nobodyFound ? DEFAULT_SELFIE_FILTER : madeClip?.look ?? filter;
   const faceArtist = photoFaces?.faceArtist ?? null;
   const selfieDrawing = useMemo<SelfieDrawing | null>(() => lookingForFaces ? null : {
     spec: buildShareDesignSpec(activePreparedStory, "selfie", size, {
@@ -282,8 +291,8 @@ export function StoryCaptureModal({
   const selfie = useSelfiePicture(inSelfie ? source : null, selfieDrawing);
 
   const analytics = useMemo(
-    () => buildAnalyticsContext(activePreparedStory, storyShareId, pictureKind, source ? photoFilter : null),
-    [activePreparedStory, photoFilter, pictureKind, source, storyShareId]
+    () => buildAnalyticsContext(activePreparedStory, storyShareId, pictureKind, reviewing ? photoFilter : null),
+    [activePreparedStory, photoFilter, pictureKind, reviewing, storyShareId]
   );
   const analyticsRef = useRef(analytics);
   useEffect(() => {
@@ -297,10 +306,17 @@ export function StoryCaptureModal({
     const { width, height } = selfie.picture.drawing.spec;
     trackStoryCaptureCompleted({ ...analyticsRef.current, imageWidth: width, imageHeight: height });
   }, [selfie.picture]);
+  useEffect(() => {
+    if (!madeClip) return;
+    const { width, height } = madeClip.spec;
+    trackStoryCaptureCompleted({ ...analyticsRef.current, imageWidth: width, imageHeight: height, resultReason: "clip" });
+  }, [madeClip]);
 
   // ── The animated Story: a Story with at least one effect ──
 
   const videoSupported = useCanMakeVideo(isOpen);
+  // For the players who get a funny filter; their usual looks can be filmed too.
+  const canClip = videoSupported && firstFunny !== null;
   const motionAvailable = videoSupported && size === "story" && (mode === "designs" || source !== null);
   const animated = motionAvailable && motion === "animated" && effects.length > 0;
   const videoInput = useMemo<CelebrationVideoInput | null>(() => {
@@ -319,9 +335,10 @@ export function StoryCaptureModal({
 
   // What Share hands over: the picture on screen, or (Animated) the video once it is made.
   const stillBlob = inSelfie ? (selfie.ready ? selfie.picture?.blob ?? null : null) : (designReady ? designPicture.blob : null);
-  const shareBlob = animated ? (video.ready?.blob ?? null) : stillBlob;
-  const fileName = getStoryShareFileName(activePreparedStory, size, animated);
-  const share = useShareDestinations({ isOpen, story: activePreparedStory, blob: shareBlob, fileName, video: animated, venueReady, analytics });
+  const shareBlob = madeClip ? madeClip.blob : animated ? (video.ready?.blob ?? null) : stillBlob;
+  const sharesVideo = animated || madeClip !== null;
+  const fileName = getStoryShareFileName(activePreparedStory, size, sharesVideo);
+  const share = useShareDestinations({ isOpen, story: activePreparedStory, blob: shareBlob, fileName, video: sharesVideo, venueReady, analytics });
   const resetShare = share.reset;
 
   // ── Taking or choosing the photo ──
@@ -356,16 +373,37 @@ export function StoryCaptureModal({
       setPhotoProblem(SHARE_CAPTURE_FAILED);
     }
   }, [camera.state, keepFilter]);
-  const timer = useShutterTimer(takePicture);
+  // What the bar shows and the filter are part of a clip for good, so both must be here first.
+  const canFilm = camera.state === "active" && venueReady && (funnyFilter === null || faceKit !== null);
+  const startClip = () => {
+    const spec = liveSpecs.get(filter);
+    if (!canFilm || !spec) return setPhotoProblem(SHARE_CAPTURE_FAILED);
+    keepFilter();
+    // A photo still being opened must not take the clip's place.
+    photoRequestRef.current += 1;
+    setPhotoProblem(null);
+    haptic("commit");
+    clip.start({ look: filter, spec }, funnyFilter && faceKit ? faceKit.prepare(funnyFilter) : Promise.resolve());
+  };
+  const filming = clip.phase !== null;
+  const timer = useShutterTimer(clipOn ? startClip : takePicture);
   const cancelTimer = timer.cancel;
 
   const pressShutter = () => {
-    if (timer.count !== null) cancelTimer();
+    if (filming) clip.stop();
+    else if (timer.count !== null) cancelTimer();
     else if (timerOn) {
       // The player is posing: nothing may change under them.
       keepFilter();
       timer.start();
-    } else takePicture();
+    } else if (clipOn) startClip();
+    else takePicture();
+  };
+
+  const toggleClip = () => {
+    if (!clipOn) void loadClipMaker().catch(() => undefined);
+    setClipOn(!clipOn);
+    setPhotoProblem(null);
   };
 
   const choosePhoto = () => {
@@ -395,14 +433,16 @@ export function StoryCaptureModal({
     }
   };
 
-  /** Drops the photo, and any photo still being opened. */
+  /** Drops the photo or the clip, and any photo still being opened. */
+  const dropClip = clip.drop;
   const dropPhoto = useCallback(() => {
     photoRequestRef.current += 1;
     cancelTimer();
+    dropClip();
     setSource(null);
     setPhotoProblem(null);
     resetShare();
-  }, [cancelTimer, resetShare]);
+  }, [cancelTimer, dropClip, resetShare]);
 
   const wakeCamera = camera.wake;
   const backToCamera = useCallback(() => {
@@ -425,8 +465,9 @@ export function StoryCaptureModal({
     haptic("selection");
     resetShare();
   }, [resetShare]);
-  const tray = useFilterTray({ filters, filter, onChoose: chooseFilter, onHold: keepFilter, disabled: share.busy, waitForRest: reviewing });
+  const tray = useFilterTray({ filters, filter, onChoose: chooseFilter, onHold: keepFilter, disabled: share.busy || filming, waitForRest: reviewing });
   const { place, moving } = tray;
+  const clipTake = clip.take;
   // The ring already names another filter than the finished picture has: that picture can't be shared (R6).
   const passingBy = reviewing && tray.nearest !== filter;
   // Not under a moving finger, which would only choose it again.
@@ -437,8 +478,8 @@ export function StoryCaptureModal({
   const liveView = useCallback((): LiveView | null => {
     const { left, right, covered } = place();
     const spec = liveSpecs.get(left);
-    return spec ? { left: spec, right: (right && liveSpecs.get(right)) ?? null, covered } : null;
-  }, [liveSpecs, place]);
+    return spec ? { left: spec, right: (right && liveSpecs.get(right)) ?? null, covered, clip: clipTake() } : null;
+  }, [clipTake, liveSpecs, place]);
 
   const chooseDesign = useCallback((next: StoryShareDesign) => {
     setChosenDesign(next);
@@ -472,10 +513,11 @@ export function StoryCaptureModal({
   // Android's Back inside the app closes the sheet, the same as Escape…
   useNativeBackHandler("overlay", isOpen ? closeModal : null);
   // …but first steps back to where the player started, then from a finished selfie to the camera, then stops the
-  // timer (registered later, so each wins over the one before).
+  // timer or the clip (registered later, so each wins over the one before).
   useNativeBackHandler("overlay", isOpen && mode !== startWith ? (startWith === "selfie" ? backToCamera : openDesigns) : null);
   useNativeBackHandler("overlay", isOpen && reviewing ? backToCamera : null);
   useNativeBackHandler("overlay", isOpen && timer.count !== null ? cancelTimer : null);
+  useNativeBackHandler("overlay", isOpen && filming ? clip.cancel : null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -518,7 +560,7 @@ export function StoryCaptureModal({
       onRetry={() => setVideoAttempt((attempt) => attempt + 1)}
     />
   ) : null;
-  const videoUrl = animated ? (video.ready?.url ?? null) : null;
+  const videoUrl = madeClip ? madeClip.url : animated ? (video.ready?.url ?? null) : null;
   const sizeAndMotion = (
     <SizeAndMotion
       size={size}
@@ -570,18 +612,18 @@ export function StoryCaptureModal({
                 faceKit={faceKit}
                 onFaceTrouble={onFaceTrouble}
                 count={timer.count}
-                drag={reviewing || camera.state === "active" ? tray.pictureDrag : {}}
+                drag={!madeClip && (reviewing || camera.state === "active") ? tray.pictureDrag : {}}
               >
                 {/* Until a selfie is drawn, the camera's last frame stays; a chosen photo has none. */}
-                {selfie.picture || source?.kind === "photo" ? (
+                {selfie.picture || madeClip || source?.kind === "photo" ? (
                   <SelfieReviewPicture url={selfie.picture?.url ?? null} videoUrl={videoUrl} alt={activePreparedStory.winLine}>
                     {videoPanel}
                   </SelfieReviewPicture>
                 ) : null}
               </SelfieStage>
               {/* The row runs to both edges of the screen. */}
-              {reviewing ? <div className="-mx-3 shrink-0"><FilterTray tray={tray} /></div> : null}
-              {reviewing ? sizeAndMotion : null}
+              {source ? <div className="-mx-3 shrink-0"><FilterTray tray={tray} /></div> : null}
+              {source ? sizeAndMotion : null}
             </>
           ) : (
             <ShareDesignsView
@@ -600,7 +642,7 @@ export function StoryCaptureModal({
           )}
           {showsPicture ? (
             <>
-              <EffectChips effects={effects} onToggle={toggleEffect} disabled={sharing} />
+              {madeClip ? null : <EffectChips effects={effects} onToggle={toggleEffect} disabled={sharing} />}
               <ShareCaption caption={activePreparedStory.shareText} onCopy={() => void share.copyCaption()} disabled={!share.canCopy} />
             </>
           ) : null}
@@ -635,11 +677,11 @@ export function StoryCaptureModal({
                 <ShareDestinationRow onPick={(destination) => void share.pick(destination)} disabled={!share.canSend || passingBy} nudge={tagNudge} lead={inSelfie ? "instagram-story" : undefined} />
               </div>
               <div className="mt-1 flex justify-center gap-2">
-                {source ? (
+                {reviewing ? (
                   <>
-                    <QuietButton onClick={source.kind === "photo" ? choosePhoto : backToCamera} disabled={sharing}>
-                      {source.kind === "photo" ? <ImageIcon className="h-4 w-4" aria-hidden="true" /> : <RotateCcw className="h-4 w-4" aria-hidden="true" />}
-                      {source.kind === "photo" ? SHARE_ANOTHER_PHOTO_LABEL : SHARE_RETAKE_LABEL}
+                    <QuietButton onClick={source?.kind === "photo" ? choosePhoto : backToCamera} disabled={sharing}>
+                      {source?.kind === "photo" ? <ImageIcon className="h-4 w-4" aria-hidden="true" /> : <RotateCcw className="h-4 w-4" aria-hidden="true" />}
+                      {source?.kind === "photo" ? SHARE_ANOTHER_PHOTO_LABEL : SHARE_RETAKE_LABEL}
                     </QuietButton>
                     {useDesignButton}
                   </>
@@ -674,13 +716,22 @@ export function StoryCaptureModal({
           ) : (
             <div className="flex flex-col gap-2">
               <div className="-mx-4">
-                <FilterTray tray={tray} shutter={{ ready: camera.state === "active", counting: timer.count !== null, onPress: pressShutter }} />
+                <FilterTray tray={tray} shutter={{
+                  ready: clipOn ? canFilm || filming : camera.state === "active",
+                  counting: timer.count !== null,
+                  clip: !clipOn ? "off" : clip.phase === null ? "ready" : clip.phase === "filming" ? "on" : "starting",
+                  onPress: pressShutter,
+                }} />
               </div>
               <CameraControls
                 ready={camera.state === "active"}
                 counting={timer.count !== null}
                 timerOn={timerOn}
                 canFlip={camera.canFlip}
+                filming={filming}
+                canClip={canClip}
+                clipOn={clipOn}
+                onClip={toggleClip}
                 onTimer={() => setTimerOn((on) => !on)}
                 onFlip={() => void camera.flip()}
                 onPhoto={choosePhoto}

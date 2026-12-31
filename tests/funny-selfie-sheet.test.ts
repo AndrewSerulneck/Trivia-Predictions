@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   captureFrame: vi.fn(),
   live: vi.fn(),
   fetch: vi.fn(),
+  record: vi.fn(),
+  canMakeVideo: false,
   photo: 0,
   /** Width and height of the next photo taken. */
   size: [1080, 1920],
@@ -39,7 +41,12 @@ vi.mock("@/lib/socialShare/storyCanvas", async (original) => ({
   ...(await original<typeof import("@/lib/socialShare/storyCanvas")>()),
   snapshotStorySource: () => ({ photo: (mocks.photo += 1), width: mocks.size[0], height: mocks.size[1] }),
 }));
-vi.mock("@/lib/socialShare/celebrationVideo", () => ({ canMakeCelebrationVideo: async () => false, encodeCelebrationVideo: vi.fn() }));
+vi.mock("@/lib/socialShare/celebrationVideo", () => ({ canMakeCelebrationVideo: async () => mocks.canMakeVideo, encodeCelebrationVideo: vi.fn() }));
+vi.mock("@/lib/socialShare/selfieClip", async (original) => ({
+  ...(await original<typeof import("@/lib/socialShare/selfieClip")>()),
+  loadClipMaker: async () => undefined,
+  recordSelfieClip: mocks.record,
+}));
 vi.mock("@/lib/nativeInstagramStories", () => ({ getInstagramStorySupport: async () => ({ picture: false, video: false }), NO_INSTAGRAM_STORY: { picture: false, video: false }, shareToInstagramStory: vi.fn() }));
 vi.mock("@/lib/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("@/lib/scrollLock", () => ({ setScrollLock: vi.fn() }));
@@ -110,6 +117,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   mocks.openFaceKit.mockReset();
   mocks.size = [1080, 1920];
+  mocks.canMakeVideo = false;
+  mocks.record.mockReset();
   mocks.fetch.mockReset();
   answer(true);
   vi.stubGlobal("fetch", mocks.fetch);
@@ -693,5 +702,148 @@ describe("the row of filters", () => {
     await open();
     await shutter();
     expect(sent()).toContainEqual(["story_capture_completed", "house-lights"]);
+  });
+});
+
+describe("a clip (V1)", () => {
+  const has = (name: string) => sheet().queryByRole("button", { name }) !== null;
+  const tap = async (name: string) => {
+    fireEvent.click(sheet().getByRole("button", { name }));
+    for (let i = 0; i < 3; i += 1) await flush();
+  };
+  const disabled = (name: string) => sheet().getByRole("button", { name }).hasAttribute("disabled");
+  const captured = () => (JSON.parse(window.sessionStorage.getItem("tp:analytics-queue:v1") ?? "[]") as { type: string; pictureKind: string; selfieFilter: string | null; resultReason: string | null }[])
+    .filter(({ type }) => type === "story_capture_completed")
+    .map(({ pictureKind, selfieFilter, resultReason }) => [pictureKind, selfieFilter, resultReason]);
+  /** The recorder, ending when told to. */
+  const recorder = () => {
+    let settle = { finish: (_faceSeen = true): void => undefined, fail: (_error: Error): void => undefined };
+    const calls = { stop: vi.fn(), cancel: vi.fn() };
+    mocks.record.mockImplementation((spec: StoryRenderSpec, onStarted: () => void) => ({
+      take: { spec, onPicture: vi.fn(), onLost: vi.fn() },
+      finished: new Promise((resolve, reject) => {
+        settle = { finish: (faceSeen = true) => resolve({ blob: new Blob(["v"], { type: "video/mp4" }), faceSeen, picturesPerSecond: 30 }), fail: reject };
+        onStarted();
+      }),
+      ...calls,
+    }));
+    const then = (act_: () => void) => act(async () => act_());
+    return { ...calls, finish: (faceSeen?: boolean) => then(() => settle.finish(faceSeen)), fail: (error: Error) => then(() => settle.fail(error)) };
+  };
+  const start = async (payload = result(1), kit = makeKit()) => {
+    window.sessionStorage.clear();
+    mocks.canMakeVideo = true;
+    mocks.openFaceKit.mockResolvedValue(kit);
+    await open(payload);
+    return kit;
+  };
+
+  it("is offered only where the phone can make video, and only to a player with funny filters", async () => {
+    mocks.openFaceKit.mockResolvedValue(makeKit());
+    await open();
+    expect(has("Clip")).toBe(false);
+    cleanup();
+    await start(buildStorySharePayload("category-blitz", { venueId: "v", userId: "u", username: "ace", finalRank: 1, finalPoints: 50 }));
+    expect(has("Clip")).toBe(false);
+    cleanup();
+    await start();
+    expect(has("Clip")).toBe(true);
+  });
+
+  it("films the look in the ring, and nothing can change under it", async () => {
+    const [made, kit] = [recorder(), await start()];
+    await tap("Clip");
+    expect([has("Take the picture"), liveNow().view()!.clip]).toEqual([false, null]);
+    await tap("Record a clip");
+    expect(kit.prepare).toHaveBeenLastCalledWith("crown");
+    expect(mocks.record.mock.calls[0][0]).toBe(liveNow().view()!.left);
+    expect(liveNow().view()!.clip?.spec).toBe(liveNow().view()!.left);
+    choose("Brainiac");
+    expect(on()).toBe("Crown");
+    expect(["Clip", "Choose a photo", "Timer, 3 sec", "Use a design"].map(disabled)).toEqual([true, true, true, true]);
+    await tap("Stop recording");
+    expect(made.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("the finished clip is all there is to share: no filters, sizes or effects; Retake goes back", async () => {
+    const made = recorder();
+    await start();
+    await tap("Clip");
+    await tap("Record a clip");
+    await made.finish();
+    expect(screen.getByRole("dialog").querySelector('video[src="blob:x"]')).toBeTruthy();
+    expect([has("Post"), has("Confetti"), sheet().queryByRole("radiogroup"), disabled("Facebook")]).toEqual([false, false, null, false]);
+    expect(captured()).toEqual([["selfie", "crown", "clip"]]);
+    expect(screen.queryByText("No face found.")).toBeNull();
+    await tap("Retake");
+    expect([on(), has("Record a clip"), liveNow().view()!.clip]).toEqual(["Crown", true, null]);
+  });
+
+  it("without anybody in it says so, and doesn't count as the funny filter", async () => {
+    const made = recorder();
+    await start(result(9));
+    await tap("Clip");
+    await tap("Record a clip");
+    await made.finish(false);
+    expect(screen.getByText("No face found.")).toBeTruthy();
+    expect(captured()).toEqual([["selfie", "house-lights", "clip"]]);
+  });
+
+  it("that couldn't be made says so; one the player ended doesn't", async () => {
+    const made = recorder();
+    await start();
+    await tap("Clip");
+    await tap("Record a clip");
+    await made.fail(new DOMException("x", "AbortError"));
+    expect([has("Record a clip"), screen.queryByRole("alert")]).toEqual([true, null]);
+    await tap("Record a clip");
+    await made.fail(new Error("x"));
+    expect(screen.getByRole("alert").textContent).toBe("That didn't work. Try again.");
+    expect(captured()).toEqual([]);
+  });
+
+  it("whose drawings don't come is never started", async () => {
+    recorder();
+    const kit = await start();
+    await tap("Clip");
+    kit.prepare.mockRejectedValue(new Error("offline"));
+    await tap("Record a clip");
+    expect(mocks.record).not.toHaveBeenCalled();
+    expect(has("Record a clip")).toBe(true);
+  });
+
+  it("closing the sheet ends it, and what comes later is dropped", async () => {
+    const made = recorder();
+    await start();
+    await tap("Clip");
+    await tap("Record a clip");
+    await tap("Close sharing");
+    expect(made.cancel).toHaveBeenCalledTimes(1);
+    await made.finish();
+    expect(captured()).toEqual([]);
+  });
+
+  it("the timer films too, and a picture still works after", async () => {
+    recorder();
+    await start();
+    await tap("Clip");
+    await tap("Timer, 3 sec");
+    await tap("Record a clip");
+    expect(mocks.record).not.toHaveBeenCalled();
+    for (let second = 0; second < 3; second += 1) await pass(1000);
+    await flush();
+    expect(mocks.record).toHaveBeenCalledTimes(1);
+  });
+
+  it("is a Story, whatever size was chosen before", async () => {
+    recorder();
+    await start();
+    await shutter();
+    await flush();
+    await tap("Post");
+    await tap("Retake");
+    expect(liveNow().view()!.left.height).toBe(1350);
+    await tap("Clip");
+    expect(liveNow().view()!.left.height).toBe(1920);
   });
 });

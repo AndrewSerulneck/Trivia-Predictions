@@ -63,8 +63,8 @@ export default function PrivacyPage() {
             </>,
             <>
               <strong>Camera.</strong> The camera is used only when you ask: to take a victory selfie or, if a version of
-              the app offers it, to scan a venue&apos;s QR code. We never receive or store what it sees. A selfie stays on
-              your phone unless you share it. Some selfie filters find your face so they can place the picture on it. Your
+              the app offers it, to scan a venue&apos;s QR code. We never receive or store what it sees. A selfie or
+              clip is made on your phone and stays there unless you share it. Some selfie filters find your face so they can place the picture on it. Your
               phone does that by itself: nothing about your face is saved or sent to us or anyone else.
             </>,
           ]}

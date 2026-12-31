@@ -1,6 +1,7 @@
 "use client";
 
 import type { KeyboardEvent } from "react";
+import { CLIP_SECONDS } from "@/lib/socialShare/selfieClip";
 import { selfieLookName, type SelfieLookId } from "@/lib/socialShare/selfieFilters";
 import type { FilterTrayState } from "./useFilterTray";
 
@@ -12,8 +13,26 @@ const ARROWS: Record<string, 1 | -1> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft:
 interface Shutter {
   ready: boolean;
   counting: boolean;
+  /** The ring films instead of taking a picture. "on": it does so now; "starting": in a moment. */
+  clip?: "off" | "ready" | "starting" | "on";
   onPress: () => void;
 }
+
+/** Around the ring, filling as the clip runs. It starts by itself when it appears. */
+const RING = 2 * Math.PI * 36.5;
+const ClipProgress = () => (
+  <svg viewBox="0 0 78 78" aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -ml-[39px] -mt-[39px] h-[78px] w-[78px] -rotate-90">
+    <circle cx="39" cy="39" r="36.5" fill="none" strokeWidth="5" className="stroke-red-500" strokeDasharray={RING} strokeDashoffset={RING}>
+      <animate attributeName="stroke-dashoffset" from={RING} to="0" dur={`${CLIP_SECONDS}s`} fill="freeze" />
+    </circle>
+  </svg>
+);
+
+const shutterLabel = ({ counting, clip = "off" }: Shutter): string => {
+  if (counting) return "Stop the timer";
+  if (clip === "off") return "Take the picture";
+  return clip === "ready" ? "Record a clip" : "Stop recording";
+};
 
 /**
  * The filters, in a row that slides under a ring. The one in the ring is on; with a `shutter`, the ring takes the picture.
@@ -66,14 +85,15 @@ export const FilterTray = ({ tray, shutter }: { tray: FilterTrayState; shutter?:
             {...ringDrag}
             onClick={shutter.onPress}
             disabled={!shutter.ready}
-            aria-label={shutter.counting ? "Stop the timer" : "Take the picture"}
-            className="tp-player-pressable absolute left-1/2 top-1/2 -ml-[39px] -mt-[39px] flex h-[78px] w-[78px] touch-pan-y items-center justify-center !rounded-full !border-[5px] !border-white !bg-transparent !p-0 [&:not(:disabled)]:!p-0 transition disabled:opacity-40"
+            aria-label={shutterLabel(shutter)}
+            className={`tp-player-pressable absolute left-1/2 top-1/2 -ml-[39px] -mt-[39px] flex h-[78px] w-[78px] touch-pan-y items-center justify-center !rounded-full !border-[5px] ${shutter.clip === "ready" ? "!border-red-500" : "!border-white"} !bg-transparent !p-0 [&:not(:disabled)]:!p-0 transition disabled:opacity-40`}
           >
-            {shutter.counting ? <span className="h-6 w-6 rounded-md bg-white shadow-[0_2px_10px_rgba(0,0,0,0.6)]" aria-hidden="true" /> : null}
+            {shutter.counting || shutter.clip === "starting" || shutter.clip === "on" ? <span className="h-6 w-6 rounded-md bg-white shadow-[0_2px_10px_rgba(0,0,0,0.6)]" aria-hidden="true" /> : null}
           </button>
         ) : (
           <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -ml-[39px] -mt-[39px] h-[78px] w-[78px] rounded-full border-[5px] border-white" />
         )}
+        {shutter?.clip === "on" ? <ClipProgress /> : null}
       </div>
     </div>
   );

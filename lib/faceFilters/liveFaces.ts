@@ -28,6 +28,8 @@ export interface LiveFacesInput {
   height: number;
   /** There is something new to draw. */
   onFresh: () => void;
+  /** The phone is making a clip as well: being slow now says nothing about the filter alone. */
+  isBusy?: () => boolean;
   /** Said once, and then it stops. */
   onTrouble: (trouble: FaceTrouble) => void;
 }
@@ -84,7 +86,7 @@ export const createPace = (onSlow: () => void) => {
   };
 };
 
-export const createLiveFaces = ({ video, painter, tracker, crop, height, onFresh, onTrouble }: LiveFacesInput): LiveFaces => {
+export const createLiveFaces = ({ video, painter, tracker, crop, height, onFresh, isBusy, onTrouble }: LiveFacesInput): LiveFaces => {
   const follower = createFaceFollower();
   let stopped = false;
   let searching = false;
@@ -146,7 +148,7 @@ export const createLiveFaces = ({ video, painter, tracker, crop, height, onFresh
       if (stopped) return;
       if (painter.isLost()) return trouble("painter");
       // Starting up is slow for everybody, so the first find starts the clock.
-      if (found) pace.frame(performance.now(), camera);
+      if (found && !isBusy?.()) pace.frame(performance.now(), camera);
       if (guessing) {
         const slot = shown === 0 ? 1 : 0;
         painter.keepFrame(video, slot);
@@ -155,11 +157,11 @@ export const createLiveFaces = ({ video, painter, tracker, crop, height, onFresh
       search();
       if (!found) onFresh();
     },
-    artist: (context, { filter, crop: part, width, height: pictureHeight, mirrored }) => {
+    artist: (context, { filter, crop: part, width, height: pictureHeight, mirrored, pixels }) => {
       if (shown === null) return false;
       const now = performance.now();
       const faces = follower.at(guessing ? now : 0).map(({ points }) => points);
-      return painter.paintOnto(context, { filter, faces, width, height: pictureHeight, crop: part, time: now / 1000, mirrored });
+      return painter.paintOnto(context, { filter, faces, width, height: pictureHeight, crop: part, time: now / 1000, mirrored, pixels });
     },
     stop: () => {
       stopped = true;

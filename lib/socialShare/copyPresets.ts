@@ -120,6 +120,8 @@ export const SHARE_USE_DESIGN_LABEL = "Use a design";
 export const SHARE_CHOOSE_PHOTO_LABEL = "Choose a photo";
 export const SHARE_ANOTHER_PHOTO_LABEL = "Choose another";
 export const SHARE_RETAKE_LABEL = "Retake";
+/** Films a few seconds instead of taking a picture. */
+export const SHARE_CLIP_LABEL = "Clip";
 
 /** Over the picture when there is no camera to show. The buttons under it are the way on. */
 export const SHARE_CAMERA_COPY = {

@@ -361,6 +361,8 @@ export interface FaceArtInput {
   width: number;
   height: number;
   mirrored: boolean;
+  /** How many pixels wide to draw it. Absent: as many as the picture it goes on. */
+  pixels?: number;
 }
 
 /** Draws a funny filter with the photo it sits on (lib/faceFilters/faceKit.ts). False: nobody to draw it on, and nothing drawn. */
