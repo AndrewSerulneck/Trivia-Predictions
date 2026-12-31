@@ -74,6 +74,22 @@ function useIsBingoLandscapeActive(): boolean {
   return useSyncExternalStore(subscribeToBingoLandscape, isBingoLandscapeActive, () => false);
 }
 
+// Live Trivia marks the page while a question is up (app/trivia/live/page.tsx).
+function isLiveQuestionUp(): boolean {
+  return typeof document !== "undefined" && document.documentElement.hasAttribute("data-live-question");
+}
+
+function subscribeToLiveQuestion(onChange: () => void): () => void {
+  if (typeof document === "undefined" || typeof MutationObserver === "undefined") {
+    return () => {};
+  }
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-live-question"] });
+  return () => {
+    observer.disconnect();
+  };
+}
+
 function resolvePageKey(pathname: string | null): AdPageKey {
   if (!pathname || pathname === "/" || pathname === "/join") {
     return "join";
@@ -119,6 +135,9 @@ export function MobileAdhesionAd() {
   const pathname = usePathname();
   const ownerId = useId();
   const bingoLandscapeActive = useIsBingoLandscapeActive();
+  const isQuestionUp = useSyncExternalStore(subscribeToLiveQuestion, isLiveQuestionUp, () => false);
+  /** The ad that has been on screen. */
+  const [shownAdId, setShownAdId] = useState("");
   const [ad, setAd] = useState<Advertisement | null>(null);
   const [isDismissed, setIsDismissed] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
@@ -396,6 +415,12 @@ export function MobileAdhesionAd() {
     !hasPriority
   ) {
     return null;
+  }
+
+  // One that arrives during a question waits: hidden, it would count a view nobody had.
+  if (shownAdId !== ad.id) {
+    if (isQuestionUp) return null;
+    setShownAdId(ad.id);
   }
 
   return (

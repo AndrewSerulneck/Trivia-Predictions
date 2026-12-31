@@ -1,9 +1,11 @@
 "use client";
 
 import type { PopupAd } from "@/components/live-trivia/types";
+import { useAdTracking } from "@/components/ui/AdBanner";
 
 /** The sponsor's picture. In a break it lies over the leaderboard only, so the countdown stays in sight (S5). */
 export const SponsorAd = ({ ad, isInBreak, onClose }: { ad: PopupAd; isInBreak: boolean; onClose: () => void }) => {
+  const link = useAdTracking(ad.id);
   const card = (
     <section
       aria-label="Sponsor"
@@ -15,7 +17,7 @@ export const SponsorAd = ({ ad, isInBreak, onClose }: { ad: PopupAd; isInBreak: 
           Close
         </button>
       </div>
-      <a href={ad.clickUrl} target="_blank" rel="noreferrer noopener" className={`flex min-h-0 justify-center ${isInBreak ? "flex-1 items-start" : ""}`}>
+      <a href={link.href} onClick={link.onClick} target="_blank" rel="noreferrer noopener" className={`flex min-h-0 justify-center ${isInBreak ? "flex-1 items-start" : ""}`}>
         <img src={ad.imageUrl} alt={ad.altText || ad.advertiserName} className="max-h-full max-w-full rounded-[14px] object-contain" />
       </a>
     </section>

@@ -174,7 +174,8 @@ describe("before a game", () => {
     await wait(1_000);
     expect(ads).toHaveLength(0);
     fireEvent.click(join()!);
-    await wait(1_000);
+    // The page asks again every 15 seconds. The ad they closed doesn't come back (C15).
+    await wait(47_000);
     expect(ads).toHaveLength(1);
     cleanup();
     localStorage.removeItem("tp:live-trivia-game");

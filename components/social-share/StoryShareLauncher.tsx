@@ -18,9 +18,9 @@ interface StoryShareLauncherProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-/** A win, a prize or a podium place is a victory; 12th place isn't. */
-const isVictory = ({ isChampion, finalRank }: StorySharePayload): boolean =>
-  isChampion === true || (finalRank != null && finalRank >= 1 && finalRank <= 3);
+/** A win, a prize or a podium place is a victory; 12th place isn't, and nor is any place on 0 points. */
+const isVictory = ({ isChampion, finalRank, finalPoints }: StorySharePayload): boolean =>
+  (finalPoints == null || finalPoints > 0) && (isChampion === true || (finalRank != null && finalRank >= 1 && finalRank <= 3));
 
 /**
  * The open share sheet. Mounted only while open, so a closed button costs nothing (9f.3, R7) and every

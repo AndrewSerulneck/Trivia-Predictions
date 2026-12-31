@@ -78,7 +78,7 @@ function toLiveIntermissionVariant(roundNumber: number): number {
 
 function LiveShowdownPageContent() {
   const searchParams = useSearchParams();
-  const { triggerAnimation } = useAnimationTrigger();
+  const { triggerAnimation, updateAnimationPayload } = useAnimationTrigger();
   const [state, setState] = useState<LiveState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -455,7 +455,6 @@ function LiveShowdownPageContent() {
       setHasJoinedSession(false);
       setForfeitKey("");
       clearReport();
-      lobbyAdKeyRef.current = "";
       return;
     }
 
@@ -528,12 +527,12 @@ function LiveShowdownPageContent() {
       return;
     }
 
-    const nextScheduleKey = state.nextSchedule.id;
-    if (lobbyAdKeyRef.current === nextScheduleKey) {
+    // Once per game: the date too, so next week's game shows its ad.
+    if (lobbyAdKeyRef.current === nextOccasion) {
       return;
     }
 
-    lobbyAdKeyRef.current = nextScheduleKey;
+    lobbyAdKeyRef.current = nextOccasion;
     void loadPopupAd({ displayTrigger: "on-load" })
       .then((ad) => {
         if (ad) {
@@ -541,7 +540,7 @@ function LiveShowdownPageContent() {
         }
       })
       .catch(() => undefined);
-  }, [loadPopupAd, screen, state?.nextSchedule]);
+  }, [loadPopupAd, nextOccasion, screen, state?.nextSchedule]);
 
   const game = liveTriviaGame(viewerId, state);
   /** A tap in the answer box, or a letter. The keyboard opening by itself isn't one (H12). */
@@ -710,34 +709,35 @@ function LiveShowdownPageContent() {
     return count;
   }, [isRevealing, resultByKey, state?.currentQuestionIndex, state?.currentRound, state?.scheduleId]);
   const reaction = isRevealing ? liveTriviaReaction(liveTriviaVerdict(revealed), streak) : null;
-  const reactedKeyRef = useRef("");
+  const reactedRef = useRef({ key: "", id: 0 });
   useEffect(() => {
-    if (!reaction || reactedKeyRef.current === activeKey) return;
-    reactedKeyRef.current = activeKey;
-    triggerAnimation(reaction, { pointsAwarded: revealed?.pointsAwarded });
-  }, [activeKey, reaction, revealed?.pointsAwarded, triggerAnimation]);
+    if (!reaction) return;
+    const payload = { pointsAwarded: revealed?.pointsAwarded };
+    // The server may still be writing the points when the animation starts.
+    if (reactedRef.current.key === activeKey) updateAnimationPayload(reactedRef.current.id, payload);
+    else reactedRef.current = { key: activeKey, id: triggerAnimation(reaction, payload) };
+  }, [activeKey, reaction, revealed?.pointsAwarded, triggerAnimation, updateAnimationPayload]);
 
-  const championAnimationFired = useRef(false);
-
-  useEffect(() => {
-    if (isPostGame && result?.won && !championAnimationFired.current) {
-      championAnimationFired.current = true;
-      triggerAnimation("LIVE_TRIVIA_CHAMPION");
-    }
-  }, [isPostGame, result?.won, triggerAnimation]);
-
+  // The end of a round, then the winner: animations play in the order they're asked for, so "Round 3 over" can't cover "You won!".
   const prevPhaseRef = useRef<LiveTriviaPhase | null>(null);
+  /** The game whose win has been celebrated. */
+  const celebratedRef = useRef("");
   useEffect(() => {
     const prev = prevPhaseRef.current;
     prevPhaseRef.current = state?.activePhase ?? null;
-    if (prev && prev !== "mid_game_break" && state?.activePhase === "mid_game_break") {
+    // A game that is called off has no round to be over.
+    if (state?.isGameActive && prev && prev !== "mid_game_break" && state.activePhase === "mid_game_break") {
       triggerAnimation("LIVE_TRIVIA_ROUND_BREAK", {
         roundNumber: state.currentRound ?? undefined,
         nextRoundNumber: state.upcomingRoundNumber ?? undefined,
         categoryName: state.upcomingRoundCategory ?? undefined,
       });
     }
-  }, [state?.activePhase, state?.currentRound, state?.upcomingRoundCategory, state?.upcomingRoundNumber, triggerAnimation]);
+    if (isPostGame && result?.won && celebratedRef.current !== heardOccasionRef.current) {
+      celebratedRef.current = heardOccasionRef.current;
+      triggerAnimation("LIVE_TRIVIA_CHAMPION");
+    }
+  }, [isPostGame, result?.won, state?.activePhase, state?.currentRound, state?.isGameActive, state?.upcomingRoundCategory, state?.upcomingRoundNumber, triggerAnimation]);
 
   // Android's Back inside the app closes the sponsor popup, like its Close button.
   useNativeBackHandler("overlay", popupAd ? () => setPopupAd(null) : null);

@@ -38,24 +38,25 @@ function resolvePageKey(pathname: string | null): AdPageKey | undefined {
   return "global";
 }
 
-export function AdBanner({ ad, variant = "default" }: { ad: Advertisement; variant?: "default" | "adhesion" }) {
+/** Counts one view of the ad when it appears, and gives its counted link. Every place an ad is drawn uses this. */
+export function useAdTracking(adId: string) {
   const sentForId = useRef<string | null>(null);
   const pathname = usePathname();
   const pageKey = resolvePageKey(pathname);
   const venueId = getVenueId() ?? undefined;
 
   useEffect(() => {
-    if (!ad.id || sentForId.current === ad.id) {
+    if (!adId || sentForId.current === adId) {
       return;
     }
 
-    const storageKey = `tp:ad-impression:${ad.id}`;
+    const storageKey = `tp:ad-impression:${adId}`;
     const now = Date.now();
     try {
       const lastSentRaw = sessionStorage.getItem(storageKey);
       const lastSentAt = lastSentRaw ? Number.parseInt(lastSentRaw, 10) : 0;
       if (Number.isFinite(lastSentAt) && lastSentAt > 0 && now - lastSentAt < IMPRESSION_THROTTLE_MS) {
-        sentForId.current = ad.id;
+        sentForId.current = adId;
         return;
       }
       sessionStorage.setItem(storageKey, String(now));
@@ -63,26 +64,34 @@ export function AdBanner({ ad, variant = "default" }: { ad: Advertisement; varia
       // Ignore storage failures and still attempt to record impressions.
     }
 
-    sentForId.current = ad.id;
-    trackAdView({ adId: ad.id, referrerPage: pathname ?? undefined });
+    sentForId.current = adId;
+    trackAdView({ adId, referrerPage: pathname ?? undefined });
     void fetch("/api/ads/impression", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ adId: ad.id, pageKey, venueId }),
+      body: JSON.stringify({ adId, pageKey, venueId }),
     });
-  }, [ad.id, pageKey, pathname, venueId]);
+  }, [adId, pageKey, pathname, venueId]);
 
-  const isAdhesion = variant === "adhesion";
-  const slotId = lookupSlotId(ad.pageKey, ad.slot, ad.displayTrigger, ad.roundNumber ?? undefined);
-  const slotLabel = slotId ?? ad.slot;
-
-  const clickParams = new URLSearchParams({ id: ad.id });
+  const clickParams = new URLSearchParams({ id: adId });
   if (pageKey) {
     clickParams.set("pageKey", pageKey);
   }
   if (venueId) {
     clickParams.set("venueId", venueId);
   }
+
+  return {
+    href: `/api/ads/click?${clickParams.toString()}`,
+    onClick: () => trackAdClick({ adId, referrerPage: pathname ?? undefined }, true),
+  };
+}
+
+export function AdBanner({ ad, variant = "default" }: { ad: Advertisement; variant?: "default" | "adhesion" }) {
+  const link = useAdTracking(ad.id);
+  const isAdhesion = variant === "adhesion";
+  const slotId = lookupSlotId(ad.pageKey, ad.slot, ad.displayTrigger, ad.roundNumber ?? undefined);
+  const slotLabel = slotId ?? ad.slot;
 
   return (
     <aside
@@ -101,11 +110,11 @@ export function AdBanner({ ad, variant = "default" }: { ad: Advertisement; varia
         </span>
       </div>
       <a
-        href={`/api/ads/click?${clickParams.toString()}`}
+        href={link.href}
         target="_blank"
         rel="noreferrer noopener"
         className="block"
-        onClick={() => trackAdClick({ adId: ad.id, referrerPage: pathname ?? undefined }, true)}
+        onClick={link.onClick}
       >
         <img
           src={ad.imageUrl}
