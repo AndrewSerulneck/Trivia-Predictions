@@ -29,6 +29,7 @@ const LEADERBOARD_QUERY_TIMEOUT_MS = 8000;
 const SPEED_TRIVIA_POINTS_PER_CORRECT = 2;
 const MAX_VENUE_USERS_FOR_TIMEFRAME = 5000;
 const MAX_POINT_ROWS_PER_SOURCE = 5000;
+const POINT_ROWS_PER_READ = 1000;
 const LEADERBOARD_GAME_FILTERS: LeaderboardGameFilter[] = [
   "all",
   "speed-trivia",
@@ -155,6 +156,38 @@ function addPoints(pointsByUserId: Map<string, number>, userId: string | null | 
   pointsByUserId.set(safeUserId, (pointsByUserId.get(safeUserId) ?? 0) + safePoints);
 }
 
+type PointRowsResult = { data: unknown[] | null; error: { message: string } | null };
+
+/** One game's point rows. A game that can't be read is left out of the board, and logged. */
+async function readPointRows(
+  source: string,
+  runQuery: (signal: AbortSignal) => PromiseLike<PointRowsResult>
+): Promise<{ data: unknown[] } | null> {
+  try {
+    const { data, error } = await withTimedLeaderboardQuery(runQuery);
+    if (error) throw error;
+    return { data: data ?? [] };
+  } catch (error) {
+    console.error(`[leaderboard] ${source} points not counted:`, (error as { message?: string } | null)?.message ?? error);
+    return null;
+  }
+}
+
+/** The same for a game with many rows: the API returns at most POINT_ROWS_PER_READ at a time, whatever the limit says. */
+async function readAllPointRows(
+  source: string,
+  runQuery: (signal: AbortSignal, from: number, to: number) => PromiseLike<PointRowsResult>
+): Promise<{ data: unknown[] } | null> {
+  const rows: unknown[] = [];
+  for (let from = 0; from < MAX_POINT_ROWS_PER_SOURCE; from += POINT_ROWS_PER_READ) {
+    const page = await readPointRows(source, (signal) => runQuery(signal, from, from + POINT_ROWS_PER_READ - 1));
+    if (!page) return null;
+    rows.push(...page.data);
+    if (page.data.length < POINT_ROWS_PER_READ) break;
+  }
+  return { data: rows };
+}
+
 async function getSourceLeaderboardForVenue(
   venueId: string,
   options: {
@@ -192,44 +225,48 @@ async function getSourceLeaderboardForVenue(
   };
 
   const speedTriviaPromise = shouldLoad("speed-trivia")
-    ? withTimedLeaderboardQuery(async (signal) => {
+    ? readAllPointRows("speed-trivia", async (signal, from, to) => {
         const query = adminClient
           .from("trivia_answers")
           .select("user_id")
           .abortSignal(signal)
           .in("user_id", userIds)
           .eq("is_correct", true)
-          .limit(MAX_POINT_ROWS_PER_SOURCE);
+          .order("id")
+          .range(from, to);
         return await applyTimeRange(query, "answered_at");
-      }).catch(() => null)
+      })
     : null;
 
   const liveTriviaPromise = shouldLoad("live-trivia")
-    ? withTimedLeaderboardQuery(async (signal) => {
+    ? readAllPointRows("live-trivia", async (signal, from, to) => {
         const query = adminClient
           .from("live_showdown_answers")
           .select("user_id, points_awarded")
           .abortSignal(signal)
           .in("user_id", userIds)
-          .limit(MAX_POINT_ROWS_PER_SOURCE);
+          .order("id")
+          .range(from, to);
         return await applyTimeRange(query, "answered_at");
-      }).catch(() => null)
+      })
     : null;
 
   const categoryBlitzPromise = shouldLoad("category-blitz")
-    ? withTimedLeaderboardQuery(async (signal) => {
+    ? readAllPointRows("category-blitz", async (signal, from, to) => {
         const query = adminClient
-          .from("scategories_submissions")
+          .from("category_blitz_submissions")
           .select("user_id, points_awarded")
           .abortSignal(signal)
           .eq("venue_id", venueId)
-          .limit(MAX_POINT_ROWS_PER_SOURCE);
+          .gt("points_awarded", 0)
+          .order("id")
+          .range(from, to);
         return await applyTimeRange(query, "submitted_at");
-      }).catch(() => null)
+      })
     : null;
 
   const bingoPromise = shouldLoad("bingo")
-    ? withTimedLeaderboardQuery(async (signal) => {
+    ? readPointRows("bingo", async (signal) => {
         const query = adminClient
           .from("sports_bingo_cards")
           .select("user_id, reward_points")
@@ -238,11 +275,11 @@ async function getSourceLeaderboardForVenue(
           .eq("status", "won")
           .limit(MAX_POINT_ROWS_PER_SOURCE);
         return await applyTimeRange(query, "reward_claimed_at");
-      }).catch(() => null)
+      })
     : null;
 
   const pickemPromise = shouldLoad("pickem")
-    ? withTimedLeaderboardQuery(async (signal) => {
+    ? readPointRows("pickem", async (signal) => {
         const query = adminClient
           .from("pickem_daily_snapshots")
           .select("user_id, collected_points")
@@ -250,11 +287,11 @@ async function getSourceLeaderboardForVenue(
           .eq("venue_id", venueId)
           .limit(MAX_POINT_ROWS_PER_SOURCE);
         return await applyTimeRange(query, "collected_at");
-      }).catch(() => null)
+      })
     : null;
 
   const fantasyPromise = shouldLoad("fantasy")
-    ? withTimedLeaderboardQuery(async (signal) => {
+    ? readPointRows("fantasy", async (signal) => {
         const query = adminClient
           .from("fantasy_entries")
           .select("user_id, reward_points")
@@ -262,11 +299,11 @@ async function getSourceLeaderboardForVenue(
           .eq("venue_id", venueId)
           .limit(MAX_POINT_ROWS_PER_SOURCE);
         return await applyTimeRange(query, "reward_claimed_at");
-      }).catch(() => null)
+      })
     : null;
 
   const predictionsPromise = shouldLoad("predictions")
-    ? withTimedLeaderboardQuery(async (signal) => {
+    ? readPointRows("predictions", async (signal) => {
         const query = adminClient
           .from("user_predictions")
           .select("user_id, points")
@@ -275,13 +312,13 @@ async function getSourceLeaderboardForVenue(
           .eq("status", "won")
           .limit(MAX_POINT_ROWS_PER_SOURCE);
         return await applyTimeRange(query, "resolved_at");
-      }).catch(() => null)
+      })
     : null;
 
   // Super Bowl Squares + March Madness venue points (lib/seasonalPointsCredit.ts). They have no
   // per-game filter yet, so they count toward "all" only. An empty table off-season: one indexed read.
   const seasonalPromise = game === "all"
-    ? withTimedLeaderboardQuery(async (signal) => {
+    ? readPointRows("seasonal", async (signal) => {
         const query = adminClient
           .from("seasonal_points_credits")
           .select("user_id, points")
@@ -291,12 +328,12 @@ async function getSourceLeaderboardForVenue(
           .is("reversed_at", null)
           .limit(MAX_POINT_ROWS_PER_SOURCE);
         return await applyTimeRange(query, "created_at");
-      }).catch(() => null)
+      })
     : null;
 
   // Crowd Sourced (docs/crowd-sourced-plan.md Phase 10): "all" only, like the seasonal games. Off = nothing is read.
   const crowdSourcedPromise = game === "all" && isCrowdSourcedReachable()
-    ? withTimedLeaderboardQuery(async (signal) => {
+    ? readPointRows("crowd-sourced", async (signal) => {
         const query = adminClient
           .from(CROWD_SOURCED_LEDGER)
           .select("user_id, points")
@@ -305,12 +342,12 @@ async function getSourceLeaderboardForVenue(
           .gt("points", 0)
           .limit(MAX_POINT_ROWS_PER_SOURCE);
         return await applyTimeRange(query, "ended_at");
-      }).catch(() => null)
+      })
     : null;
 
   // Snatchphrase (docs/snatchphrase-plan.md CR1.2): "all" only. Off = nothing is read.
   const snatchphrasePromise = game === "all" && isSnatchphraseEnabled()
-    ? withTimedLeaderboardQuery(async (signal) => {
+    ? readPointRows("snatchphrase", async (signal) => {
         const query = adminClient
           .from("snatchphrase_puzzles")
           .select("winner_user_id, points_awarded")
@@ -321,7 +358,7 @@ async function getSourceLeaderboardForVenue(
           .gt("points_awarded", 0)
           .limit(MAX_POINT_ROWS_PER_SOURCE);
         return await applyTimeRange(query, "solved_at");
-      }).catch(() => null)
+      })
     : null;
 
   const [
