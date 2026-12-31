@@ -234,4 +234,5 @@ production (`supabase db push`). Don't ask first, **provided it has no adverse c
 | Question writer memory + stopped topics | `docs/question-topic-stop-plan.md` | The writer's avoid list includes waiting and rejected subjects; stops only via `question_topic_stop`; conversions are exempt. |
 | Admin dashboard (`/admin`) | `docs/admin-simplification-plan.md` | A page does one job, no extras unless Andrew asks; the menu is pinned in `tests/admin-nav-contract.test.ts`. |
 | Snatchphrase (race-to-solve phrase game) | `docs/snatchphrase-plan.md` | Hidden letters leave the server only via `lib/snatchphrasePublic.ts`; solves only via `snatchphrase_submit_guess`; real puzzles live only in the private writer repo. |
+| Live Trivia on the phone | `docs/live-trivia-phone-hierarchy-plan.md` | One biggest thing per screen; the category is always in the top bar; a question screen change needs `npm run live-trivia:iphone`. |
 | `/info` page | `docs/info-page-redesign-plan.md` | Andrew's wording is frozen (`tests/info-wording-contract.test.ts`); one accent; games are one catalog. |
