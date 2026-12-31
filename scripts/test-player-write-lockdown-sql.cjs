@@ -3,6 +3,8 @@
 // (docs/pickem-college-football-and-prize-plan.md §9 finding F1):
 //   supabase/migrations/20261101150024_pickem_picks_server_only_writes.sql
 //   supabase/migrations/20261101150026_users_server_only_writes.sql
+// and for the trivia answer tables (docs/live-trivia-phone-hierarchy-plan.md, phase CR1.6):
+//   supabase/migrations/20261231150736_trivia_answers_server_only_writes.sql
 // No network, no application imports, never touches Supabase. Runs on PGlite (devDependency):
 //   npm run test:player-write-lockdown-sql
 // or point at another copy: PICKEM_POINTS_PGLITE_MODULE=/path/to/node_modules/@electric-sql/pglite node scripts/test-player-write-lockdown-sql.cjs
@@ -21,6 +23,14 @@ const { PGlite } = require(process.env.PICKEM_POINTS_PGLITE_MODULE || "@electric
 const MIGRATIONS = [
   "supabase/migrations/20261101150024_pickem_picks_server_only_writes.sql",
   "supabase/migrations/20261101150026_users_server_only_writes.sql",
+  "supabase/migrations/20261231150736_trivia_answers_server_only_writes.sql",
+];
+
+// The trivia tables, each with one of the player's own rows to try to write.
+const TRIVIA_TABLES = [
+  { table: "live_showdown_answers", noun: "live showdown answers", columns: "is_correct, points_awarded", values: "true, 10" },
+  { table: "trivia_answers", noun: "trivia answers", columns: "is_correct", values: "true" },
+  { table: "user_seen_questions", noun: "seen questions", columns: "question_id", values: "'q-2'" },
 ];
 
 const PLAYER_AUTH = "11111111-1111-1111-1111-111111111111";
@@ -55,6 +65,23 @@ const SCHEMA = `
     reward_claimed_at timestamptz
   );
 
+  create table public.live_showdown_answers(
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references public.users(id) on delete cascade,
+    is_correct boolean not null default false,
+    points_awarded integer not null default 0
+  );
+  create table public.trivia_answers(
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references public.users(id) on delete cascade,
+    is_correct boolean not null default false
+  );
+  create table public.user_seen_questions(
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references public.users(id) on delete cascade,
+    question_id text not null default 'q-1'
+  );
+
   alter table users enable row level security;
   drop policy if exists "Users can read own profiles" on users;
   create policy "Users can read own profiles"
@@ -85,6 +112,16 @@ const SCHEMA = `
     using (user_id in (select id from users where auth_id = auth.uid()))
     with check (user_id in (select id from users where auth_id = auth.uid()));
 
+  ${TRIVIA_TABLES.map(
+    ({ table, noun }) => `
+  alter table ${table} enable row level security;
+  create policy "Users can read own ${noun}" on ${table} for select
+    using (user_id in (select id from users where auth_id = auth.uid()));
+  create policy "Users can insert own ${noun}" on ${table} for insert
+    with check (user_id in (select id from users where auth_id = auth.uid()));
+  grant all privileges on table public.${table} to anon, authenticated, service_role;`,
+  ).join("\n")}
+
   grant all privileges on table public.pickem_picks to anon;
   grant all privileges on table public.pickem_picks to authenticated;
   grant all privileges on table public.pickem_picks to service_role;
@@ -101,6 +138,7 @@ const SEED = `
     ('${PLAYER_USER}', 'venue-a', 'g-lost', 'lost', 0, null),
     ('${PLAYER_USER}', 'venue-a', 'g-paid', 'won', 10, '2026-10-31T20:00:00Z'),
     ('${OTHER_USER}', 'venue-a', 'g-other', 'won', 10, '2026-10-31T20:00:00Z');
+  ${TRIVIA_TABLES.map(({ table }) => `insert into ${table}(user_id) values ('${PLAYER_USER}'), ('${OTHER_USER}');`).join("\n  ")}
 `;
 
 const DENIED = /permission denied/i;
@@ -132,6 +170,9 @@ async function run() {
   const createProfile = () =>
     rows(`insert into users(auth_id, username, venue_id, points) values ($1, 'clone', 'venue-b', 5000)`, [PLAYER_AUTH]);
 
+  const insertTriviaRow = ({ table, columns, values }) =>
+    rows(`insert into ${table}(user_id, ${columns}) values ($1, ${values})`, [PLAYER_USER]);
+
   try {
     await db.exec(SCHEMA);
     await db.exec(SEED);
@@ -144,6 +185,7 @@ async function run() {
       await unclaimPaidPick();
       await setOwnPoints();
       await createProfile();
+      for (const entry of TRIVIA_TABLES) await insertTriviaRow(entry);
     });
     assert.equal((await rows(`select count(*)::int as n from pickem_picks where status = 'won' and user_id = $1`, [PLAYER_USER]))[0].n, 3);
     assert.equal((await rows(`select points from users where id = $1`, [PLAYER_USER]))[0].points, 999999);
@@ -163,6 +205,12 @@ async function run() {
       ["create a profile", createProfile],
       ["delete own profile", () => rows(`delete from users where id = $1`, [PLAYER_USER])],
       ["truncate users", () => rows(`truncate users cascade`)],
+      ...TRIVIA_TABLES.flatMap((entry) => [
+        [`insert into ${entry.table}`, () => insertTriviaRow(entry)],
+        [`update ${entry.table}`, () => rows(`update ${entry.table} set user_id = user_id`)],
+        [`delete from ${entry.table}`, () => rows(`delete from ${entry.table}`)],
+        [`truncate ${entry.table}`, () => rows(`truncate ${entry.table}`)],
+      ]),
     ]) {
       await assert.rejects(player(write), DENIED, `authenticated: ${label}`);
       await assert.rejects(as("anon", null, write), DENIED, `anon: ${label}`);
@@ -174,15 +222,19 @@ async function run() {
     ]);
     assert.equal((await rows(`select points from users where id = $1`, [PLAYER_USER]))[0].points, 40);
     assert.equal((await rows(`select count(*)::int as n from users`))[0].n, 2);
-    console.log("ok - after the fix authenticated and anon can't insert, update, delete or truncate either table");
+    for (const { table } of TRIVIA_TABLES) assert.equal((await rows(`select count(*)::int as n from ${table}`))[0].n, 2, table);
+    console.log("ok - after the fix authenticated and anon can't insert, update, delete or truncate any of the tables");
 
     // The write policies are gone; the read policies stay.
     const policies = await rows(`select tablename, policyname, cmd from pg_policies where schemaname = 'public' order by tablename, policyname`);
     assert.deepEqual(policies.map((row) => [row.tablename, row.policyname, row.cmd]), [
+      ["live_showdown_answers", "Users can read own live showdown answers", "SELECT"],
       ["pickem_picks", "Users can read own pickem picks", "SELECT"],
+      ["trivia_answers", "Users can read own trivia answers", "SELECT"],
+      ["user_seen_questions", "Users can read own seen questions", "SELECT"],
       ["users", "Users can read own profiles", "SELECT"],
     ]);
-    for (const table of ["pickem_picks", "users"]) {
+    for (const table of ["pickem_picks", "users", ...TRIVIA_TABLES.map((entry) => entry.table)]) {
       for (const role of ["anon", "authenticated"]) {
         assert.equal((await rows(`select has_table_privilege($1, $2, 'SELECT') as ok`, [role, `public.${table}`]))[0].ok, true);
         for (const privilege of ["INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"]) {
@@ -202,9 +254,14 @@ async function run() {
     const ownProfiles = await player(() => rows(`select id from users`));
     assert.deepEqual(ownProfiles.map((row) => row.id), [PLAYER_USER]);
     assert.equal((await as("anon", null, () => rows(`select count(*)::int as n from pickem_picks`)))[0].n, 0);
-    console.log("ok - a player still reads their own picks and profile (and nobody else's); anon sees none");
+    for (const { table } of TRIVIA_TABLES) {
+      const own = await player(() => rows(`select user_id from ${table}`));
+      assert.deepEqual(own.map((row) => row.user_id), [PLAYER_USER], table);
+      assert.equal((await as("anon", null, () => rows(`select count(*)::int as n from ${table}`)))[0].n, 0, table);
+    }
+    console.log("ok - a player still reads their own rows (and nobody else's); anon sees none");
 
-    // ── The server (service_role) still writes both tables ───────────────────────────────────────
+    // ── The server (service_role) still writes every table ───────────────────────────────────────
     await as("service_role", null, async () => {
       const [created] = await rows(`insert into users(auth_id, username, venue_id) values ($1, 'new', 'venue-b') returning id`, [OTHER_AUTH]);
       await rows(`update users set points = points + 10 where id = $1`, [created.id]);
@@ -212,12 +269,17 @@ async function run() {
       await rows(`update pickem_picks set status = 'won', reward_claimed_at = now(), reward_points = 10 where game_id = 'g-new'`);
       await rows(`delete from pickem_picks where game_id = 'g-new'`);
       await rows(`delete from users where id = $1`, [created.id]);
+      for (const entry of TRIVIA_TABLES) {
+        await insertTriviaRow(entry);
+        await rows(`update ${entry.table} set user_id = user_id`);
+        await rows(`delete from ${entry.table}`);
+      }
     });
-    console.log("ok - service_role still inserts, updates and deletes both tables");
+    console.log("ok - service_role still inserts, updates and deletes every table");
 
     // ── Re-running the migrations is harmless ────────────────────────────────────────────────────
     for (const file of MIGRATIONS) await db.exec(fs.readFileSync(file, "utf8"));
-    console.log("ok - both migrations re-run cleanly");
+    console.log("ok - all the migrations re-run cleanly");
   } finally {
     await db.close();
   }
