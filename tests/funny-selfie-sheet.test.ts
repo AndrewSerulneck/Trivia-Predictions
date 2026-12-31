@@ -21,6 +21,8 @@ const mocks = vi.hoisted(() => ({
   record: vi.fn(),
   canMakeVideo: false,
   photo: 0,
+  /** The camera stops, as when another app takes it. */
+  endCamera: (): void => undefined,
   /** Width and height of the next photo taken. */
   size: [1080, 1920],
   venue: { name: "The Pour House", address: null, instagram: null, show: { name: true, address: true, instagram: true } },
@@ -29,7 +31,7 @@ vi.mock("@/lib/faceFilters/faceKit", () => ({ openFaceKit: mocks.openFaceKit }))
 vi.mock("@/lib/socialShare/platform/webStoryPlatform", () => ({
   webStoryPlatform: {
     captureFrame: mocks.captureFrame,
-    requestCameraSession: async () => ({ stream: { getVideoTracks: () => [], getTracks: () => [] }, facing: "user", usedFallback: false, stop: () => undefined }),
+    requestCameraSession: async () => ({ stream: { getVideoTracks: () => [{ addEventListener: (_name: string, ended: () => void) => void (mocks.endCamera = ended) }], getTracks: () => [] }, facing: "user", usedFallback: false, stop: () => undefined }),
     hasSecondCamera: async () => false,
     detectCapabilities: () => ({}),
     getExternalAppOptions: () => [],
@@ -48,6 +50,7 @@ vi.mock("@/lib/socialShare/selfieClip", async (original) => ({
   recordSelfieClip: mocks.record,
 }));
 vi.mock("@/lib/nativeInstagramStories", () => ({ getInstagramStorySupport: async () => ({ picture: false, video: false }), NO_INSTAGRAM_STORY: { picture: false, video: false }, shareToInstagramStory: vi.fn() }));
+vi.mock("@/lib/socialShare/chosenPhoto", () => ({ loadChosenPhoto: async () => ({ photo: "chosen", width: 1080, height: 1920 }) }));
 vi.mock("@/lib/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("@/lib/scrollLock", () => ({ setScrollLock: vi.fn() }));
 vi.mock("@/components/social-share/useShareVenue", () => ({ useShareVenue: () => ({ venue: mocks.venue, ready: true }) }));
@@ -810,6 +813,40 @@ describe("a clip (V1)", () => {
     await tap("Record a clip");
     expect(mocks.record).not.toHaveBeenCalled();
     expect(has("Record a clip")).toBe(true);
+  });
+
+  it("whose tracker goes away while the drawings load is never started, and says so (VR2)", async () => {
+    recorder();
+    const kit = await start();
+    await tap("Clip");
+    let arrive = (): void => undefined;
+    kit.prepare.mockReturnValue(new Promise((resolve) => (arrive = () => resolve(undefined))));
+    await tap("Record a clip");
+    mocks.openFaceKit.mockResolvedValue(makeKit());
+    await act(async () => kit.lose());
+    for (let i = 0; i < 5; i += 1) await flush();
+    await act(async () => arrive());
+    await flush();
+    expect(mocks.record).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("That didn't work. Try again.");
+    expect(has("Record a clip")).toBe(true);
+  });
+
+  it("ends with the camera, and never takes the place of a photo chosen after it (VR3)", async () => {
+    const made = recorder();
+    await start();
+    await tap("Clip");
+    await tap("Record a clip");
+    await act(async () => mocks.endCamera());
+    expect(made.cancel).toHaveBeenCalledTimes(1);
+    const input = screen.getByRole("dialog").querySelector('input[type="file"]')!;
+    fireEvent.change(input, { target: { files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] } });
+    for (let i = 0; i < 3; i += 1) await flush();
+    await made.finish();
+    await flush();
+    expect(screen.getByRole("dialog").querySelector("video[src]")).toBeNull();
+    expect(has("Choose another")).toBe(true);
+    expect(captured().map(([, , reason]) => reason)).not.toContain("clip");
   });
 
   it("closing the sheet ends it, and what comes later is dropped", async () => {

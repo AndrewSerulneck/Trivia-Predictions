@@ -1,6 +1,6 @@
 # Funny selfie filters for Live Trivia
 
-**Status (2026-12-31):** the filters are live at every bar (F-Ship, 2026-12-30). **V1, the moving clip, is built** on `feat/funny-selfie-clip` (local commit, not pushed, not live). Next is V-Ship. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md), [F3](funny-selfie-filters-plan_PHASE_F3_HANDOFF.md), [F4](funny-selfie-filters-plan_PHASE_F4_HANDOFF.md), [F-CR](funny-selfie-filters-plan_PHASE_F-CR_HANDOFF.md), [F-CR.1](funny-selfie-filters-plan_PHASE_F-CR.1_HANDOFF.md), [F-CR.2](funny-selfie-filters-plan_PHASE_F-CR.2_HANDOFF.md), [F-Ship](funny-selfie-filters-plan_PHASE_F-SHIP_HANDOFF.md), [V1](funny-selfie-filters-plan_PHASE_V1_HANDOFF.md) (read this one first).
+**Status (2026-12-31):** the filters are live at every bar (F-Ship, 2026-12-30). **The moving clip (V1) is reviewed, fixed and shipped** by the V-Ship PR (`feat/funny-selfie-clip`). Left: Andrew's phone check, then E1 about 2027-01-13. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md), [F3](funny-selfie-filters-plan_PHASE_F3_HANDOFF.md), [F4](funny-selfie-filters-plan_PHASE_F4_HANDOFF.md), [F-CR](funny-selfie-filters-plan_PHASE_F-CR_HANDOFF.md), [F-CR.1](funny-selfie-filters-plan_PHASE_F-CR.1_HANDOFF.md), [F-CR.2](funny-selfie-filters-plan_PHASE_F-CR.2_HANDOFF.md), [F-Ship](funny-selfie-filters-plan_PHASE_F-SHIP_HANDOFF.md), [V1](funny-selfie-filters-plan_PHASE_V1_HANDOFF.md), [V-Ship](funny-selfie-filters-plan_PHASE_V-SHIP_HANDOFF.md) (read this one first).
 Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), merged by the F-Ship PR. The F1 test page is on `preview/funny-selfies-f1`, which is never merged.
 **F2.1 done 2026-12-30:** Andrew's changes to Brainiac, Nerd and Empty Head (G25 to G27).
 **F3 done 2026-12-30:** Mad Genius, final art for all six, and ideas S1 to S3. Andrew approved Mad Genius's look on 2026-12-30: [private page](https://claude.ai/artifact/5uFkdV75dxung5HD8f4fQS).
@@ -9,7 +9,8 @@ Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`),
 **F-CR.1 done 2026-12-30:** when the tracker, a drawing or the phone fails, the player is told the truth and can still share (R1, R2, R4, R5, R8, R9).
 **F-CR.2 done 2026-12-30:** swiping never lands on the wrong filter or sends the wrong picture, effects stay off every face in a group, and the camera is let go at once (R3, R6, R7, R10, R11).
 **F-Ship done 2026-12-30:** on for every bar, Illinois included (G38). **Not yet tried on a real phone:** the checklist is in the F-Ship handoff.
-**Next: V-Ship.**
+**V-Ship done 2026-12-31:** four review findings fixed (VR1 to VR4, §10). Clips have not been tried on a real phone.
+**Next: E1**, about 2027-01-13.
 **Andrew's phone, 2026-12-30 (F1 page):** smooth once running, slow the first time it opens (F4 step 2). Don't ask for that test again; the newer drawings, the swipe and the camera zoom fix get their phone test in F-Ship.
 Six filters work in the real selfie camera: Crown, Brainiac, Nerd, Mad Genius, Dunce and Empty Head.
 
@@ -59,7 +60,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | **F-CR.2** (done) | Swiping never lands on the wrong filter or shares the wrong picture; effects stay off faces; the camera is let go at once (R3, R6, R7, R10, R11) | Agent | Opus 5.6 / medium | Reaches every game's selfies, but each fix is small and spelled out |
 | **F-Ship** (done; phone test later) | Push, PR, CI, merge, on for everyone | Agent + Andrew's phone | Opus 5.6 / medium | Staged switch-on, plus the store privacy answers |
 | **V1** (done) | Moving clip: a few silent seconds of the player with the filter on | Agent | Opus 5.6 / high | Live camera, tracking and video encoding all at once on a phone |
-| **V-Ship** | Review and ship the clip | Agent + Andrew's phone | Opus 5.6 / medium | A small batch, so review and ship are one phase |
+| **V-Ship** (done; phone check later) | Review and ship the clip | Agent + Andrew's phone | Opus 5.6 / medium | A small batch, so review and ship are one phase |
 | **E1** | Two weeks after F-Ship: which filters get shared, and the bandwidth used | Agent | Haiku 5.5 / low | Read numbers and report |
 
 **Order:** F1 → (Andrew tries it) → F2 → F3 → F4 → F-CR → F-CR.1 → F-CR.2 → F-Ship → V1 → V-Ship. E1 falls whenever its date comes.
@@ -360,7 +361,7 @@ On his iPhone also look at: the camera zoom (T11), how the swipe feels, the wait
 - The privacy line covers it: made on the phone, not sent to us.
 - Out of scope: sound, and longer clips.
 
-### V-Ship — Ship the clip
+### V-Ship — Ship the clip (done 2026-12-31; phone check later)
 Review, fix, one PR, then check on his iPhone and one Android: length, file size, plays in an Instagram Story, and **how smooth it is**.
 If it is choppy on his iPhone, first draw the screen only every other picture while filming; if that isn't enough, film the camera first
 and add the art afterwards. Look also at heat, and at a clip in a group.
@@ -395,6 +396,7 @@ but they would tell another company who is using it, so we host our own.
 - What the ring names is what is shared, and nothing changes the picture while it is being shared.
 - Celebration effects stay off every face in a group: a whole scene's seats are kept clear (`seatedFaces`).
 - Live, saved and moving pictures use the same drawing code.
+- A clip with a funny filter starts only after the first face search, and is given up when the tracker isn't there. It ends with the camera, and every wait for the encoder has a time limit.
 - A clip is made on the phone from the live picture. It is never a mirror, never changes filter on the way, and never waits for the encoder: a picture is left out instead.
 - Tests and examples use AI-made people only.
 
@@ -430,3 +432,14 @@ Reviewed `origin/main` `509073bf` to `c5801ef7`. Each finding below was reproduc
 - **A late tracker** never changes a filter the player picked, nor a photo taken or chosen, nor a running timer. R3 is the one gap.
 - **Other games** never load the tracker and keep their three looks. R6 and R10 are the only changes for the worse there.
 - **Who gets what:** the place comes from the finished game; no place means no funny filters. The Illinois answer is decided on our server (no state is off since G38). The new column takes known filter names only.
+
+### The clip (V-Ship, 2026-12-31)
+
+Reviewed `origin/main` `55fba015` to V1's commit. All four were added by V1, none was ever live, and each has a test that failed before its fix. How often phones do these isn't known.
+
+| # | Finding | Where | Severity | What a player sees | Phase |
+|---|---|---|---|---|---|
+| **VR1** | A clip could begin before the first face search was over | `livePicture.ts` `film` | Important | On a slow first opening, the clip starts on the bare face and the filter pops on partway | V-Ship, **fixed** |
+| **VR2** | The tracker or drawing engine could go away between the tap and the first picture, unnoticed | `useSelfieClip.ts` `start`, `StoryCaptureModal.tsx` | Important | A clip with no filter at all is offered. Breaks G45 | V-Ship, **fixed** |
+| **VR3** | A clip went on after the camera stopped, and won over a photo chosen since | `StoryCaptureModal.tsx` `onPhotoChosen` | Important | Chooses a photo after the camera fails; Share sends the old clip | V-Ship, **fixed** |
+| **VR4** | Finishing the file had no time limit | `selfieClip.ts` `make` | Important | If the encoder dies silently: stuck on "Stop recording" with every button off, until the sheet is closed | V-Ship, **fixed** |

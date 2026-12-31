@@ -198,9 +198,13 @@ export const startLivePicture = ({ video, canvas, view, mirrored, faceKit, onFac
       filming = take && { take, look: { painter: null, still: null, preparing: false, retryAt: 0 } };
     }
     if (!filming || !take) return;
+    // No tracker: a clip without its filter is never made.
+    if (take.spec.faceArt && !faceKit) return take.onLost();
     const { look } = filming;
     const { painter, still } = look;
     if (painter && still) {
+      // It would open on the bare face.
+      if (take.spec.faceArt && !faces?.hasLooked()) return;
       take.onPicture((context) => {
         filterDrawn = false;
         painter.paintBase(context);

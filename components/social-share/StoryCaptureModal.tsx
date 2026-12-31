@@ -11,6 +11,7 @@ import {
 } from "@/lib/analytics";
 import { useNativeBackHandler } from "@/components/navigation/nativeBackButton";
 import { APP_DOWNLOAD_URL } from "@/lib/appDownloadLink";
+import type { FaceKit } from "@/lib/faceFilters/faceKit";
 import { isFunnyFilter, type FunnyFilterId } from "@/lib/faceFilters/filters";
 import { haptic } from "@/lib/haptics";
 import { setScrollLock } from "@/lib/scrollLock";
@@ -375,6 +376,17 @@ export function StoryCaptureModal({
   }, [camera.state, keepFilter]);
   // What the bar shows and the filter are part of a clip for good, so both must be here first.
   const canFilm = camera.state === "active" && venueReady && (funnyFilter === null || faceKit !== null);
+  const faceKitRef = useRef(faceKit);
+  useEffect(() => {
+    faceKitRef.current = faceKit;
+  });
+  const prepareClip = async (funny: FunnyFilterId, kit: FaceKit): Promise<void> => {
+    await kit.prepare(funny);
+    if (faceKitRef.current === kit) return;
+    // The tracker went away meanwhile, and a new one doesn't have these drawings.
+    setPhotoProblem(SHARE_CAPTURE_FAILED);
+    throw new Error("The tracker went away");
+  };
   const startClip = () => {
     const spec = liveSpecs.get(filter);
     if (!canFilm || !spec) return setPhotoProblem(SHARE_CAPTURE_FAILED);
@@ -383,9 +395,15 @@ export function StoryCaptureModal({
     photoRequestRef.current += 1;
     setPhotoProblem(null);
     haptic("commit");
-    clip.start({ look: filter, spec }, funnyFilter && faceKit ? faceKit.prepare(funnyFilter) : Promise.resolve());
+    clip.start({ look: filter, spec }, funnyFilter && faceKit ? prepareClip(funnyFilter, faceKit) : Promise.resolve());
   };
   const filming = clip.phase !== null;
+  const cancelClip = clip.cancel;
+  const cameraOn = camera.state === "active";
+  // Nothing more is coming, and the way on is now a photo or a new try.
+  useEffect(() => {
+    if (filming && !cameraOn) cancelClip();
+  }, [cameraOn, cancelClip, filming]);
   const timer = useShutterTimer(clipOn ? startClip : takePicture);
   const cancelTimer = timer.cancel;
 
@@ -411,6 +429,7 @@ export function StoryCaptureModal({
     fileInputRef.current?.click();
   };
 
+  const dropClip = clip.drop;
   const onPhotoChosen = async ({ currentTarget }: ChangeEvent<HTMLInputElement>) => {
     const file = currentTarget.files?.[0];
     // Choosing the same photo again must count as a choice.
@@ -423,6 +442,7 @@ export function StoryCaptureModal({
       if (request !== photoRequestRef.current) return;
       resetShare();
       setPhotoProblem(null);
+      dropClip();
       setSource({ kind: "photo", canvas });
       keepFilter();
     } catch {
@@ -434,7 +454,6 @@ export function StoryCaptureModal({
   };
 
   /** Drops the photo or the clip, and any photo still being opened. */
-  const dropClip = clip.drop;
   const dropPhoto = useCallback(() => {
     photoRequestRef.current += 1;
     cancelTimer();

@@ -240,8 +240,9 @@ describe("following the camera", () => {
     const { live, painter, onFresh, draw } = stage(async () => ({ faces: [face], ms: 1 }));
     live.onFrame();
     expect(onFresh).toHaveBeenCalledTimes(1);
-    expect(draw()).toBe(false);
+    expect([draw(), live.hasLooked()]).toEqual([false, false]);
     await settle();
+    expect(live.hasLooked()).toBe(true);
     expect(painter.showFrame).toHaveBeenLastCalledWith(painter.keepFrame.mock.calls[0][1]);
     expect(draw()).toBe(true);
     // The next frame goes in the other place, so the one on screen stays whole.

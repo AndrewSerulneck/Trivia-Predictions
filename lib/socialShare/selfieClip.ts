@@ -1,4 +1,5 @@
 import { REEL_FPS, REEL_VIDEO_BITRATE } from "@/lib/promo/promoReel";
+import { within } from "@/lib/faceFilters/patience";
 import type { StoryRenderSpec } from "./contracts";
 
 /**
@@ -16,6 +17,8 @@ const CLIP_TYPE = "video/mp4";
 
 /** The first picture must be here by then. */
 const START_MS = 8000;
+/** An encoder that died may never say so. Finishing takes a second or two; after this it won't come. */
+const FINISH_MS = 10_000;
 /** A camera that gives 60 pictures a second is not followed that fast. */
 const CLOSEST_MS = 20;
 
@@ -134,9 +137,12 @@ export const recordSelfieClip = (spec: StoryRenderSpec, onStarted?: () => void):
       tools = await Promise.race([starting, failed]);
       await Promise.race([done, failed]);
       const { output, target, video } = tools;
-      await adding;
-      for (let held = 1; held <= CLIP_HOLD_S * REEL_FPS; held += 1) await video.add(last + held / REEL_FPS, 1 / REEL_FPS);
-      await output.finalize();
+      const finish = async (): Promise<void> => {
+        await adding;
+        for (let held = 1; held <= CLIP_HOLD_S * REEL_FPS; held += 1) await video.add(last + held / REEL_FPS, 1 / REEL_FPS);
+        await output.finalize();
+      };
+      await within(FINISH_MS, finish());
       if (!target.buffer) throw new Error("The clip came out empty.");
       return { blob: new Blob([target.buffer], { type: CLIP_TYPE }), faceSeen, picturesPerSecond: (pictures - 1) / last };
     } catch (error) {

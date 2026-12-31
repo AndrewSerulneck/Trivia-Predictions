@@ -11,6 +11,8 @@ import type { FaceTracker } from "./faceTracker";
 export interface LiveFaces {
   /** A new camera frame. `shown`: how many the camera has shown so far, where the browser says. */
   onFrame: (shown?: number) => void;
+  /** The first search is over: from now on the filter is on everybody there is. */
+  hasLooked: () => boolean;
   artist: FaceArtist;
   stop: () => void;
 }
@@ -157,6 +159,7 @@ export const createLiveFaces = ({ video, painter, tracker, crop, height, onFresh
       search();
       if (!found) onFresh();
     },
+    hasLooked: () => found,
     artist: (context, { filter, crop: part, width, height: pictureHeight, mirrored, pixels }) => {
       if (shown === null) return false;
       const now = performance.now();

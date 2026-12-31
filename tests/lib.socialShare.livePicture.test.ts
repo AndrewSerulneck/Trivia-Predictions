@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FaceKit } from "@/lib/faceFilters/faceKit";
 import type { StoryRenderSpec } from "@/lib/socialShare/contracts";
 import { LIVE_PICTURE_WIDTH, startLivePicture, type LiveView } from "@/lib/socialShare/livePicture";
 import { prepareStoryPainter, renderStoryImage } from "@/lib/socialShare/storyCanvas";
@@ -271,11 +272,42 @@ describe("a clip of the live picture", () => {
     expect(take.onLost).not.toHaveBeenCalled();
   });
 
+  /** A tracker whose first search ends when told to. */
+  const tracker = () => {
+    const at = { looked: false };
+    const live: FaceKit["live"] = ({ onFresh }) => ({ onFrame: () => onFresh(), hasLooked: () => at.looked, artist: () => at.looked, stop: () => undefined });
+    return { at, kit: { live } as FaceKit };
+  };
+
+  it("with a funny filter waits for the first search, so it never opens on the bare face (VR1)", async () => {
+    const { video } = camera();
+    const { take } = filmed({ ...spec, faceArt: "crown" });
+    const { at, kit } = tracker();
+    startLivePicture({ video, canvas: document.createElement("canvas"), view: () => ({ left: take.spec, right: null, covered: 0, clip: take }), mirrored: true, faceKit: kit });
+    for (let i = 0; i < 6; i += 1) await nextFrame();
+    expect(take.onPicture).not.toHaveBeenCalled();
+    at.looked = true;
+    await nextFrame();
+    expect(take.onPicture).toHaveBeenCalledTimes(1);
+    expect(take.onLost).not.toHaveBeenCalled();
+  });
+
+  it("with a funny filter and no tracker is given up at once (VR2)", async () => {
+    const { video } = camera();
+    const { take } = filmed({ ...spec, faceArt: "crown" });
+    startLivePicture({ video, canvas: document.createElement("canvas"), view: () => ({ left: take.spec, right: null, covered: 0, clip: take }), mirrored: true });
+    for (let i = 0; i < 4; i += 1) await nextFrame();
+    expect(take.onPicture).not.toHaveBeenCalled();
+    expect(take.onLost).toHaveBeenCalled();
+  });
+
   it("is given up when the live picture stops under a funny filter; a usual look goes on with the next one", async () => {
     for (const [look, lost] of [[{ ...spec, faceArt: "crown" as const }, 1], [spec, 0]] as const) {
       const { video } = camera();
       const { take } = filmed(look);
-      const stop = startLivePicture({ video, canvas: document.createElement("canvas"), view: () => ({ left: look, right: null, covered: 0, clip: take }), mirrored: true });
+      const { at, kit } = tracker();
+      at.looked = true;
+      const stop = startLivePicture({ video, canvas: document.createElement("canvas"), view: () => ({ left: look, right: null, covered: 0, clip: take }), mirrored: true, faceKit: kit });
       for (let i = 0; i < 4; i += 1) await nextFrame();
       expect(take.onPicture).toHaveBeenCalled();
       stop();

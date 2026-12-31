@@ -162,10 +162,14 @@ describe("what can go wrong", () => {
     ["this phone can't", () => Object.assign(mb, { can: false })],
     ["the encoder stops", () => mb.add.mockRejectedValue(new Error("gone"))],
     ["the file can't be finished", () => mb.finalize.mockRejectedValue(new Error("gone"))],
+    ["the encoder goes silent halfway", () => mb.add.mockImplementation((at: number) => new Promise<void>((done) => void (at < 2 && done())))],
+    ["the file is never finished", () => mb.finalize.mockReturnValue(new Promise(() => undefined))],
   ])("%s", async (_name, breakIt) => {
     breakIt();
     const { film, outcome } = await begin();
     await film(110);
-    expect(await outcome).toBe("failed");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await Promise.race([outcome, "still going"])).toBe("failed");
+    expect(mb.cancel.mock.calls.length).toBe(mb.can ? 1 : 0);
   });
 });
