@@ -8,9 +8,10 @@ import { describe, expect, it } from "vitest";
  * them, as service_role. A forged `won` pick is paid 10 points and counts toward real prizes; a
  * forged `users.points` feeds every leaderboard. So:
  *  - the two lockdown migrations revoke the writes and drop the "own row" write policies;
- *  - no LATER migration grants a write on either table to anon/authenticated/public, adds a
+ *  - no LATER migration grants a write on these tables to anon/authenticated/public, adds a
  *    non-SELECT policy on it, or turns its RLS off;
- *  - no browser-client file (one importing `@/lib/supabase`) names either table.
+ *  - no browser-client file (one importing `@/lib/supabase`) names one of the tables.
+ * The trivia answer tables joined on 2026-12-31: answers are recorded by the server only.
  * SQL proof: `npm run test:player-write-lockdown-sql`.
  */
 const MIGRATIONS_DIR = "supabase/migrations";
@@ -25,6 +26,21 @@ const LOCKDOWNS = [
     table: "users",
     file: "20261101150026_users_server_only_writes.sql",
     writePolicies: ["Users can create own profiles", "Users can update own profiles"],
+  },
+  {
+    table: "live_showdown_answers",
+    file: "20261231150736_trivia_answers_server_only_writes.sql",
+    writePolicies: ["Users can insert own live showdown answers"],
+  },
+  {
+    table: "trivia_answers",
+    file: "20261231150736_trivia_answers_server_only_writes.sql",
+    writePolicies: ["Users can insert own trivia answers"],
+  },
+  {
+    table: "user_seen_questions",
+    file: "20261231150736_trivia_answers_server_only_writes.sql",
+    writePolicies: ["Users can insert own seen questions"],
   },
 ] as const;
 
@@ -76,7 +92,9 @@ describe("player table write lockdown contract", () => {
   for (const lockdown of LOCKDOWNS) {
     it(`${lockdown.file} revokes player writes on ${lockdown.table} and drops its write policies`, () => {
       const sql = statements(read(join(MIGRATIONS_DIR, lockdown.file)));
-      const revoke = sql.find((statement) => statement.startsWith("revoke "));
+      const revoke = sql.find(
+        (statement) => statement.startsWith("revoke ") && statement.includes(` on table public.${lockdown.table} from `),
+      );
       expect(revoke).toBeDefined();
       for (const privilege of ["insert", "update", "delete", "truncate"]) expect(revoke).toContain(privilege);
       expect(revoke).toMatch(new RegExp(`on table public\\.${lockdown.table} from anon, authenticated$`));
@@ -111,14 +129,17 @@ describe("player table write lockdown contract", () => {
     expect(reopensWrites('create policy "x" on public.users for select using (true)', "users")).toBe(false);
   });
 
-  it("no browser-client file names pickem_picks or users", () => {
+  it("no browser-client file names a server-only table", () => {
     const browserFiles = ["app", "components", "lib"]
       .flatMap(sourceFiles)
       .filter((path) => /from\s+["']@\/lib\/supabase["']/.test(read(path)));
     expect(browserFiles.length).toBeGreaterThan(0);
     const offenders = browserFiles.filter((path) => {
       const source = read(path);
-      return source.includes("pickem_picks") || /\.from\(\s*["'`]users["'`]\s*\)/.test(source);
+      return LOCKDOWNS.some(({ table }) =>
+        // "users" is an ordinary word, so only a query on it counts.
+        table === "users" ? /\.from\(\s*["'`]users["'`]\s*\)/.test(source) : source.includes(table),
+      );
     });
     expect(offenders).toEqual([]);
   });
