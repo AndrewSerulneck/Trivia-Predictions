@@ -1,6 +1,6 @@
 # Rewards System — Implementation Plan
 
-> **Status:** Phases 1–7 done (see §6). CR-LT1 (prize progress, from the Live Trivia code review of 2026-12-30) awaits Andrew's OK.
+> **Status:** Phases 1–7 done (see §6). CR-LT1 (prize progress never misses points) is built and tested, 2026-12-31, on `fix/prize-progress-atomic`. **Not live:** its migration must be applied before the code is merged. [Handoff](rewards-system-plan_PHASE_CR_LT1_HANDOFF.md).
 > **Owner:** Andrew
 > **Created:** 2026-07-20
 
@@ -381,7 +381,7 @@ behavior, fully inert. The rename is a straightforward cutover and need not be f
 | **6. Panel card states + Redeem Prizes rendering** ✅ **DONE (2026-07-20)** | Multi-winner card states (gauge / you-won→redeem / quota-exhausted congrats-to-winners). Card DTO + bootstrap additions. `PrizeWalletPanel` renders new prize shapes. | **Sonnet 5** | **Medium** — display logic + data plumbing. |
 | **7. Docs + process capture + E2E verify** ✅ **DONE (2026-07-20)** | Document "how to add a new reward" in **AGENTS.md** (new), **CLAUDE.md**, **SYSTEM_CONTEXT.md**. End-to-end browser verify with the `verify` skill (create Live Trivia reward, multi-winner win, redeem coupon). | **Sonnet 5** | **Low-Medium**. |
 
-| **CR-LT1. Prize progress never misses points** — awaiting Andrew's OK (2026-12-30) | Finding C24 of `docs/live-trivia-phone-hierarchy-plan.md`. See "CR-LT1" below | **Opus 5.6** | **High** — migration, and it decides who wins prizes |
+| **CR-LT1. Prize progress never misses points** — Andrew's OK 2026-12-31; built, migration and merge left ([handoff](rewards-system-plan_PHASE_CR_LT1_HANDOFF.md)) | Finding C24 of `docs/live-trivia-phone-hierarchy-plan.md`. See "CR-LT1" below | **Opus 5.6** | **High** — migration, and it decides who wins prizes |
 
 ### CR-LT1. Prize progress never misses points
 
@@ -466,6 +466,9 @@ wizard writes into a proven backend. Phase 1 can ship first as an immediate visi
 - **Rewards are threshold+quantity (progress) only.** Leaderboard mode is retired from
   creation; in-flight leaderboard campaigns finish their current cycle but no longer render
   standings on the venue panel.
+- **Progress toward a prize is added only via the `add_challenge_campaign_progress` RPC** (`addCampaignProgress` in
+  `lib/challengeCampaigns.ts`), one statement that returns the new total. Never read `points_earned` and write it back
+  (two games paying at once lose one payment), and never retry a failed call: each call adds.
 - **Multi-winner quota is enforced atomically via `challenge_cycle_winners` + the
   `award_cycle_winner` Postgres RPC** (count-guarded insert under a transaction-scoped
   advisory lock), not in application code — never re-implement the quota check client-side or

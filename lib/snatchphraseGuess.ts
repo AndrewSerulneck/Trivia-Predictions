@@ -83,7 +83,7 @@ export const submitSnatchphraseGuess = async (params: {
     const basePoints = clampPoints(Number(reply.base_points ?? 0));
     let finalPoints = basePoints;
     if (!reply.repeat) {
-      // Only the call that won the solve may apply campaign points: that helper is a read-then-write, not idempotent.
+      // Only the call that won the solve may apply campaign points: each call to that helper adds, so a repeat would count twice.
       const campaign = await applyChallengeCampaignPoints({
         userId,
         venueId,

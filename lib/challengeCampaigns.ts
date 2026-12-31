@@ -3001,6 +3001,36 @@ async function notifyPrizeWinBestEffort(params: {
 }
 
 /**
+ * Adds to a player's progress toward one prize and returns the new total, or null if it wasn't saved.
+ * The live site's only writer of that total: `add_challenge_campaign_progress` adds in one statement, so two
+ * games paying at once both count. Never read the total and write it back, and never retry a failed
+ * call: it may have been saved, and each call adds.
+ */
+const addCampaignProgress = async (params: {
+  campaignId: string;
+  userId: string;
+  venueId: string;
+  cycleStartIso: string;
+  points: number;
+}): Promise<number | null> => {
+  const { data, error } = await supabaseAdmin!.rpc("add_challenge_campaign_progress", {
+    p_challenge_id: params.campaignId,
+    p_user_id: params.userId,
+    p_venue_id: params.venueId,
+    p_cycle_start: params.cycleStartIso,
+    p_points: params.points,
+  });
+  if (error || typeof data !== "number") {
+    console.error(isMissingFunction(error) ? "[PrizeProgress] rpc-missing" : "[PrizeProgress] add-failed", {
+      campaignId: params.campaignId,
+      message: error?.message ?? "no total returned",
+    });
+    return null;
+  }
+  return data;
+};
+
+/**
  * `requireCampaignCreatedBeforeOccurrence` (NFL Pick 'Em accrual, Phase 6):
  * drop campaigns created AFTER `occurredAt`. Default (undefined/false) is
  * today's behavior for every other caller — those accrue at the moment the
@@ -3067,33 +3097,15 @@ export async function applyChallengeCampaignPoints(params: {
   for (const campaign of eligible) {
     const increment = Math.max(1, Math.round(basePoints * campaign.pointMultiplier));
     const cycleStart = computeCycleStart(campaign, now, venueTimezone);
-    const cycleStartIso = cycleStart.toISOString();
-
-    const { data: existing } = await supabaseAdmin!
-      .from("challenge_campaign_progress")
-      .select("id, points_earned")
-      .eq("challenge_id", campaign.id)
-      .eq("user_id", userId)
-      .eq("venue_id", venueId)
-      .eq("cycle_start", cycleStartIso)
-      .maybeSingle<{ id: string; points_earned: number }>();
-
-    const nextProgress = Math.max(0, Number(existing?.points_earned ?? 0)) + increment;
-
-    if (existing?.id) {
-      await supabaseAdmin!
-        .from("challenge_campaign_progress")
-        .update({ points_earned: nextProgress })
-        .eq("id", existing.id);
-    } else {
-      await supabaseAdmin!.from("challenge_campaign_progress").insert({
-        challenge_id: campaign.id,
-        user_id: userId,
-        venue_id: venueId,
-        cycle_start: cycleStartIso,
-        points_earned: nextProgress,
-      });
-    }
+    const nextProgress = await addCampaignProgress({
+      campaignId: campaign.id,
+      userId,
+      venueId,
+      cycleStartIso: cycleStart.toISOString(),
+      points: increment,
+    });
+    // Not saved (already logged): the game's own points still count, and no prize is awarded on a guess.
+    if (nextProgress === null) continue;
 
     let won = false;
     // One engine for both cadences (Phase 3): the award_cycle_winner RPC records
