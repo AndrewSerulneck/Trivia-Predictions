@@ -5,6 +5,8 @@
 //   supabase/migrations/20261101150026_users_server_only_writes.sql
 // and for the trivia answer tables (docs/live-trivia-phone-hierarchy-plan.md, phase CR1.6):
 //   supabase/migrations/20261231150736_trivia_answers_server_only_writes.sql
+// and for the other games, prizes, challenges and notifications (same plan, phase CR1.7):
+//   supabase/migrations/20261231153227_game_tables_server_only_writes.sql
 // No network, no application imports, never touches Supabase. Runs on PGlite (devDependency):
 //   npm run test:player-write-lockdown-sql
 // or point at another copy: PICKEM_POINTS_PGLITE_MODULE=/path/to/node_modules/@electric-sql/pglite node scripts/test-player-write-lockdown-sql.cjs
@@ -24,14 +26,137 @@ const MIGRATIONS = [
   "supabase/migrations/20261101150024_pickem_picks_server_only_writes.sql",
   "supabase/migrations/20261101150026_users_server_only_writes.sql",
   "supabase/migrations/20261231150736_trivia_answers_server_only_writes.sql",
+  "supabase/migrations/20261231153227_game_tables_server_only_writes.sql",
 ];
 
-// The trivia tables, each with one of the player's own rows to try to write.
-const TRIVIA_TABLES = [
-  { table: "live_showdown_answers", noun: "live showdown answers", columns: "is_correct, points_awarded", values: "true, 10" },
-  { table: "trivia_answers", noun: "trivia answers", columns: "is_correct", values: "true" },
-  { table: "user_seen_questions", noun: "seen questions", columns: "question_id", values: "'q-2'" },
+// Each table as a minimal stand-in: its columns, one of the player's own rows to try to write, and
+// production's policies (read on 2026-12-31). `write` policies are the ones the migrations drop.
+const OWN_USER = "user_id in (select id from users where auth_id = auth.uid())";
+const OWN_CARD = `card_id in (select id from sports_bingo_cards where ${OWN_USER})`;
+const OWN_AUTH = "auth_id = (select auth.uid())";
+const SAME_VENUE = "venue_id in (select venue_id from users where auth_id = (select auth.uid()))";
+const OWN_CHALLENGE =
+  "sender_user_id in (select id from users where auth_id = auth.uid()) or receiver_user_id in (select id from users where auth_id = auth.uid())";
+const USER_ID = "user_id uuid not null references public.users(id) on delete cascade";
+
+// `owner` names the row's owner column; `seed` is the rest of a seeded row, `forged` what a player would add.
+const SERVER_ONLY_TABLES = [
+  {
+    table: "live_showdown_answers",
+    schema: `${USER_ID}, is_correct boolean not null default false, points_awarded integer not null default 0`,
+    read: ["Users can read own live showdown answers", OWN_USER],
+    write: [["Users can insert own live showdown answers", "insert", OWN_USER]],
+    forged: { is_correct: "true", points_awarded: "10" },
+  },
+  {
+    table: "trivia_answers",
+    schema: `${USER_ID}, is_correct boolean not null default false`,
+    read: ["Users can read own trivia answers", OWN_USER],
+    write: [["Users can insert own trivia answers", "insert", OWN_USER]],
+    forged: { is_correct: "true" },
+  },
+  {
+    table: "user_seen_questions",
+    schema: `${USER_ID}, question_id text not null default 'q-1'`,
+    read: ["Users can read own seen questions", OWN_USER],
+    write: [["Users can insert own seen questions", "insert", OWN_USER]],
+    forged: { question_id: "'q-2'" },
+  },
+  {
+    table: "sports_bingo_cards",
+    schema: `${USER_ID}, status text not null default 'active', reward_points integer not null default 0`,
+    read: ["Users can read own sports bingo cards", OWN_USER],
+    write: [
+      ["Users can insert own sports bingo cards", "insert", OWN_USER],
+      ["Users can update own sports bingo cards", "update", OWN_USER],
+    ],
+    forged: { status: "'won'", reward_points: "50" },
+  },
+  {
+    table: "sports_bingo_squares",
+    schema: `card_id uuid not null references public.sports_bingo_cards(id) on delete cascade, status text not null default 'pending'`,
+    owner: "card_id",
+    ownerValue: (userId) => `(select id from sports_bingo_cards where user_id = '${userId}' order by id limit 1)`,
+    read: ["Users can read own sports bingo squares", OWN_CARD],
+    write: [
+      ["Users can insert own sports bingo squares", "insert", OWN_CARD],
+      ["Users can update own sports bingo squares", "update", OWN_CARD],
+    ],
+    forged: { status: "'hit'" },
+  },
+  {
+    table: "fantasy_entries",
+    schema: `${USER_ID}, status text not null default 'pending', reward_points integer not null default 0`,
+    read: ["Users can read own fantasy entries", OWN_USER],
+    write: [
+      ["Users can insert own fantasy entries", "insert", OWN_USER],
+      ["Users can update own fantasy entries", "update", OWN_USER],
+    ],
+    forged: { status: "'final'", reward_points: "500" },
+  },
+  {
+    table: "user_predictions",
+    schema: `${USER_ID}, status text not null default 'pending', points integer not null default 0`,
+    read: ["Users can read own predictions", OWN_USER],
+    write: [["Users can insert own predictions", "insert", OWN_USER]],
+    forged: { status: "'won'", points: "500" },
+  },
+  {
+    table: "category_blitz_submissions",
+    schema: `${USER_ID}, auth_id uuid, venue_id text not null default 'venue-a', points_awarded integer not null default 0`,
+    authId: true,
+    readsVenue: true,
+    read: ["players can view submissions at their venue", SAME_VENUE],
+    write: [["players can insert own submissions", "insert", OWN_AUTH]],
+    forged: { points_awarded: "3" },
+  },
+  {
+    table: "category_blitz_session_participants",
+    schema: `${USER_ID}, auth_id uuid, venue_id text not null default 'venue-a'`,
+    authId: true,
+    readsVenue: true,
+    read: ["players can view participants at their venue", SAME_VENUE],
+    write: [["players can insert own presence", "insert", OWN_AUTH]],
+    forged: { venue_id: "'venue-a'" },
+  },
+  {
+    table: "challenge_invites",
+    schema: `sender_user_id uuid not null references public.users(id) on delete cascade,
+      receiver_user_id uuid references public.users(id) on delete cascade, status text not null default 'pending'`,
+    owner: "sender_user_id",
+    read: ["Users can read own challenges", OWN_CHALLENGE],
+    write: [
+      ["Users can create own challenges", "insert", "sender_user_id in (select id from users where auth_id = auth.uid())"],
+      ["Users can update own challenges", "update", OWN_CHALLENGE],
+    ],
+    forged: { status: "'completed'" },
+  },
+  {
+    table: "prize_wins",
+    schema: `${USER_ID}, status text not null default 'awarded'`,
+    read: ["Users can read own prize wins", OWN_USER],
+    write: [["Users can claim own prize wins", "update", OWN_USER]],
+    forged: { status: "'claimed'" },
+  },
+  {
+    table: "notifications",
+    schema: `${USER_ID}, read boolean not null default false`,
+    read: ["Users can read own notifications", OWN_USER],
+    write: [["Users can update own notifications", "update", OWN_USER]],
+    forged: { read: "true" },
+  },
 ];
+
+const ownerColumn = (entry) => entry.owner ?? "user_id";
+const ownerValue = (entry, userId) => (entry.ownerValue ? entry.ownerValue(userId) : `'${userId}'`);
+/** One row belonging to `userId`, with `extra` columns on top. */
+const insertRowSql = (entry, userId, authId, extra = {}) => {
+  const row = { [ownerColumn(entry)]: ownerValue(entry, userId), ...(entry.authId ? { auth_id: `'${authId}'` } : {}), ...extra };
+  return `insert into ${entry.table}(${Object.keys(row).join(", ")}) values (${Object.values(row).join(", ")})`;
+};
+const policySql = (table, [name, command, rule]) =>
+  `create policy "${name}" on ${table} for ${command} ` +
+  (command === "insert" ? `with check (${rule});` : `using (${rule}) with check (${rule});`);
 
 const PLAYER_AUTH = "11111111-1111-1111-1111-111111111111";
 const OTHER_AUTH = "22222222-2222-2222-2222-222222222222";
@@ -65,22 +190,9 @@ const SCHEMA = `
     reward_claimed_at timestamptz
   );
 
-  create table public.live_showdown_answers(
-    id uuid primary key default gen_random_uuid(),
-    user_id uuid not null references public.users(id) on delete cascade,
-    is_correct boolean not null default false,
-    points_awarded integer not null default 0
-  );
-  create table public.trivia_answers(
-    id uuid primary key default gen_random_uuid(),
-    user_id uuid not null references public.users(id) on delete cascade,
-    is_correct boolean not null default false
-  );
-  create table public.user_seen_questions(
-    id uuid primary key default gen_random_uuid(),
-    user_id uuid not null references public.users(id) on delete cascade,
-    question_id text not null default 'q-1'
-  );
+  ${SERVER_ONLY_TABLES.map(
+    ({ table, schema }) => `create table public.${table}(id uuid primary key default gen_random_uuid(), ${schema});`,
+  ).join("\n  ")}
 
   alter table users enable row level security;
   drop policy if exists "Users can read own profiles" on users;
@@ -112,13 +224,11 @@ const SCHEMA = `
     using (user_id in (select id from users where auth_id = auth.uid()))
     with check (user_id in (select id from users where auth_id = auth.uid()));
 
-  ${TRIVIA_TABLES.map(
-    ({ table, noun }) => `
+  ${SERVER_ONLY_TABLES.map(
+    ({ table, read, write }) => `
   alter table ${table} enable row level security;
-  create policy "Users can read own ${noun}" on ${table} for select
-    using (user_id in (select id from users where auth_id = auth.uid()));
-  create policy "Users can insert own ${noun}" on ${table} for insert
-    with check (user_id in (select id from users where auth_id = auth.uid()));
+  create policy "${read[0]}" on ${table} for select using (${read[1]});
+  ${write.map((policy) => policySql(table, policy)).join("\n  ")}
   grant all privileges on table public.${table} to anon, authenticated, service_role;`,
   ).join("\n")}
 
@@ -138,7 +248,10 @@ const SEED = `
     ('${PLAYER_USER}', 'venue-a', 'g-lost', 'lost', 0, null),
     ('${PLAYER_USER}', 'venue-a', 'g-paid', 'won', 10, '2026-10-31T20:00:00Z'),
     ('${OTHER_USER}', 'venue-a', 'g-other', 'won', 10, '2026-10-31T20:00:00Z');
-  ${TRIVIA_TABLES.map(({ table }) => `insert into ${table}(user_id) values ('${PLAYER_USER}'), ('${OTHER_USER}');`).join("\n  ")}
+  ${SERVER_ONLY_TABLES.flatMap((entry) => [
+    `${insertRowSql(entry, PLAYER_USER, PLAYER_AUTH)};`,
+    `${insertRowSql(entry, OTHER_USER, OTHER_AUTH)};`,
+  ]).join("\n  ")}
 `;
 
 const DENIED = /permission denied/i;
@@ -170,8 +283,10 @@ async function run() {
   const createProfile = () =>
     rows(`insert into users(auth_id, username, venue_id, points) values ($1, 'clone', 'venue-b', 5000)`, [PLAYER_AUTH]);
 
-  const insertTriviaRow = ({ table, columns, values }) =>
-    rows(`insert into ${table}(user_id, ${columns}) values ($1, ${values})`, [PLAYER_USER]);
+  const insertOwnRow = (entry) => rows(insertRowSql(entry, PLAYER_USER, PLAYER_AUTH, entry.forged));
+  // Returns the rows it changed, so "before the fix" can tell a real write from an update of nothing.
+  const updateOwnRow = ({ table, forged }) =>
+    rows(`update ${table} set ${Object.entries(forged).map(([column, value]) => `${column} = ${value}`).join(", ")} returning id`);
 
   try {
     await db.exec(SCHEMA);
@@ -185,7 +300,12 @@ async function run() {
       await unclaimPaidPick();
       await setOwnPoints();
       await createProfile();
-      for (const entry of TRIVIA_TABLES) await insertTriviaRow(entry);
+      for (const entry of SERVER_ONLY_TABLES) {
+        for (const [name, command] of entry.write) {
+          if (command === "insert") await insertOwnRow(entry);
+          else assert.ok((await updateOwnRow(entry)).length > 0, `${entry.table}: "${name}" let nothing through`);
+        }
+      }
     });
     assert.equal((await rows(`select count(*)::int as n from pickem_picks where status = 'won' and user_id = $1`, [PLAYER_USER]))[0].n, 3);
     assert.equal((await rows(`select points from users where id = $1`, [PLAYER_USER]))[0].points, 999999);
@@ -205,9 +325,9 @@ async function run() {
       ["create a profile", createProfile],
       ["delete own profile", () => rows(`delete from users where id = $1`, [PLAYER_USER])],
       ["truncate users", () => rows(`truncate users cascade`)],
-      ...TRIVIA_TABLES.flatMap((entry) => [
-        [`insert into ${entry.table}`, () => insertTriviaRow(entry)],
-        [`update ${entry.table}`, () => rows(`update ${entry.table} set user_id = user_id`)],
+      ...SERVER_ONLY_TABLES.flatMap((entry) => [
+        [`insert into ${entry.table}`, () => insertOwnRow(entry)],
+        [`update ${entry.table}`, () => updateOwnRow(entry)],
         [`delete from ${entry.table}`, () => rows(`delete from ${entry.table}`)],
         [`truncate ${entry.table}`, () => rows(`truncate ${entry.table}`)],
       ]),
@@ -222,19 +342,17 @@ async function run() {
     ]);
     assert.equal((await rows(`select points from users where id = $1`, [PLAYER_USER]))[0].points, 40);
     assert.equal((await rows(`select count(*)::int as n from users`))[0].n, 2);
-    for (const { table } of TRIVIA_TABLES) assert.equal((await rows(`select count(*)::int as n from ${table}`))[0].n, 2, table);
+    for (const { table } of SERVER_ONLY_TABLES) assert.equal((await rows(`select count(*)::int as n from ${table}`))[0].n, 2, table);
     console.log("ok - after the fix authenticated and anon can't insert, update, delete or truncate any of the tables");
 
     // The write policies are gone; the read policies stay.
     const policies = await rows(`select tablename, policyname, cmd from pg_policies where schemaname = 'public' order by tablename, policyname`);
     assert.deepEqual(policies.map((row) => [row.tablename, row.policyname, row.cmd]), [
-      ["live_showdown_answers", "Users can read own live showdown answers", "SELECT"],
       ["pickem_picks", "Users can read own pickem picks", "SELECT"],
-      ["trivia_answers", "Users can read own trivia answers", "SELECT"],
-      ["user_seen_questions", "Users can read own seen questions", "SELECT"],
       ["users", "Users can read own profiles", "SELECT"],
-    ]);
-    for (const table of ["pickem_picks", "users", ...TRIVIA_TABLES.map((entry) => entry.table)]) {
+      ...SERVER_ONLY_TABLES.map(({ table, read }) => [table, read[0], "SELECT"]),
+    ].sort(([a], [b]) => (a < b ? -1 : 1)));
+    for (const table of ["pickem_picks", "users", ...SERVER_ONLY_TABLES.map((entry) => entry.table)]) {
       for (const role of ["anon", "authenticated"]) {
         assert.equal((await rows(`select has_table_privilege($1, $2, 'SELECT') as ok`, [role, `public.${table}`]))[0].ok, true);
         for (const privilege of ["INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"]) {
@@ -254,12 +372,14 @@ async function run() {
     const ownProfiles = await player(() => rows(`select id from users`));
     assert.deepEqual(ownProfiles.map((row) => row.id), [PLAYER_USER]);
     assert.equal((await as("anon", null, () => rows(`select count(*)::int as n from pickem_picks`)))[0].n, 0);
-    for (const { table } of TRIVIA_TABLES) {
-      const own = await player(() => rows(`select user_id from ${table}`));
-      assert.deepEqual(own.map((row) => row.user_id), [PLAYER_USER], table);
+    for (const entry of SERVER_ONLY_TABLES) {
+      const { table } = entry;
+      const seen = await player(() => rows(`select t.${ownerColumn(entry)} = ${ownerValue(entry, PLAYER_USER)} as mine from ${table} t`));
+      // Category Blitz shows a venue's players each other's rows, as it did before.
+      assert.deepEqual(seen.map((row) => row.mine).sort(), entry.readsVenue ? [false, true] : [true], table);
       assert.equal((await as("anon", null, () => rows(`select count(*)::int as n from ${table}`)))[0].n, 0, table);
     }
-    console.log("ok - a player still reads their own rows (and nobody else's); anon sees none");
+    console.log("ok - a player still reads what they read before (their own rows; in Category Blitz, their venue's); anon sees none");
 
     // ── The server (service_role) still writes every table ───────────────────────────────────────
     await as("service_role", null, async () => {
@@ -269,11 +389,12 @@ async function run() {
       await rows(`update pickem_picks set status = 'won', reward_claimed_at = now(), reward_points = 10 where game_id = 'g-new'`);
       await rows(`delete from pickem_picks where game_id = 'g-new'`);
       await rows(`delete from users where id = $1`, [created.id]);
-      for (const entry of TRIVIA_TABLES) {
-        await insertTriviaRow(entry);
-        await rows(`update ${entry.table} set user_id = user_id`);
-        await rows(`delete from ${entry.table}`);
+      for (const entry of SERVER_ONLY_TABLES) {
+        await insertOwnRow(entry);
+        await updateOwnRow(entry);
       }
+      // Children before parents: a Bingo square belongs to a card.
+      for (const { table } of [...SERVER_ONLY_TABLES].reverse()) await rows(`delete from ${table}`);
     });
     console.log("ok - service_role still inserts, updates and deletes every table");
 
