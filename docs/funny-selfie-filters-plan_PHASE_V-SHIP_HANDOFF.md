@@ -44,6 +44,7 @@ None new. G41 to G45 are still the planner's own; Andrew may want to change G42 
 - **To switch clips off alone:** make `canClip` false in `StoryCaptureModal.tsx` and deploy. `NEXT_PUBLIC_FUNNY_SELFIES=off` and a redeploy turns off clips and funny filters together.
 - While the first search runs, the ring already says "Stop recording"; the clip's time starts at its first picture. With no picture in 8 s it fails and says so.
 - `node_modules` here is a link without `@napi-rs/canvas`: `promo-server-picture.test.ts` and two `tsc` errors fail for that alone. CI installs it.
+- Copies named `… 2.ts` can appear in this worktree by themselves. Look at `git status` before `git add -A`.
 - The traps in the V1 handoff (§5) still hold.
 
 ### 6. Checks, 2026-12-31, on a Mac
