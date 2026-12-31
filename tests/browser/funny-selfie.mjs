@@ -2,7 +2,8 @@
  * the real tracker, drawings, camera code and components. The camera is a stand-in: a moving, AI-made photo. It also breaks
  * things on purpose (F-CR.1): the graphics engine, the tracker and a download, one at a time. And it swipes at bad moments (F-CR.2).
  * Run: node tests/browser/funny-selfie.mjs [folder for pictures]     (about a minute and a half; needs a computer with a real GPU)
- * ENGINE=chrome or ENGINE=safari runs one of the two. CASE=arriving,moving runs only those of `failures` and `swiping`.
+ * ENGINE=chrome or ENGINE=safari runs one of the two. CASE=arriving,moving runs only those of `failures`, `swiping` and `clips`.
+ * With CASE=clip, SLOW=4 makes the processor (not the graphics chip) four times slower.
  * Not covered: a real phone's speed, heat and camera. face-tracker-privacy.mjs watches the tracker alone for longer.
  */
 import assert from "node:assert/strict";
@@ -13,6 +14,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { build } from "esbuild";
+import { ALL_FORMATS, BufferSource, Input } from "mediabunny";
 import { chromium, webkit } from "playwright";
 import sharp from "sharp";
 
@@ -553,12 +555,106 @@ const swiping = {
   },
 };
 
+/** The finished clip: its bytes read back, and its color at a place `t` seconds in. */
+const madeClip = async (page, name) => {
+  const src = await page.waitForFunction(() => { const video = document.querySelector('[role="dialog"] video[src^="blob:"]'); return video?.readyState >= 2 && video.src; }, null, { timeout: 15_000 });
+  const url = await page.evaluate(async (src) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(await (await fetch(src)).blob());
+    await new Promise((done) => (reader.onload = done));
+    return reader.result;
+  }, await src.jsonValue());
+  const bytes = Buffer.from(url.split(",")[1], "base64");
+  if (shots) await writeFile(join(shots, `${name}.mp4`), bytes);
+  const input = new Input({ source: new BufferSource(bytes), formats: ALL_FORMATS });
+  const track = await input.getPrimaryVideoTrack();
+  const { packetCount } = await track.computePacketStats();
+  const at = (t, x, y) => page.evaluate(async ([t, x, y]) => {
+    const video = document.querySelector('[role="dialog"] video[src^="blob:"]');
+    video.pause();
+    video.currentTime = t;
+    await new Promise((done) => (video.onseeked = done));
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [1080, 1920];
+    const context = canvas.getContext("2d");
+    context.drawImage(video, 0, 0, 1080, 1920);
+    return [...context.getImageData(x * 1080, y * 1920, 1, 1).data.slice(0, 3)];
+  }, [t, x, y]);
+  const seconds = await track.computeDuration();
+  return { size: [track.displayWidth, track.displayHeight], codec: track.codec, seconds, bytes: bytes.length, sound: (await input.getAudioTracks()).length, smooth: (packetCount - 30) / (seconds - 1), at };
+};
+
+/** V1: a few moving seconds of the live picture. */
+const clips = {
+  clip: async (engine, browser) => {
+    const other = await open(browser, "/other");
+    assert.equal(await button(other.page, "Clip").count(), 0);
+    await other.close();
+    const { page, problems, close } = await open(browser, "/ninth");
+    await until("the chalkboard is drawn", async () => isBoard(await live(page, 0.3, 0.172)));
+    if (process.env.SLOW && engine === "chrome") await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.SLOW) });
+    await button(page, "Clip").click();
+    const speeds = [];
+    const film = async (name) => {
+      await button(page, "Record a clip").click();
+      await button(page, "Stop recording").waitFor();
+      await page.waitForTimeout(1200);
+      const before = await page.evaluate(() => [window.__drawn, performance.now()]);
+      await page.waitForTimeout(1500);
+      const after = await page.evaluate(() => [window.__drawn, performance.now()]);
+      await shoot(page, `${engine}-filming-${name}`);
+      const clip = await madeClip(page, `${engine}-clip-${name}`);
+      speeds.push(`${name} ${clip.smooth.toFixed(0)}/s (${(((after[0] - before[0]) * 1000) / (after[1] - before[1])).toFixed(0)}/s on screen, ${(clip.bytes / 1e6).toFixed(1)} MB)`);
+      assert.deepEqual([clip.size, clip.codec, clip.sound], [[1080, 1920], "avc", 0]);
+      assert(clip.seconds > 4.2 && clip.seconds < 4.8, `${clip.seconds} s`);
+      return clip;
+    };
+    const dunce = await film("Dunce");
+    for (const t of [0, 2, 4.3]) assert(isBoard(await dunce.at(t, 0.3, 0.172)), `the filter is missing at ${t} s`);
+    await shoot(page, `${engine}-clip-review`);
+    assert.deepEqual([await page.getByRole("radio").count(), await button(page, "Post").count(), await button(page, "Confetti").count(), await message(page)], [0, 0, 0, 0]);
+    await button(page, "More").click();
+    await page.waitForFunction(() => window.__shared.length === 1);
+    assert.match(await page.evaluate(() => window.__shared[0].slice(0, 30)), /^data:video\/mp4/);
+    await button(page, "Retake").click();
+    await until("the live picture comes back", async () => isBoard(await live(page, 0.3, 0.172)));
+    for (const name of ["Empty Head", "House Lights"]) {
+      await pick(page, name);
+      await page.waitForTimeout(700);
+      await film(name);
+      await button(page, "Retake").click();
+      await page.waitForTimeout(300);
+    }
+    // Stopped at once: nothing is kept and nothing is wrong. Then a picture, as before.
+    await button(page, "Record a clip").click();
+    await button(page, "Stop recording").click();
+    await button(page, "Record a clip").waitFor();
+    assert.equal(await page.getByRole("alert").count(), 0);
+    await button(page, "Clip").click();
+    await button(page, "Take the picture").click();
+    await ready(page);
+    // The drawing engine goes in the middle of a clip: no clip without its filter.
+    await pick(page, "Dunce");
+    await ready(page);
+    await button(page, "Retake").click();
+    await button(page, "Clip").click();
+    await button(page, "Record a clip").click();
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => window.__engines.at(-1).getExtension("WEBGL_lose_context").loseContext());
+    await page.getByText("That didn't work. Try again.").waitFor();
+    assert.equal(await page.locator('[role="dialog"] video[src^="blob:"]').count(), 0);
+    assert.deepEqual(problems, []);
+    await close();
+    console.log(`${engine} clips: ${speeds.join(", ")}`);
+  },
+};
+
 const run = async (engine, type, options) => {
   const browser = await type.launch(options);
   const only = process.env.CASE?.split(",");
   try {
     if (only) {
-      for (const [name, check] of Object.entries({ ...failures, ...swiping })) if (only.includes(name)) await check(engine, browser);
+      for (const [name, check] of Object.entries({ ...failures, ...swiping, ...clips })) if (only.includes(name)) await check(engine, browser);
       console.log(`${engine}: ${only} passed`);
       return;
     }
@@ -566,7 +662,7 @@ const run = async (engine, type, options) => {
     const speeds = await winner(engine, browser);
     await ninth(engine, browser);
     await without(browser);
-    for (const check of [...Object.values(failures), ...Object.values(swiping)]) await check(engine, browser);
+    for (const check of [...Object.values(failures), ...Object.values(swiping), ...Object.values(clips)]) await check(engine, browser);
     console.log(`${engine}: all passed. Live: ${speeds}`);
   } finally {
     await browser.close();

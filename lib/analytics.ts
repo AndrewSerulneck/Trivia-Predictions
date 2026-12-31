@@ -531,6 +531,8 @@ export function trackStoryCaptureCompleted(
   input: StoryShareAnalyticsContext & {
     imageWidth?: number | null;
     imageHeight?: number | null;
+    /** "clip": it moves. */
+    resultReason?: string | null;
   }
 ) {
   trackStoryShareEvent({ ...input, eventName: "story_capture_completed" });

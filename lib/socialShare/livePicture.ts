@@ -2,6 +2,7 @@ import type { FaceKit } from "@/lib/faceFilters/faceKit";
 import type { FaceTrouble } from "@/lib/faceFilters/liveFaces";
 import type { StoryRenderSpec } from "./contracts";
 import type { LiveFaces } from "@/lib/faceFilters/liveFaces";
+import type { ClipTake } from "./selfieClip";
 import { paintStoryPicture, prepareStoryPainter, shownPart, VIDEO_HAS_FRAME, type StoryPainter } from "./storyCanvas";
 
 /** What the camera shows: one look, or two while the player swipes from one to the next. */
@@ -11,6 +12,8 @@ export interface LiveView {
   right: StoryRenderSpec | null;
   /** How much of the picture `right` covers, 0–1. */
   covered: number;
+  /** A clip being made: it gets every picture too, full size and the right way round. */
+  clip?: ClipTake | null;
 }
 
 /**
@@ -105,21 +108,28 @@ export const startLivePicture = ({ video, canvas, view, mirrored, faceKit, onFac
   let lastSwipePicture = 0;
   let slowPictures = 0;
   let canSwipe = true;
+  let filming: { take: ClipTake; look: Look } | null = null;
+  let filterDrawn = false;
 
   const show = (now: boolean): void => {
     if (shown === now) return;
     shown = now;
     onShown?.(now);
   };
-  const drop = (spec: StoryRenderSpec, look: Look): void => {
-    looks.delete(spec);
+  const forget = (look: Look): void => {
     // iPhones cap total canvas memory; a zero-sized canvas gives its share back at once.
     if (look.still) look.still.width = 0;
   };
+  const drop = (spec: StoryRenderSpec, look: Look): void => {
+    looks.delete(spec);
+    forget(look);
+  };
 
   const cropOf = (spec: StoryRenderSpec) => shownPart(video.videoWidth, video.videoHeight, spec);
-  const drawFaces: LiveFaces["artist"] = (context, input) =>
-    faces !== null && searched !== null && faces.artist(context, { ...input, crop: cropOf(searched) });
+  const drawFaces: LiveFaces["artist"] = (context, input) => {
+    filterDrawn = faces !== null && searched !== null && faces.artist(context, { ...input, crop: cropOf(searched), pixels: filming?.take.spec.width });
+    return filterDrawn;
+  };
   /** Follows faces only while a look on screen needs them. */
   const followFaces = ({ left, right }: LiveView): void => {
     searched = faceKit ? ([left, right].find((spec) => spec?.faceArt) ?? null) : null;
@@ -132,19 +142,21 @@ export const startLivePicture = ({ video, canvas, view, mirrored, faceKit, onFac
         video,
         crop: () => cropOf(searched ?? first),
         height: first.height,
+        isBusy: () => filming !== null,
         onFresh: () => paint(),
         onTrouble: (trouble) => onFaceTrouble?.(trouble),
       });
     }
   };
 
-  const prepare = async (spec: StoryRenderSpec, look: Look): Promise<void> => {
+  /** `width`: of the canvas the look is drawn on. */
+  const prepare = async (spec: StoryRenderSpec, look: Look, width: number, asMirror: boolean, wanted: () => boolean): Promise<void> => {
     look.preparing = true;
-    const painter = await prepareStoryPainter({ source: video, spec, faceArtist: drawFaces, exportMirrored: mirrored });
-    if (stopped || looks.get(spec) !== look) return;
-    const scale = LIVE_PICTURE_WIDTH / spec.width;
+    const painter = await prepareStoryPainter({ source: video, spec, faceArtist: drawFaces, exportMirrored: asMirror });
+    if (stopped || !wanted()) return;
+    const scale = width / spec.width;
     const still = document.createElement("canvas");
-    still.width = LIVE_PICTURE_WIDTH;
+    still.width = width;
     still.height = Math.round(spec.height * scale);
     const context = still.getContext("2d");
     if (!context) return;
@@ -162,7 +174,7 @@ export const startLivePicture = ({ video, canvas, view, mirrored, faceKit, onFac
     if (look.painter) return look;
     // Rejected = a font or the logo didn't load: try again a little later.
     if (!look.preparing && performance.now() >= look.retryAt) {
-      void prepare(spec, look).catch(() => {
+      void prepare(spec, look, LIVE_PICTURE_WIDTH, mirrored, () => looks.get(spec) === look).catch(() => {
         look.preparing = false;
         look.retryAt = performance.now() + RETRY_MS;
       });
@@ -177,6 +189,29 @@ export const startLivePicture = ({ video, canvas, view, mirrored, faceKit, onFac
     painter.paintBase(context);
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.drawImage(still, 0, 0);
+  };
+
+  /** The picture once more for the clip: the saved picture isn't a mirror, and is sharper than the one on screen. */
+  const film = (take: ClipTake | null): void => {
+    if (filming?.take !== take) {
+      if (filming) forget(filming.look);
+      filming = take && { take, look: { painter: null, still: null, preparing: false, retryAt: 0 } };
+    }
+    if (!filming || !take) return;
+    // No tracker: a clip without its filter is never made.
+    if (take.spec.faceArt && !faceKit) return take.onLost();
+    const { look } = filming;
+    const { painter, still } = look;
+    if (painter && still) {
+      // It would open on the bare face.
+      if (take.spec.faceArt && !faces?.hasLooked()) return;
+      take.onPicture((context) => {
+        filterDrawn = false;
+        painter.paintBase(context);
+        context.drawImage(still, 0, 0);
+        return filterDrawn;
+      });
+    } else if (!look.preparing) void prepare(take.spec, look, take.spec.width, false, () => filming?.look === look).catch(take.onLost);
   };
 
   const paint = (): void => {
@@ -221,6 +256,7 @@ export const startLivePicture = ({ video, canvas, view, mirrored, faceKit, onFac
       draw(context, look);
     }
     show(true);
+    film(asked.clip ?? null);
   };
 
   // With a funny filter, following the faces decides when there is something new to draw.
@@ -237,5 +273,8 @@ export const startLivePicture = ({ video, canvas, view, mirrored, faceKit, onFac
     stopWatching();
     faces?.stop();
     for (const [spec, look] of looks) drop(spec, look);
+    // Without the faces found here the clip would go on without its filter. A usual look goes on with the next live picture.
+    if (filming?.take.spec.faceArt) filming.take.onLost();
+    if (filming) forget(filming.look);
   };
 };

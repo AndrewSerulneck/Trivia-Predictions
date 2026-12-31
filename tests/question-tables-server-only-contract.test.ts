@@ -2,10 +2,17 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// The question bank and each game's question list are read and written by the server only (service_role).
-const TABLES = ["trivia_questions", "trivia_session_questions"] as const;
+// The question bank, each game's question list and Category Blitz rounds' rows are read and written by the server only
+// (service_role). A new table is one new row: the table, and the migration that took browser access away.
+const QUESTION_TABLES = "20261230210703_question_tables_server_only.sql";
+const CATEGORY_BLITZ_TABLES = "20261231160604_category_blitz_server_only_reads.sql";
+const SERVER_ONLY = [
+  ["trivia_questions", QUESTION_TABLES],
+  ["trivia_session_questions", QUESTION_TABLES],
+  ["category_blitz_submissions", CATEGORY_BLITZ_TABLES],
+  ["category_blitz_session_participants", CATEGORY_BLITZ_TABLES],
+] as const;
 const MIGRATIONS_DIR = "supabase/migrations";
-const FILE = "20261230210703_question_tables_server_only.sql";
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
@@ -41,18 +48,18 @@ const sourceFiles = (dir: string): string[] =>
     return /\.(ts|tsx)$/.test(name) ? [path] : [];
   });
 
-describe("question tables are server-only", () => {
+describe("server-only tables", () => {
   const migrations = readdirSync(join(process.cwd(), MIGRATIONS_DIR)).filter((name) => /^\d{14}_.*\.sql$/.test(name)).sort();
 
-  it.each(TABLES)("%s: browser access is taken away, the server keeps its own", (table) => {
-    const sql = statements(read(join(MIGRATIONS_DIR, FILE)));
+  it.each(SERVER_ONLY)("%s: browser access is taken away, the server keeps its own", (table, file) => {
+    const sql = statements(read(join(MIGRATIONS_DIR, file)));
     expect(sql).toContain(`revoke all on table public.${table} from anon, authenticated`);
     expect(sql.some((statement) => statement.includes("service_role"))).toBe(false);
   });
 
-  it.each(TABLES)("%s: no later migration opens it again", (table) => {
+  it.each(SERVER_ONLY)("%s: no later migration opens it again", (table, file) => {
     const offenders = migrations
-      .filter((name) => name > FILE)
+      .filter((name) => name > file)
       .flatMap((name) => statements(read(join(MIGRATIONS_DIR, name))).filter((s) => reopens(s, table)).map((s) => `${name}: ${s}`));
     expect(offenders).toEqual([]);
   });
@@ -69,9 +76,9 @@ describe("question tables are server-only", () => {
     expect(reopens("grant select on table public.trivia_questions_extra to anon", table)).toBe(false);
   });
 
-  it("no file using the browser's client names either table", () => {
+  it("no file using the browser's client names any of them", () => {
     const browserFiles = ["app", "components", "lib"].flatMap(sourceFiles).filter((path) => /from\s+["']@\/lib\/supabase["']/.test(read(path)));
     expect(browserFiles.length).toBeGreaterThan(0);
-    expect(browserFiles.filter((path) => TABLES.some((table) => read(path).includes(table)))).toEqual([]);
+    expect(browserFiles.filter((path) => SERVER_ONLY.some(([table]) => read(path).includes(table)))).toEqual([]);
   });
 });

@@ -25,6 +25,11 @@ export interface PaintInput {
   time: number;
   /** Show people as in a mirror. The art and the words are never mirrored. */
   mirrored: boolean;
+  /**
+   * How many pixels wide to draw it. Absent: as many as the picture it goes on. Two pictures drawn in turn ask for the same,
+   * because changing the size of the drawing engine's canvas is slow.
+   */
+  pixels?: number;
 }
 
 export interface FacePainter {
@@ -854,7 +859,7 @@ export const createFacePainter = async (files = FACE_FILES, luck = Math.random()
     showFrame: (slot) => {
       shown = slot;
     },
-    paintOnto: (page, { filter, faces, width, height, crop: part, time, mirrored }) => {
+    paintOnto: (page, { filter, faces, width, height, crop: part, time, mirrored, pixels = page.canvas.width }) => {
       if (faces.length === 0 || !ready.has(filter)) return false;
       if (gl.isContextLost()) {
         // The browser says so itself, a moment later.
@@ -862,7 +867,7 @@ export const createFacePainter = async (files = FACE_FILES, luck = Math.random()
         return false;
       }
       // As sharp as the picture it goes on: small for the live camera, full size for a photo.
-      const [across, down] = [page.canvas.width, Math.round((page.canvas.width * height) / width)];
+      const [across, down] = [pixels, Math.round((pixels * height) / width)];
       if (canvas.width !== across || canvas.height !== down) Object.assign(canvas, { width: across, height: down });
       crop = [part.x, part.y, part.width, part.height];
       mirror = mirrored ? -1 : 1;

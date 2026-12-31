@@ -1,10 +1,11 @@
 import { createRequire } from "node:module";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { endGraceMs } from "@/lib/crowdSourced/rules";
 import type { GamePayload } from "@/lib/crowdSourced/live";
 import type { TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView } from "@/lib/crowdSourced/view";
 import { makeBoard } from "./crowdSourcedSim";
+import { preparedDb } from "./preparedDb";
 
 // The real Crowd Sourced routes on the real SQL, in an isolated PostgreSQL (PGlite) with a clock the test moves. Nothing
 // here contacts Supabase. The test file mocks "@/lib/supabaseAdmin" with `fakeAdmin`.
@@ -127,10 +128,8 @@ export const query = async <T>(text: string, params: unknown[] = []): Promise<T[
 export const PLAYABLE = [40, 25, 15, 8];
 
 /** Players 1–19 are at v1, 20–29 at v2, 30–39 at the hidden bar. */
-export const openWorld = async (): Promise<void> => {
-  const db = new PGlite();
+const freshDb = preparedDb(async (db) => {
   await sql.setup(db);
-  Object.assign(world, { db, sent: [], tvSent: [], rpcOverride: null, beforeCommit: null, beforeNightCommit: null, calls: [], latencyMs: 0, limited: false, presence: null });
   await db.exec(`insert into venues values ('v1', false), ('v2', false), ('hidden', true)`);
   for (let n = 1; n < 40; n += 1) {
     await db.query(`insert into users values ($1, $2, $3, null)`, [uid(n), n < 20 ? "v1" : n < 30 ? "v2" : "hidden", `Player ${n}`]);
@@ -138,7 +137,13 @@ export const openWorld = async (): Promise<void> => {
   const boards = Array.from({ length: 12 }, (_, i) => ({ ...makeBoard(`b${i + 1}`, PLAYABLE, { style: i % 2 ? "spicy" : "standard" }), sources: "SECRETSOURCE" }));
   await sql.call(db, "crowd_sourced_import_boards", { p_boards: boards });
   await db.exec(`grant usage on schema public to service_role; grant select, update on test_clock to service_role;
-    grant select on venues, users, notifications to service_role; set role service_role;`);
+    grant select on venues, users, notifications to service_role;`);
+});
+
+export const openWorld = async (): Promise<void> => {
+  const db = await freshDb();
+  await db.exec(`set role service_role`);
+  Object.assign(world, { db, sent: [], tvSent: [], rpcOverride: null, beforeCommit: null, beforeNightCommit: null, calls: [], latencyMs: 0, limited: false, presence: null });
 };
 
 export const closeWorld = async (): Promise<void> => { await world.db?.close(); world.db = null; };

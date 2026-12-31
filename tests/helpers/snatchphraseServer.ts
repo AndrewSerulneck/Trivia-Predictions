@@ -2,9 +2,10 @@ import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { puzzleListOf, validateSnatchphrasePuzzles } from "@/lib/snatchphrasePuzzleRules";
 import type { SnatchphraseGuessResult, SnatchphrasePublicState } from "@/types";
+import { preparedDb } from "./preparedDb";
 
 // The real Snatchphrase routes on the real SQL (both migrations), in an isolated PostgreSQL (PGlite) whose clock the
 // test sets. Nothing here contacts Supabase. The test file mocks "@/lib/supabaseAdmin" with `fakeAdmin`.
@@ -78,11 +79,9 @@ const FIXTURES = validateSnatchphrasePuzzles(
   puzzleListOf(JSON.parse(readFileSync(path.resolve(__dirname, "../fixtures/snatchphrase-puzzles.json"), "utf8"))) ?? [],
 ).puzzles;
 
-/** Players 1–9 at v1, 10–19 at v2. The bank holds the 30 made-up fixture puzzles. Then every query runs as service_role. */
-export const openWorld = async (): Promise<void> => {
-  const fresh = new PGlite();
+/** Players 1–9 at v1, 10–19 at v2. The bank holds the 30 made-up fixture puzzles. */
+const freshDb = preparedDb(async (fresh) => {
   await sql.setup(fresh);
-  Object.assign(world, { db: fresh, nowMs: T0, sent: [], calls: [], rpcOverride: null, presence: null });
   await fresh.exec(`insert into venues values ('v1'), ('v2')`);
   for (let n = 1; n < 20; n += 1) {
     await fresh.query(`insert into users (id, venue_id, username) values ($1, $2, $3)`, [uid(n), n < 10 ? "v1" : "v2", `player${n}`]);
@@ -94,8 +93,14 @@ export const openWorld = async (): Promise<void> => {
       [p.slug, p.category, p.phrase, p.answer_normalized, p.letter_count, p.word_count, p.status, JSON.stringify(p.layout)],
     );
   }
-  await fresh.exec(`grant select, update on test_clock to service_role; grant select on venues, users to service_role;
-    set role service_role;`);
+  await fresh.exec(`grant select, update on test_clock to service_role; grant select on venues, users to service_role;`);
+});
+
+/** A fresh copy for one test, where every query runs as service_role. */
+export const openWorld = async (): Promise<void> => {
+  const fresh = await freshDb();
+  await fresh.exec(`set role service_role`);
+  Object.assign(world, { db: fresh, nowMs: T0, sent: [], calls: [], rpcOverride: null, presence: null });
   await setClock(T0);
 };
 

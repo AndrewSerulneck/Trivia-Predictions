@@ -16,8 +16,13 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
+// The API returns at most this many rows per read, whatever the query's limit asks for.
+const API_ROW_CAP = 1000;
+
 class MockQuery {
   private response: MockResponse;
+  private from = 0;
+  private to = Infinity;
 
   constructor(private table: string) {
     this.response = mocks.responses.get(table) ?? { data: [], error: null };
@@ -55,6 +60,16 @@ class MockQuery {
     return this;
   }
 
+  is() {
+    return this;
+  }
+
+  range(from: number, to: number) {
+    this.from = from;
+    this.to = to;
+    return this;
+  }
+
   not() {
     return this;
   }
@@ -71,7 +86,9 @@ class MockQuery {
     onfulfilled?: ((value: MockResponse) => TResult1 | PromiseLike<TResult1>) | null,
     onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
   ): PromiseLike<TResult1 | TResult2> {
-    return Promise.resolve(this.response).then(onfulfilled, onrejected);
+    const { data } = this.response;
+    const page = Array.isArray(data) ? data.slice(this.from, Math.min(this.to + 1, this.from + API_ROW_CAP)) : data;
+    return Promise.resolve({ ...this.response, data: page }).then(onfulfilled, onrejected);
   }
 }
 
@@ -102,7 +119,7 @@ describe("leaderboard filtering", () => {
     mocks.setResponse("venues", { timezone: "UTC" });
     mocks.setResponse("trivia_answers", []);
     mocks.setResponse("live_showdown_answers", []);
-    mocks.setResponse("scategories_submissions", []);
+    mocks.setResponse("category_blitz_submissions", []);
     mocks.setResponse("sports_bingo_cards", []);
     mocks.setResponse("pickem_daily_snapshots", []);
     mocks.setResponse("fantasy_entries", []);
@@ -179,7 +196,7 @@ describe("leaderboard filtering", () => {
   it("aggregates all selected sources for all-games timeframe leaderboards", async () => {
     mocks.setResponse("trivia_answers", [{ user_id: "u-alpha" }]);
     mocks.setResponse("live_showdown_answers", [{ user_id: "u-beta", points_awarded: 6 }]);
-    mocks.setResponse("scategories_submissions", [{ user_id: "u-alpha", points_awarded: 5 }]);
+    mocks.setResponse("category_blitz_submissions", [{ user_id: "u-alpha", points_awarded: 5 }]);
     mocks.setResponse("sports_bingo_cards", [{ user_id: "u-charlie", reward_points: 20 }]);
     mocks.setResponse("pickem_daily_snapshots", [{ user_id: "u-beta", collected_points: 10 }]);
     mocks.setResponse("fantasy_entries", [{ user_id: "u-alpha", reward_points: 8 }]);
@@ -202,13 +219,44 @@ describe("leaderboard filtering", () => {
       expect.arrayContaining([
         "trivia_answers",
         "live_showdown_answers",
-        "scategories_submissions",
+        "category_blitz_submissions",
         "sports_bingo_cards",
         "pickem_daily_snapshots",
         "fantasy_entries",
         "user_predictions",
       ])
     );
+  });
+
+  it.each([
+    ["speed-trivia", "trivia_answers", 2],
+    ["live-trivia", "live_showdown_answers", 1],
+    ["category-blitz", "category_blitz_submissions", 1],
+  ] as const)("%s: counts every row when a bar has more than one read returns", async (game, table, pointsPerRow) => {
+    mocks.setResponse(table, [
+      ...Array.from({ length: 1300 }, () => ({ user_id: "u-alpha", points_awarded: 1 })),
+      ...Array.from({ length: 1200 }, () => ({ user_id: "u-beta", points_awarded: 1 })),
+    ]);
+    const { entries } = await getLeaderboardSnapshotForVenue({ venueId: "venue-1", timeframe: "year", game });
+    expect(entries.map((entry) => [entry.username, entry.points])).toEqual([
+      ["Alpha", 1300 * pointsPerRow],
+      ["Beta", 1200 * pointsPerRow],
+    ]);
+    expect(mocks.fromCalls.filter((name) => name === table)).toHaveLength(3);
+  });
+
+  it("logs a game whose points can't be read, and still ranks the others", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.setResponse("trivia_answers", [{ user_id: "u-alpha" }]);
+    mocks.setResponse("category_blitz_submissions", null, new Error("table not found"));
+    mocks.setResponse("sports_bingo_cards", null, new Error("no such column"));
+    const { entries } = await getLeaderboardSnapshotForVenue({ venueId: "venue-1", timeframe: "week", game: "all" });
+    expect(entries.map((entry) => [entry.username, entry.points])).toEqual([["Alpha", 2]]);
+    expect(log.mock.calls).toEqual([
+      ["[leaderboard] category-blitz points not counted:", "table not found"],
+      ["[leaderboard] bingo points not counted:", "no such column"],
+    ]);
+    log.mockRestore();
   });
 
   it("uses NFL weekly summaries for NFL Pick 'Em leaderboards", async () => {

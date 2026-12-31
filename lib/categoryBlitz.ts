@@ -1867,7 +1867,11 @@ async function buildResults(roundId: string, round: RoundRow): Promise<CategoryB
   };
 }
 
-/** Load scored results for a completed round. */
+/**
+ * Load a round's results. Answers come with it only once the round has closed
+ * ("scoring" or "complete", when submitAnswer takes no more); until then it
+ * carries the session's standings alone.
+ */
 export async function getRoundResults(roundId: string): Promise<CategoryBlitzRoundResults> {
   assertAdmin();
 
@@ -1878,7 +1882,9 @@ export async function getRoundResults(roundId: string): Promise<CategoryBlitzRou
     .maybeSingle<RoundRow>();
 
   if (error || !round) throw new Error("Round not found.");
-  return buildResults(roundId, round);
+  const results = await buildResults(roundId, round);
+  if (round.status !== "active") return results;
+  return { ...results, results: results.results.map((category) => ({ ...category, answers: [] })) };
 }
 
 /** Most recent round for a session (by created_at), or null if none. */
