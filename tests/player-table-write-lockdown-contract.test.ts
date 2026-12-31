@@ -11,10 +11,13 @@ import { describe, expect, it } from "vitest";
  *  - no LATER migration grants a write on these tables to anon/authenticated/public, adds a
  *    non-SELECT policy on it, or turns its RLS off;
  *  - no browser-client file (one importing `@/lib/supabase`) names one of the tables.
- * The trivia answer tables joined on 2026-12-31: answers are recorded by the server only.
+ * The trivia answer tables joined on 2026-12-31, and the other games' tables with prizes,
+ * challenges and notifications the same day: all of them are written by the server only.
  * SQL proof: `npm run test:player-write-lockdown-sql`.
  */
 const MIGRATIONS_DIR = "supabase/migrations";
+
+const GAME_TABLES_FILE = "20261231153227_game_tables_server_only_writes.sql";
 
 const LOCKDOWNS = [
   {
@@ -42,7 +45,55 @@ const LOCKDOWNS = [
     file: "20261231150736_trivia_answers_server_only_writes.sql",
     writePolicies: ["Users can insert own seen questions"],
   },
+  {
+    table: "sports_bingo_cards",
+    file: GAME_TABLES_FILE,
+    writePolicies: ["Users can insert own sports bingo cards", "Users can update own sports bingo cards"],
+  },
+  {
+    table: "sports_bingo_squares",
+    file: GAME_TABLES_FILE,
+    writePolicies: ["Users can insert own sports bingo squares", "Users can update own sports bingo squares"],
+  },
+  {
+    table: "fantasy_entries",
+    file: GAME_TABLES_FILE,
+    writePolicies: ["Users can insert own fantasy entries", "Users can update own fantasy entries"],
+  },
+  {
+    table: "user_predictions",
+    file: GAME_TABLES_FILE,
+    writePolicies: ["Users can insert own predictions"],
+  },
+  {
+    table: "category_blitz_submissions",
+    file: GAME_TABLES_FILE,
+    writePolicies: ["players can insert own submissions"],
+  },
+  {
+    table: "category_blitz_session_participants",
+    file: GAME_TABLES_FILE,
+    writePolicies: ["players can insert own presence"],
+  },
+  {
+    table: "challenge_invites",
+    file: GAME_TABLES_FILE,
+    writePolicies: ["Users can create own challenges", "Users can update own challenges"],
+  },
+  {
+    table: "prize_wins",
+    file: GAME_TABLES_FILE,
+    writePolicies: ["Users can claim own prize wins"],
+  },
+  {
+    table: "notifications",
+    file: GAME_TABLES_FILE,
+    writePolicies: ["Users can update own notifications"],
+  },
 ] as const;
+
+/** Ordinary words, so only a query on them counts as naming the table. */
+const ORDINARY_WORDS: readonly string[] = ["users", "notifications"];
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 
@@ -137,8 +188,9 @@ describe("player table write lockdown contract", () => {
     const offenders = browserFiles.filter((path) => {
       const source = read(path);
       return LOCKDOWNS.some(({ table }) =>
-        // "users" is an ordinary word, so only a query on it counts.
-        table === "users" ? /\.from\(\s*["'`]users["'`]\s*\)/.test(source) : source.includes(table),
+        ORDINARY_WORDS.includes(table)
+          ? new RegExp(`\\.from\\(\\s*["'\`]${table}["'\`]\\s*\\)`).test(source)
+          : source.includes(table),
       );
     });
     expect(offenders).toEqual([]);
