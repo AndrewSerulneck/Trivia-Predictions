@@ -18,6 +18,8 @@ One oddity: 71 Category Blitz answers from July 9 to 14 scored although only one
 1. **CR1.9 (new, live):** someone technical could read the Category Blitz answers of others at their bar while the round is still on. They can't change points. Same small fix, no cost.
 2. **CR1.8:** Category Blitz points are missing from the weekly, monthly and yearly leaderboards. Standings will change on the day it's fixed.
 
+**My mistake:** I merged while one automatic check was red. It was a selfie-drawing test that ran out of time on GitHub's slower machines, not a fault in this fix. Until that test gets more time, the checks can fail on any change. A separate task for it is suggested, not started.
+
 ## For the next agent
 
 ### 1. Next phase
@@ -93,6 +95,7 @@ create policy "Users can update own notifications" on public.notifications
 - `lib/categoryBlitz.ts` holds a NUL byte, so plain `grep` skips it silently. Use `grep -a`.
 - `scripts/heartbeat.ts` (Railway) writes `fantasy_entries` with the service key, so it isn't affected.
 - Bingo, Fantasy and Category Blitz get live updates by broadcast. Nothing in the browser listens to table changes (`postgres_changes`).
+- **`main` is red until this is fixed, so expect the next PR to fail too.** Slow tests go over the 5 s limit on GitHub's machines. `main` after PR #144 (run `52990000870`) failed the same way on `tests/components.question-review-lists.test.ts:231`. Read `gh pr checks <n>` in its own step before merging.
 - `supabase migration list --output-format json` prints every migration on one line. Use the dry run to see what is pending.
 
 ### 6. Testing
@@ -108,7 +111,8 @@ Commands: `npm run test:player-write-lockdown-sql`, `npm run test`, `npm run lin
 | Lint and typecheck | Clean |
 | Production, after the migration | `authenticated`: read only on all nine. `anon`: read only, or nothing. `service_role`: everything, as before |
 | Live endpoints for Bingo, Category Blitz, Fantasy, notifications and leaderboard | All answered 200 |
-| CI on PR #145 | Build, lint and all three test jobs passed (run `52992011791`) |
+| CI on PR #145 | **Merged with a red check, by mistake.** Build, lint and test jobs 1 and 3 passed. Job 2 had 4,156 pass and 1 fail: `tests/funny-selfie-drawing.test.ts:154` hit the 5 s limit, which failed `validate` too (run `52992011791`). Not touched by this change; it takes 1.1 s on the Mac |
+| CI on `main` after the merge (run `52993760735`) | **Red**, only for the same test and the same 5 s limit (it took about 6.6 s with its file). Everything else passed, and the website deployed |
 
 **Not checked:** a real card, answer or entry saved since the change. Nobody had played by 10:36 Eastern on 2026-12-31. The `verify` skill's test game was not run, because it writes to the live database. To see it, read only:
 
