@@ -99,13 +99,14 @@ describe("Display URL question media", () => {
     // Browser-verified in Phase 5: a 404 map on the server-rendered Display URL showed a broken-image icon.
     const src = readFileSync("components/venue-screen/TvQuestionMedia.tsx", "utf8");
     expect(src).toContain("ref={checkImage}");
-    expect(src).toMatch(/img\?\.complete && typeof img\.decode === "function"\) img\.decode\(\)\.catch\(fail\)/);
+    expect(src).toMatch(/img\?\.complete && typeof img\.decode === "function"\) img\.decode\(\)\.then\(show, fail\)/);
     expect(src).toMatch(/video\.error \|\| video\.networkState === HTMLMediaElement\.NETWORK_NO_SOURCE/);
   });
 
   it("media reaches the display payload only through toQuestionMedia", () => {
     const src = readFileSync("lib/venueScreen.ts", "utf8");
-    expect(src).toMatch(/media: phase === "question" \|\| phase === "reveal" \? toQuestionMedia\(/);
+    expect(src).toMatch(/const picture = phase === "question" \|\| phase === "reveal" \? liveTrivia\.activeQuestion : null;/);
+    expect(src).toMatch(/media: toQuestionMedia\(picture\?\.imageUrl, picture\?\.imageCredit, picture\?\.imageFit\)/);
   });
 });
 

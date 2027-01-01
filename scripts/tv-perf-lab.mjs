@@ -11,7 +11,7 @@
 // No keys and no database: it refuses to run where a .env file could be loaded, and the page uses a built-in venue.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
@@ -28,8 +28,8 @@ const VENUE = { id: "brunswick-grove", name: "Brunswick Grove" };
 const CPU_SLOWDOWN = 6;
 /** A frame this long missed at least one 60-a-second refresh. */
 const SLOW_FRAME_MS = 25;
-/** The largest map in the question bank: the heaviest local picture a question can show today. */
-const PICTURE = "/maps/geography-map-maine.svg";
+/** The largest map in the question bank (a 3.6 MB drawing), as a game shows it: our small copy. */
+const PICTURE = JSON.parse(readFileSync("data/live-trivia/question-media.json", "utf8"))["/maps/geography-map-maine.svg"];
 
 const arg = (name, fallback) => {
   const at = process.argv.indexOf(`--${name}`);
@@ -100,7 +100,7 @@ const SCENES = [
   { name: "question appearing", screen: liveTrivia({ roundNumber: 3, questionIndex: 1 }), settle: 0, measure: 3_000 },
   {
     name: "picture question appearing",
-    screen: liveTrivia({ roundNumber: 3, questionIndex: 2, media: toQuestionMedia(PICTURE) }),
+    screen: liveTrivia({ roundNumber: 3, questionIndex: 2, media: toQuestionMedia(`/question-media/${PICTURE.file}`, PICTURE.credit, PICTURE.fit) }),
     settle: 0,
     measure: 3_000,
   },

@@ -25,6 +25,7 @@ import {
 } from "@/lib/liveTriviaSeeding";
 import type { LiveClosestGuess } from "@/lib/liveTriviaShared";
 import { getLiveTriviaCorrectAnswer, isLiveCategoryOffered, isLiveTriviaSeedAnswerAllowed } from "@/lib/liveTriviaCategoryGate";
+import { questionPicture, type QuestionPicture } from "@/lib/questionPictures";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 const QUESTIONS_PER_ROUND = 15;
@@ -108,8 +109,7 @@ export type LiveShowdownQuestionPublic = {
   roundNumber: number;
   questionIndex: number;
   isClosestGuess: boolean;
-  imageUrl: string | null;
-};
+} & QuestionPicture;
 
 type LiveShowdownQuestionInternal = LiveShowdownQuestionPublic & {
   questionId: string;
@@ -976,7 +976,7 @@ function mapQuestionInternal(
     roundNumber: sessionRow.round_number,
     questionIndex: sessionRow.question_index,
     isClosestGuess: correctNumericAnswer !== null,
-    imageUrl: row.image_url ?? null,
+    ...questionPicture(row.image_url),
     options,
     correctAnswer,
     correctNumericAnswer,
@@ -998,7 +998,8 @@ function toPublicQuestion(
     roundNumber: question.roundNumber,
     questionIndex: question.questionIndex,
     isClosestGuess: question.isClosestGuess,
-    imageUrl: question.imageUrl ?? null,
+    imageUrl: question.imageUrl,
+    ...(question.imageFit ? { imageCredit: question.imageCredit, imageFit: question.imageFit } : {}),
   };
 }
 

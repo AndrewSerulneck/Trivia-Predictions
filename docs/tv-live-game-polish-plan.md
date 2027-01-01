@@ -1,8 +1,8 @@
 # TV games: smooth on a Fire Stick, a QR code during play, and schedules that show at once
 
-**Status (2027-01-01):** Phase 1 done (remote shortcut to the speed readout, lab check and baseline), committed, not
-pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_1_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree
-`.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 2.**
+**Status (2027-01-01):** Phases 1 (speed readout, lab check) and 2 (small question pictures) done, committed, not pushed.
+Handoff: `docs/tv-live-game-polish-plan_PHASE_2_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree
+`.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 3.**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -179,6 +179,11 @@ Phases run in order on one branch, one commit each, no push until Phase 9 (CLAUD
 
 **Done when:** the lab's picture scene is no slower than its plain question scene, and the contact sheet has been checked.
 
+**As built, where it differs:** Unsplash photos (80) stay linked. They were found through Unsplash's API, whose rules require
+its own address, and they are already about 100 KB under names that say nothing (`mustStayLinked` in `lib/questionMedia.ts`).
+So 211 files, 10 MB. The file name hashes the picture as well as the link, so a changed picture never meets an old cached copy.
+A photo that fills its frame is sized to cover 960×720, not to fit inside it.
+
 ### Phase 3 — Lighter effects, Live Trivia and shared
 
 Rule for this phase and Phase 5: **while something moves, only `transform` and `opacity` change.** Static glows are fine when
@@ -352,6 +357,8 @@ any real difference to Andrew.
 
 - On the TV, only `transform` and `opacity` animate. No moving `filter`, no `backdropFilter`, no `drop-shadow` on SVG parts.
 - Question pictures are served small, from our own site, under names that don't give away the answer, and keep their credit.
+  After adding or changing one, run `npm run live-trivia:pictures` and commit what it writes (a test fails otherwise). Unsplash
+  photos stay linked, never copied. The manifest (`data/live-trivia/question-media.json`) names the answers: server only.
 - Every game screen has exactly one QR. It never moves, fades or is covered.
 - A channel with nothing on says so and stays put. Auto never shows an empty channel. A failed read never says "nothing on".
 - The TV treats a live message as "ask again", never as information.
@@ -363,3 +370,10 @@ any real difference to Andrew.
 
 None block Phase 1. Two planner choices to overrule if you disagree: a newly scheduled game's slide jumps the queue on Auto (G11),
 and a Crowd Sourced game in play shows the "Scan to play" QR although nobody can join that game midway (G4).
+
+From Phase 2, neither blocks a phase:
+
+- **Photographers' names.** The question files hold them for some photos, but screens show only "Wikimedia Commons", and Unsplash
+  photos show nothing although its rules ask for a credit. Show the real names? (A name must not give away the answer.)
+- **Map questions to fix.** The maps for Canada and India have nothing highlighted, Arizona's highlights a county instead of the
+  state, Luxembourg's highlight is almost invisible, and Kenya's and Nigeria's are dim.

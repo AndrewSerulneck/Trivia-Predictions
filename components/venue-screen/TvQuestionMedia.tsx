@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { QuestionMedia } from "@/lib/questionMedia";
 import { tvPerfMark } from "@/lib/tvPerf";
 
@@ -10,6 +10,7 @@ import { tvPerfMark } from "@/lib/tvPerf";
  *
  * - A fixed-size frame, so AutoScaleToFit measures the same box before and after the file loads.
  * - A file that fails to load removes the whole frame (no broken-image icon on a TV); the question still shows.
+ * - A picture stays hidden until it is decoded, then fades in: a slow TV never stops to draw it mid-animation.
  * - Video is muted, looping, with no controls (D3). `muted` is set on the element as well as in the markup:
  *   React drops the attribute from server HTML, and browsers only autoplay a video they know is muted.
  * - Never clickable, draggable or long-pressable (D4).
@@ -28,15 +29,28 @@ export function TvQuestionMedia({ media, width, height, gap }: TvQuestionMediaPr
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const url = media.url;
   const fail = useCallback(() => setFailedUrl(url), [url]);
+  const [readyUrl, setReadyUrl] = useState<string | null>(null);
+  const show = useCallback(() => setReadyUrl(url), [url]);
+  useEffect(() => {
+    if (readyUrl) tvPerfMark("picture");
+  }, [readyUrl]);
 
   // The display page is server-rendered, so a file can fail before hydration attaches onError (that event is
   // never replayed). On mount, check whether it already failed. decode() rejects only for a broken image, and
-  // resolves for SVG maps that report no natural size.
+  // resolves for SVG maps that report no natural size. One that had already loaded gets no onLoad either.
   const checkImage = useCallback(
     (img: HTMLImageElement | null) => {
-      if (img?.complete && typeof img.decode === "function") img.decode().catch(fail);
+      if (img?.complete && typeof img.decode === "function") img.decode().then(show, fail);
     },
-    [fail],
+    [fail, show],
+  );
+  // It loaded, so it is a good file: show it even if decoding ahead of time didn't work.
+  const showDecoded = useCallback(
+    (img: HTMLImageElement) => {
+      if (typeof img.decode === "function") img.decode().then(show, show);
+      else show();
+    },
+    [show],
   );
   const startMutedLoop = useCallback(
     (video: HTMLVideoElement | null) => {
@@ -93,7 +107,16 @@ export function TvQuestionMedia({ media, width, height, gap }: TvQuestionMediaPr
             style={fill}
           />
         ) : (
-          <img key={media.url} ref={checkImage} src={media.url} alt="" draggable={false} onError={fail} onLoad={() => tvPerfMark("picture")} style={fill} />
+          <img
+            key={media.url}
+            ref={checkImage}
+            src={media.url}
+            alt=""
+            draggable={false}
+            onError={fail}
+            onLoad={(event) => showDecoded(event.currentTarget)}
+            style={{ ...fill, opacity: readyUrl === url ? 1 : 0, transition: "opacity 240ms ease-out" }}
+          />
         )}
       </div>
       {media.credit ? (

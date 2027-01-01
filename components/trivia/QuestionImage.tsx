@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { toQuestionMedia } from "@/lib/questionMedia";
+import { toQuestionMedia, type QuestionMedia } from "@/lib/questionMedia";
 
 // A trivia question's picture or video on phones (Live and Speed Trivia). The URL → kind/credit/fit rules live in
 // lib/questionMedia.ts, shared with the venue TV. Never clickable, draggable or long-pressable, and video plays
 // muted and looping (docs/live-trivia-display-media-and-standings-plan.md D3, D4).
 // `fill`: shows it whole in all the height its flex column leaves. "bare": with no line for the credit, which has been read by then.
-export function QuestionImage({ src, credit, fill }: { src: string; credit?: string | null; fill?: "credited" | "bare" }) {
-  const media = toQuestionMedia(src, credit);
+type QuestionImageProps = { src: string; credit?: string | null; fit?: QuestionMedia["fit"]; fill?: "credited" | "bare" };
+
+export function QuestionImage({ src, credit, fit, fill }: QuestionImageProps) {
+  const media = toQuestionMedia(src, credit, fit);
   const [loaded, setLoaded] = useState(false);
   if (!media) return null;
 

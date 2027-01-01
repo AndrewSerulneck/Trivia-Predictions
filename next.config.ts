@@ -48,6 +48,17 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Live Trivia pictures: the name is a hash of the picture, so a changed one has a new name
+        // (scripts/build-question-media.mjs).
+        source: "/question-media/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         // Versioned font/CSS/license assets; replacements use new filenames.
         source: "/fonts/:path*",
         headers: [

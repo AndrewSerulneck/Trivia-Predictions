@@ -67,6 +67,7 @@
     "live-trivia:key-fixes": "node --env-file=.env.local --conditions=react-server --import tsx scripts/live-trivia-key-fixes.cjs",
     "live-trivia:fold-verdicts": "node --env-file=.env.local --conditions=react-server --import tsx scripts/live-trivia-fold-verdicts.cjs",
     "crowd-sourced:test-channels": "node --env-file=.env.local scripts/test-crowd-sourced-channels.cjs",
+    "live-trivia:pictures": "node --import tsx scripts/build-question-media.mjs",
     "live-trivia:screens": "node scripts/live-trivia-screens.cjs",
     "live-trivia:iphone": "node scripts/live-trivia-iphone.cjs",
     "crowd-sourced:screens": "node scripts/crowd-sourced-screens.cjs",

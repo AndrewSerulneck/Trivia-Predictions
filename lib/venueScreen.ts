@@ -714,6 +714,7 @@ const liveTriviaScreen = (
     : "question";
 
   const secondsRemaining = Math.max(0, Math.floor(Number(liveTrivia.secondsRemaining ?? 0)));
+  const picture = phase === "question" || phase === "reveal" ? liveTrivia.activeQuestion : null;
   // Security gate: only surface the correct answer during the reveal beat.
   // The engine already withholds `revealedAnswer` until answers lock
   // (it's null while activePhase === "answering"), but we gate a SECOND time
@@ -740,7 +741,7 @@ const liveTriviaScreen = (
       totalRounds: liveTrivia.totalRounds,
       category: liveTrivia.activeQuestion?.category ?? liveTrivia.currentRoundCategory ?? null,
       question: liveTrivia.activeQuestion?.question ?? null,
-      media: phase === "question" || phase === "reveal" ? toQuestionMedia(liveTrivia.activeQuestion?.imageUrl) : null,
+      media: toQuestionMedia(picture?.imageUrl, picture?.imageCredit, picture?.imageFit),
       questionIndex: liveTrivia.currentQuestionIndex,
       questionsPerRound: LIVE_TRIVIA_QUESTIONS_PER_ROUND,
       correctAnswer,
