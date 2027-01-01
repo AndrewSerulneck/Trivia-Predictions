@@ -1,6 +1,6 @@
 // TV smoothness diagnostics (docs/tv-app-smoothness-plan.md Phase 1). Client-only: no requests, inert without a flag.
 //
-//   ?tvperf=1   shows the perf readout on the display.
+//   ?tvperf=1   shows the perf readout on the display. In a TV app: menu open, Up five times on the top row.
 //   ?tvsound=0  the intro makes no sound.
 //
 // Flags live in the URL and in sessionStorage, so they survive /tv-app → display and in-page reloads.
@@ -118,17 +118,45 @@ export const searchWithoutChange = (search: string): string => {
 
 // ---- Event log (intro events, picks) ----
 
-export type TvPerfEvent = { name: string; at: number };
+const flagListeners = new Set<() => void>();
+
+export const subscribeTvPerfFlags = (listener: () => void): (() => void) => {
+  flagListeners.add(listener);
+  return () => flagListeners.delete(listener);
+};
+
+/**
+ * Turns the readout on or off from the remote (docs/tv-live-game-polish-plan.md Phase 1): the store apps can't pass a
+ * query. Remembered like the URL flag, which is dropped from the address so it can't switch it back.
+ */
+export const toggleTvPerf = (): void => {
+  if (typeof window === "undefined") return;
+  const next = readTvPerfFlags().perf ? "0" : "1";
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("tvperf")) {
+    url.searchParams.delete("tvperf");
+    window.history.replaceState(window.history.state, "", url);
+  }
+  try {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...readStored(), tvperf: next }));
+  } catch {
+    // Storage off: there is nowhere to keep it.
+  }
+  flagListeners.forEach((listener) => listener());
+};
+
+/** `screen`: what's on the TV changed, so "worst frame" starts again. */
+export type TvPerfEvent = { name: string; at: number; screen?: boolean };
 
 let events: readonly TvPerfEvent[] = [];
 const listeners = new Set<() => void>();
 const MAX_EVENTS = 60;
 
 /** Records a named moment (ms since page start) and logs it for `adb logcat`. Does nothing unless `tvperf=1`. */
-export const tvPerfMark = (name: string): void => {
+export const tvPerfMark = (name: string, { screen = false }: { screen?: boolean } = {}): void => {
   if (typeof window === "undefined" || !readTvPerfFlags().perf) return;
   const at = Math.round(performance.now());
-  events = [...events, { name, at }].slice(-MAX_EVENTS);
+  events = [...events, { name, at, screen }].slice(-MAX_EVENTS);
   console.info(`[tvperf] ${name} ${at}ms`);
   listeners.forEach((listener) => listener());
 };

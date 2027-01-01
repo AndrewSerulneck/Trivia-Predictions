@@ -461,6 +461,20 @@ function ScreenLayer({
   );
 }
 
+/** What the perf readout calls this screen, behind a key that changes whenever what's on it does. */
+const tvPerfScreen = (state: VenueScreenState): [key: string, name: string] => {
+  if (state.mode === "live-trivia") {
+    const { phase, roundNumber, questionIndex } = state.liveTrivia;
+    const name = phase === "intermission" ? "break" : phase;
+    return [`${name}:${roundNumber}:${questionIndex}`, name];
+  }
+  if (state.mode === "category-blitz") {
+    const { phase, roundId } = state.categoryBlitz;
+    return [`blitz:${phase}:${roundId}`, `blitz ${phase}`];
+  }
+  return [state.mode, state.mode];
+};
+
 /** The only words a failed refresh puts on the TV; the error itself (a parser's, fetch's) is only logged. */
 const getRefreshErrorMessage = (error: unknown): string => {
   if (error instanceof DOMException && error.name === "AbortError") {
@@ -731,6 +745,15 @@ export function VenueScreenClient({
     const id = window.setTimeout(endPickFade, PICK_FADE_BACKSTOP_MS);
     return () => window.clearTimeout(id);
   }, [endPickFade, leavingGen]);
+
+  // Readout marks (docs/tv-live-game-polish-plan.md Phase 1): each screen change, and the go-live takeover. Both do
+  // nothing with the readout off.
+  const [perfKey, perfName] = tvPerfScreen(state);
+  useEffect(() => tvPerfMark(perfName, { screen: true }), [perfKey, perfName]);
+  const takeoverKey = liveTakeover && !introPlaying ? liveTakeover.key : null;
+  useEffect(() => {
+    if (takeoverKey !== null) tvPerfMark("golive", { screen: true });
+  }, [takeoverKey]);
 
   const theme = useVenueScreenTheme(state);
   const showsCornerQr = venueScreenShowsCornerQr(state);

@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import type { QuestionMedia } from "@/lib/questionMedia";
+import { tvPerfMark } from "@/lib/tvPerf";
 
 /* ------------------------------------------------------------------ *
  * <TvQuestionMedia /> — a Live Trivia question's picture or video on the venue TV.
@@ -92,7 +93,7 @@ export function TvQuestionMedia({ media, width, height, gap }: TvQuestionMediaPr
             style={fill}
           />
         ) : (
-          <img key={media.url} ref={checkImage} src={media.url} alt="" draggable={false} onError={fail} style={fill} />
+          <img key={media.url} ref={checkImage} src={media.url} alt="" draggable={false} onError={fail} onLoad={() => tvPerfMark("picture")} style={fill} />
         )}
       </div>
       {media.credit ? (
