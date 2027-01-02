@@ -524,3 +524,19 @@ describe("a big game", () => {
     expect(state.viewerRank).toBe(1);
   });
 });
+
+// docs/tv-live-game-polish-plan.md Phase 4: the TV asks for the next screen when this runs out, so it can't be rounded up.
+describe("the time left", () => {
+  it("is exact for the TV, and in whole seconds for the phones", async () => {
+    game([]);
+    const left = async (seconds: number) => {
+      const state = await getLiveShowdownState(at(seconds), "v1");
+      if (!state.isGameActive) throw new Error("no game");
+      return [state.phaseEndsInMs, state.secondsRemaining];
+    };
+    expect(await left(0)).toEqual([60_000, 60]);
+    expect(await left(30.6)).toEqual([29_400, 30]);
+    expect(await left(59.95)).toEqual([50, 1]);
+    expect(await left(64.25)).toEqual([10_750, 11]);
+  });
+});

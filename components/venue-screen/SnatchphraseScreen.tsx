@@ -155,7 +155,7 @@ export const SnatchphraseScreen = ({ state }: { state: SnatchphraseState }) => {
     return (
       <section className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1">
-          <AutoScaleToFit className="flex flex-col items-center justify-center py-6">
+          <AutoScaleToFit contentKey={room.standings.map((row) => row.name).join("|")} className="flex flex-col items-center justify-center py-6">
             <Standings standings={room.standings} />
           </AutoScaleToFit>
         </div>
@@ -183,7 +183,7 @@ export const SnatchphraseScreen = ({ state }: { state: SnatchphraseState }) => {
         </p>
       </div>
       <div className="min-h-0 flex-1">
-        <AutoScaleToFit className="flex flex-col items-center justify-center px-20 py-4">
+        <AutoScaleToFit contentKey={puzzle.id} className="flex flex-col items-center justify-center px-20 py-4">
           <TvSnatchphraseBoard key={puzzle.id} puzzle={puzzle} />
         </AutoScaleToFit>
       </div>

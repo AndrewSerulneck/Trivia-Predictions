@@ -3,7 +3,7 @@ import { parseTvGameId } from "@/lib/tvGroupGames";
 import { parseTvView } from "@/lib/tvView";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import { getVenueScreenState } from "@/lib/venueScreen";
-import { parseVenueScreenDebugMode } from "@/lib/venueScreenTiming";
+import { isSharedVenueScreenAnswer, parseVenueScreenDebugMode } from "@/lib/venueScreenTiming";
 import { countVenueScreenStateRequest } from "@/lib/venueScreenUsageCounter";
 
 export async function GET(request: Request) {
@@ -34,11 +34,7 @@ export async function GET(request: Request) {
     const screenState = applyVenueScreenDebugMode(state, debugMode, nowMs);
     // The waiting screen (D18) changes no faster than idle: a round that starts shows within a poll, as on Auto.
     const cacheHeaders =
-      (screenState.mode === "idle" ||
-        screenState.mode === "squares" ||
-        screenState.mode === "bracket" ||
-        screenState.mode === "waiting") &&
-      !debugMode
+      isSharedVenueScreenAnswer(screenState.mode) && !debugMode
         ? { "Cache-Control": "s-maxage=15, stale-while-revalidate=15" }
         : { "Cache-Control": "no-store" };
 

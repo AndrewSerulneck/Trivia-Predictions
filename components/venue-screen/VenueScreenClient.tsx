@@ -25,6 +25,7 @@ import { TvChangeVenue } from "@/components/venue-screen/TvChangeVenue";
 import { TvGameBarStage, tvGameBarContent, type TvGameOnScreen } from "@/components/venue-screen/TvGameBar";
 import { TvMenu, TvMenuHint } from "@/components/venue-screen/TvMenu";
 import { TvLogoReveal } from "@/components/venue-screen/TvLogoReveal";
+import { TvClockContext, TvOnTheSecond, useTvClock } from "@/components/venue-screen/useTvClock";
 import { useTvScreenReady } from "@/components/venue-screen/useTvScreenReady";
 import { useSnatchphraseTvChannel } from "@/components/venue-screen/useSnatchphraseTvChannel";
 import { useCrowdSourcedTvChannel } from "@/components/venue-screen/useCrowdSourcedTvChannel";
@@ -38,6 +39,7 @@ import {
   applyVenueScreenCrowdSourcedMessage,
   crowdSourcedTvMessageAsksAgain,
   mergeCrowdSourcedPoll,
+  readCrowdSourcedTvMessage,
   venueScreenCrowdSourcedChannel,
 } from "@/lib/venueScreenCrowdSourced";
 import { tvWholeScreen } from "@/lib/venueScreenCrowdSourcedRound";
@@ -46,6 +48,7 @@ import { useTvScreenPreload } from "@/components/venue-screen/useTvScreenPreload
 import { browserNightKeepStorage, tvNightKeep } from "@/lib/tvNightKeep";
 import { isTvGroupGameView } from "@/lib/tvGroupGames";
 import { requestVenueScreenState, venueScreenStateUrl } from "@/lib/tvScreenPreload";
+import { createTvServerClock } from "@/lib/tvServerClock";
 import { DEFAULT_TV_VIEW, type TvView } from "@/lib/tvView";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import { getVenueScreenTheme, type VenueScreenMode, type VenueScreenTheme } from "@/lib/venueScreenBrand";
@@ -62,9 +65,12 @@ import { useKeepScreenAwake } from "@/lib/useKeepScreenAwake";
 import {
   GO_LIVE_PANEL_MOUNT_MS,
   getVenueScreenBurnInTransform,
+  getVenueScreenMsToChange,
   getVenueScreenPollIntervalMs,
   getVenueScreenRetryDelayMs,
   isGoLiveTransition,
+  isSharedVenueScreenAnswer,
+  OVERDUE_POLL_MS,
   type VenueScreenDebugMode,
   type VenueScreenPreviewSlide,
 } from "@/lib/venueScreenTiming";
@@ -163,8 +169,8 @@ function ViewportFitCanvas({ children }: { children: ReactNode }) {
 const gameInPlay = ({ mode }: VenueScreenState): boolean =>
   mode === "live-trivia" || mode === "category-blitz" || mode === "snatchphrase" || mode === "crowd-sourced";
 
-// `compact` (Category Blitz): the board owns the screen, so the header shrinks to a slim strip. Memoized: the 1 s
-// clock re-renders the screen below it, never the header (docs/tv-app-smoothness-plan.md Phase 6).
+// `compact` (Category Blitz): the board owns the screen, so the header shrinks to a slim strip. Memoized: only a new
+// answer draws it again, never the clock (docs/tv-app-smoothness-plan.md Phase 6).
 const VenueTitle = memo(function VenueTitle({
   state,
   theme,
@@ -250,31 +256,18 @@ const VenueTitle = memo(function VenueTitle({
   );
 });
 
-function LiveTriviaPanel({
-  state,
-  nowMs,
-}: {
-  state: Extract<VenueScreenState, { mode: "live-trivia" }>;
-  nowMs: number;
-}) {
+function LiveTriviaPanel({ state }: { state: Extract<VenueScreenState, { mode: "live-trivia" }> }) {
   const phase = state.liveTrivia.phase;
-  if (phase === "question") return <LiveTriviaScreen state={state} nowMs={nowMs} />;
-  if (phase === "reveal") return <LiveTriviaRevealScreen state={state} nowMs={nowMs} />;
-  return <LiveTriviaIntermissionScreen state={state} nowMs={nowMs} />;
+  if (phase === "question") return <LiveTriviaScreen state={state} />;
+  if (phase === "reveal") return <LiveTriviaRevealScreen state={state} />;
+  return <LiveTriviaIntermissionScreen state={state} />;
 }
 
-function CategoryBlitzPanel({
-  state,
-  nowMs,
-}: {
-  state: Extract<VenueScreenState, { mode: "category-blitz" }>;
-  nowMs: number;
-}) {
-  const blitz = state.categoryBlitz;
-  return blitz.phase === "round" ? (
-    <CategoryBlitzScreen state={state} nowMs={nowMs} />
+function CategoryBlitzPanel({ state }: { state: Extract<VenueScreenState, { mode: "category-blitz" }> }) {
+  return state.categoryBlitz.phase === "round" ? (
+    <CategoryBlitzScreen state={state} />
   ) : (
-    <CategoryBlitzIntermissionScreen state={state} nowMs={nowMs} />
+    <CategoryBlitzIntermissionScreen state={state} />
   );
 }
 
@@ -337,7 +330,6 @@ function venueScreenShowsCornerQr(state: VenueScreenState): boolean {
 
 type ScreenBodyProps = {
   state: VenueScreenState;
-  nowMs: number;
   introPlaying: boolean;
   /** The go-live takeover covers the screen: a game's panel waits, so its entrance isn't played where nobody sees it. */
   covered: boolean;
@@ -345,15 +337,18 @@ type ScreenBodyProps = {
   thumbnail: boolean;
 };
 
-// The game screen itself, memoized (docs/tv-app-smoothness-plan.md Phase 6): it re-renders when the state or the 1 s
-// clock changes, never for the TV's menu, the hint or a poll's loading flags. Every prop is a primitive or
-// the polled state object, so nothing here changes identity on a menu press.
-const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, covered, previewSlide, thumbnail }: ScreenBodyProps) {
+// The game screen itself, memoized (docs/tv-app-smoothness-plan.md Phase 6): it re-renders when the state changes, never
+// for the TV's menu, the hint or a poll's loading flags. Every prop is a primitive or the polled state object, so nothing
+// here changes identity on a menu press. Nor for the clock: a game's countdown reads it alone (`useTvClock`), and the
+// screens drawn from the clock as a whole are the ones inside `TvOnTheSecond`.
+const ScreenBody = memo(function ScreenBody({ state, introPlaying, covered, previewSlide, thumbnail }: ScreenBodyProps) {
   const theme = useVenueScreenTheme(state);
   const transitionKey = getScreenTransitionKey(state);
   const showsCornerQr = venueScreenShowsCornerQr(state);
   // A Crowd Sourced lobby and round are drawn over the whole TV, without the venue header (TV display plan Phase 4).
   const wholeScreen = state.mode === "crowd-sourced" && state.crowdSourced.kind === "game" && tvWholeScreen(state.crowdSourced.view);
+  // A new value every 5 minutes, so that is how often it draws this again.
+  const burnInTransform = useTvClock(getVenueScreenBurnInTransform);
   const screenTransform =
     state.mode === "idle" ||
     state.mode === "squares" ||
@@ -361,7 +356,7 @@ const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, covere
     state.mode === "live-trivia-pregame" ||
     state.mode === "waiting" ||
     (state.mode === "live-trivia" && state.liveTrivia.phase === "final")
-      ? getVenueScreenBurnInTransform(nowMs) : "translate3d(0, 0, 0)";
+      ? burnInTransform : "translate3d(0, 0, 0)";
   return (
     <>
       {/* The twinkle canvas sits above the stage, so it stays off every screen with the app QR (never covered), and off
@@ -384,18 +379,20 @@ const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, covere
         state.mode === "category-blitz" ||
         state.mode === "waiting" ? (
           <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
-            {state.mode === "live-trivia" ? <LiveTriviaPanel state={state} nowMs={nowMs} /> : null}
+            {state.mode === "live-trivia" ? <LiveTriviaPanel state={state} /> : null}
             {state.mode === "live-trivia-pregame" ? (
-              <TvLiveTriviaPregame state={state} nowMs={nowMs} accent={theme.accent} />
+              <TvOnTheSecond>{(nowMs) => <TvLiveTriviaPregame state={state} nowMs={nowMs} accent={theme.accent} />}</TvOnTheSecond>
             ) : null}
-            {state.mode === "category-blitz" ? <CategoryBlitzPanel state={state} nowMs={nowMs} /> : null}
+            {state.mode === "category-blitz" ? <CategoryBlitzPanel state={state} /> : null}
             {state.mode === "waiting" ? <TvGameWaiting state={state} accent={theme.accent} /> : null}
           </ScreenTransition>
         ) : null}
         {state.mode === "crowd-sourced" ? (
           <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
             {/* Never on the dashboard's thumbnail (`intro=0`): only a real display makes sound (D10). */}
-            <CrowdSourcedTvScreen state={state} nowMs={nowMs} sound={!thumbnail && state.venue.screenSound === true} />
+            <TvOnTheSecond>
+              {(nowMs) => <CrowdSourcedTvScreen state={state} nowMs={nowMs} sound={!thumbnail && state.venue.screenSound === true} />}
+            </TvOnTheSecond>
           </ScreenTransition>
         ) : null}
         {state.mode === "snatchphrase" && !covered ? (
@@ -413,7 +410,9 @@ const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, covere
             <BracketTvScreen state={state} accent={theme.accent} />
           </ScreenTransition>
         ) : null}
-        {state.mode === "idle" ? <IdleVenueScreen state={state} nowMs={nowMs} previewSlide={previewSlide} /> : null}
+        {state.mode === "idle" ? (
+          <TvOnTheSecond>{(nowMs) => <IdleVenueScreen state={state} nowMs={nowMs} previewSlide={previewSlide} />}</TvOnTheSecond>
+        ) : null}
       </div>
     </>
   );
@@ -511,7 +510,7 @@ export function VenueScreenClient({
   const endIntro = useCallback(() => setIntroPlaying(false), []);
   useKeepScreenAwake();
   useTvScreenReady(true);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [clock] = useState(() => createTvServerClock(initialState.updatedAt));
   // The screen menu, inside a TV app that can drive it (never in the Try demo, which has its own arrow keys).
   const gamesRef = useRef<(view: TvView) => TvMenuGames | null>(() => null);
   const tvMenu = useTvMenu({ venueId, enabled: poll, introPlaying, gamesRef });
@@ -585,8 +584,10 @@ export function VenueScreenClient({
   const pollNow = useRef<() => void>(() => undefined);
   const onCrowdSourcedMessage = useCallback((payload: unknown) => {
     if (crowdSourcedTvMessageAsksAgain(payload)) pollNow.current();
+    const message = readCrowdSourcedTvMessage(payload);
+    if (message?.kind === "game") clock.heard(message.serverNowMs);
     setState((prev) => applyVenueScreenCrowdSourcedMessage(prev, payload));
-  }, []);
+  }, [clock]);
   const crowdSourcedConnected = useCrowdSourcedTvChannel(
     venueScreenCrowdSourcedChannel(state, { poll, debug: debugMode !== null }),
     onCrowdSourcedMessage,
@@ -594,13 +595,10 @@ export function VenueScreenClient({
 
   // Try demo: the page hands over each state itself; follow it (nothing polls).
   useEffect(() => {
-    if (!poll) setState(initialState);
-  }, [initialState, poll]);
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => setNowMs(Date.now()), 1_000);
-    return () => window.clearInterval(intervalId);
-  }, []);
+    if (poll) return;
+    clock.heard(initialState.updatedAt);
+    setState(initialState);
+  }, [clock, initialState, poll]);
 
   useEffect(() => {
     if (!poll) return;
@@ -656,7 +654,8 @@ export function VenueScreenClient({
     };
 
     load = async (preloaded: Promise<VenueScreenState | null> | null = null) => {
-      setIsRefreshing(true);
+      // Seen only on a debug screen: anywhere else it would draw the display twice more for every request.
+      if (debugMode) setIsRefreshing(true);
       const controller = new AbortController();
       activeController = controller;
       const askedGame = pickedGame();
@@ -666,10 +665,12 @@ export function VenueScreenClient({
         let json = preloaded ? await preloaded : null;
         if (!active) return;
         let askedToKeepNight = false;
+        let askedAt: number | undefined;
         if (!json) {
           // Timed from here, not from the pick: waiting on the preload never shortens this request.
           requestTimeoutId = window.setTimeout(() => controller.abort(), VENUE_SCREEN_FETCH_TIMEOUT_MS);
           askedToKeepNight = keepingNight();
+          askedAt = performance.now();
           json = await requestVenueScreenState(
             stateUrl(askedToKeepNight),
             controller.signal,
@@ -695,10 +696,10 @@ export function VenueScreenClient({
           else setLayers((current) => ({ gen: current.gen + 1, leaving: { gen: current.gen, state: before } }));
         }
         // A Snatchphrase reply never takes back a letter a broadcast already showed, nor a Crowd Sourced one a move.
+        clock.heard(json.updatedAt, isSharedVenueScreenAnswer(json.mode) ? undefined : askedAt);
         setState((prev) => mergeCrowdSourcedPoll(prev, mergeVenueScreenPoll(prev, json)));
         setError(null);
         setFailureCount(0);
-        setNowMs(Date.now());
         if (flippedLive) {
           const gameLabel = modeToGameLabel(json.mode);
           if (gameLabel) setLiveTakeover({ key: json.updatedAt, gameLabel });
@@ -714,11 +715,12 @@ export function VenueScreenClient({
           activeController = null;
         }
         if (active) {
-          setIsRefreshing(false);
+          if (debugMode) setIsRefreshing(false);
+          const nowMs = clock.now();
           const nextDelayMs =
             failures > 0
-              ? getVenueScreenRetryDelayMs(failures)
-              : getVenueScreenPollIntervalMs(memory.state, { realtimeConnected: realtimeConnected() });
+              ? getVenueScreenRetryDelayMs(failures, getVenueScreenMsToChange(memory.state, nowMs))
+              : getVenueScreenPollIntervalMs(memory.state, { realtimeConnected: realtimeConnected(), nowMs });
           schedule(nextDelayMs);
         }
       }
@@ -733,7 +735,11 @@ export function VenueScreenClient({
     // A new pick is shown from its preload, or asked for at once; otherwise the usual wait. The preload never asks to keep
     // a night, so while keeping one a pick of Auto asks itself rather than flash Live Trivia for a poll.
     if (picked) void load(keepingNight() ? null : preloader.take(stateUrl()));
-    else schedule(getVenueScreenPollIntervalMs(memory.state));
+    else {
+      // A page opened mid-game took a while to load, and can't tell how long, so its countdown is behind: ask soon.
+      const wait = getVenueScreenPollIntervalMs(memory.state);
+      schedule(getVenueScreenMsToChange(memory.state) === null ? wait : Math.min(wait, OVERDUE_POLL_MS));
+    }
     return () => {
       active = false;
       pollNow.current = () => undefined;
@@ -743,6 +749,7 @@ export function VenueScreenClient({
     };
   }, [
     adoptPickedGame,
+    clock,
     crowdSourcedConnected,
     debugMode,
     initialState,
@@ -787,6 +794,7 @@ export function VenueScreenClient({
   const barContent = tvGameBarContent(state.groupGames, tvMenu.askedGameId, groupGameOnScreen(state));
 
   return (
+    <TvClockContext.Provider value={clock}>
     <FxProvider armed={!introPlaying} paused={coveredByMenu}>
       <ViewportFitCanvas>
         {/* Sizing is relative to the fixed canvas above (h-full/w-full), not the
@@ -808,7 +816,6 @@ export function VenueScreenClient({
                 <ScreenLayer key={layer.gen} phase={layer.phase} onFadedOut={endPickFade}>
                   <ScreenBody
                     state={layer.state}
-                    nowMs={nowMs}
                     introPlaying={introPlaying}
                     covered={liveTakeover !== null && !liveTakeover.uncovered}
                     previewSlide={previewSlide}
@@ -841,14 +848,18 @@ export function VenueScreenClient({
               />
             ) : null}
             {error || debugMode ? (
-              <VenueScreenStatus
-                updatedAt={state.updatedAt}
-                nowMs={nowMs}
-                error={error}
-                failureCount={failureCount}
-                isRefreshing={isRefreshing}
-                debugMode={debugMode}
-              />
+              <TvOnTheSecond>
+                {(nowMs) => (
+                  <VenueScreenStatus
+                    updatedAt={state.updatedAt}
+                    nowMs={nowMs}
+                    error={error}
+                    failureCount={failureCount}
+                    isRefreshing={isRefreshing}
+                    debugMode={debugMode}
+                  />
+                )}
+              </TvOnTheSecond>
             ) : null}
             {error ? (
               <div className="fixed bottom-5 right-5 z-30 max-w-[min(42rem,calc(100vw-2.5rem))] rounded-lg border border-amber-300/30 bg-amber-400/10 px-4 py-3 text-lg font-bold text-amber-100">
@@ -863,5 +874,6 @@ export function VenueScreenClient({
       {awakeDebug ? <KeepAwakeReadout /> : null}
       <TvPerfReadout />
     </FxProvider>
+    </TvClockContext.Provider>
   );
 }

@@ -81,9 +81,10 @@ export type VenueScreenState = (
         // Present ONLY when phase === "reveal" (answers locked server-side);
         // null on every other phase. See selectVenueScreenState for the gate.
         correctAnswer: string | null;
+        // Until the phase ends, to the millisecond (29.412): the TV asks again right then.
         secondsRemaining: number;
         // ISO timestamp the reveal hold ends (next question). Non-null only on
-        // phase === "reveal", so the TV can interpolate a real hold countdown.
+        // phase === "reveal". Kept for TVs still running an older page; this one counts from secondsRemaining.
         revealEndsAt: string | null;
         leaderboard: ScreenLeaderboardEntry[] | null;
       };
@@ -124,6 +125,7 @@ export type VenueScreenState = (
         roundId: string | null;
         letter: string | null;
         categories: string[];
+        // Until the round ends, or the next one starts, to the millisecond. 0 = due, or not known.
         secondsRemaining: number;
         leaderboard: ScreenLeaderboardEntry[] | null;
       };
@@ -346,7 +348,7 @@ function toLeaderboard(entries: Array<{ rank?: number; username?: string | null;
 function secondsUntil(iso: string | null | undefined, nowMs: number): number {
   const targetMs = Date.parse(String(iso ?? ""));
   if (!Number.isFinite(targetMs)) return 0;
-  return Math.max(0, Math.ceil((targetMs - nowMs) / 1000));
+  return Math.max(0, (targetMs - nowMs) / 1000);
 }
 
 function mapCategoryBlitzRound(row: CategoryBlitzRoundRow): CategoryBlitzRound {
@@ -565,7 +567,7 @@ export function getLiveTriviaPregame(liveTrivia: LiveShowdownState, nowMs: numbe
 
 /**
  * Whether a game below the pre-game's last stretch (Crowd Sourced, Snatchphrase) could take the screen: not during a
- * Live Trivia game or the pre-game's last 15 minutes, which poll every second or two and never pay for those reads.
+ * Live Trivia game or the pre-game's last 15 minutes, which ask often and never pay for those reads.
  */
 export const snatchphraseCouldShow = (liveTrivia: LiveShowdownState, nowMs: number): boolean => {
   if (liveTrivia.isGameActive) return false;
@@ -713,7 +715,7 @@ const liveTriviaScreen = (
     ? "reveal"
     : "question";
 
-  const secondsRemaining = Math.max(0, Math.floor(Number(liveTrivia.secondsRemaining ?? 0)));
+  const secondsRemaining = liveTrivia.phaseEndsInMs / 1000;
   const picture = phase === "question" || phase === "reveal" ? liveTrivia.activeQuestion : null;
   // Security gate: only surface the correct answer during the reveal beat.
   // The engine already withholds `revealedAnswer` until answers lock

@@ -19,7 +19,6 @@ const render = (categories: string[]) =>
       letter: "M",
       categories,
       secondsRemaining: 60,
-      nowMs: 0,
       updatedAtMs: 0,
       roundId: "r1",
     }),

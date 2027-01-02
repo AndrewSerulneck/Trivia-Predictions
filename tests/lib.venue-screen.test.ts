@@ -69,6 +69,7 @@ function makeLiveQuestion(overrides: Record<string, unknown> = {}): VenueScreenS
     currentQuestionIndex: 7,
     activePhase: "answering",
     secondsRemaining: 42,
+    phaseEndsInMs: Number(overrides.secondsRemaining ?? 42) * 1000,
     activeQuestion: {
       id: "question-1",
       questionId: "slug-1",

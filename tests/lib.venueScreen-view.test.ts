@@ -40,6 +40,7 @@ import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import {
   getVenueScreenPollIntervalMs,
   isGoLiveTransition,
+  isSharedVenueScreenAnswer,
   LIVE_TRIVIA_PREGAME_LEAD_MS,
   LIVE_TRIVIA_PREGAME_PRIORITY_MS,
   parseVenueScreenDebugMode,
@@ -338,7 +339,8 @@ describe("the view parameter", () => {
     expect(route).toMatch(/countVenueScreenStateRequest\(\{\s*mode: screenState\.mode,\s*view,/);
     // Shared caching stays per URL, and `view` is in the URL: no Vary or cookie games.
     expect(route).not.toMatch(/Vary|cookies\(/);
-    expect(route).toMatch(/screenState\.mode === "waiting"\) &&\s*!debugMode/);
+    expect(route).toContain("isSharedVenueScreenAnswer(screenState.mode) && !debugMode");
+    expect((["idle", "squares", "bracket", "waiting", "live-trivia", "category-blitz", "live-trivia-pregame"] as const).filter(isSharedVenueScreenAnswer)).toEqual(["idle", "squares", "bracket", "waiting"]);
   });
 });
 

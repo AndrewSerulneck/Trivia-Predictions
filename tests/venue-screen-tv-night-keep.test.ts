@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VenueScreenClient } from "@/components/venue-screen/VenueScreenClient";
 import { TV_PRELOAD_REST_MS } from "@/lib/tvScreenPreload";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
-import { getVenueScreenPollIntervalMs } from "@/lib/venueScreenTiming";
+import { getVenueScreenPollIntervalMs, OVERDUE_POLL_MS } from "@/lib/venueScreenTiming";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { tvMenuKeys } from "./helpers/tvMenuKeys";
 
@@ -105,7 +105,7 @@ describe("the TV remembers a game night on screen (CR1.3)", () => {
     reply = (url) => (url.searchParams.get("keep") === "night" ? night : liveTrivia);
     await mount(liveTrivia);
     expect(requests).toHaveLength(0);
-    await advance(getVenueScreenPollIntervalMs(liveTrivia));
+    await advance(OVERDUE_POLL_MS);
     expect(keeps()).toEqual([true]);
     // The header's game chip says the night is on screen (its body loads on its own through next/dynamic).
     expect(document.body.textContent).toContain("Crowd Sourced");
@@ -128,7 +128,7 @@ describe("the TV remembers a game night on screen (CR1.3)", () => {
     requests = [];
     reply = (url) => (url.searchParams.get("keep") === "night" ? night : liveTrivia);
     await mount(liveTrivia);
-    await advance(getVenueScreenPollIntervalMs(liveTrivia));
+    await advance(OVERDUE_POLL_MS);
     expect(keeps()).toEqual([true]);
   });
 
@@ -136,7 +136,7 @@ describe("the TV remembers a game night on screen (CR1.3)", () => {
     mark();
     reply = () => liveTrivia;
     await mount(liveTrivia);
-    await advance(getVenueScreenPollIntervalMs(liveTrivia));
+    await advance(OVERDUE_POLL_MS);
     expect(keeps()).toEqual([true]);
     expect(window.localStorage.getItem(KEY)).toBeNull();
     await advance(getVenueScreenPollIntervalMs(liveTrivia));
@@ -147,7 +147,7 @@ describe("the TV remembers a game night on screen (CR1.3)", () => {
     mark();
     reply = () => null;
     await mount(liveTrivia);
-    await advance(getVenueScreenPollIntervalMs(liveTrivia));
+    await advance(OVERDUE_POLL_MS);
     await act(async () => {
       requests[0].answer({ ok: false, error: "boom" } as unknown as VenueScreenState);
       await vi.advanceTimersByTimeAsync(0);
@@ -158,7 +158,7 @@ describe("the TV remembers a game night on screen (CR1.3)", () => {
   it("another venue's marker is never sent", async () => {
     window.localStorage.setItem("hc:tv:night-on-screen:venue-2", JSON.stringify({ nightId: "n", atMs: Date.now() }));
     await mount(liveTrivia);
-    await advance(getVenueScreenPollIntervalMs(liveTrivia));
+    await advance(OVERDUE_POLL_MS);
     expect(keeps()).toEqual([false]);
   });
 

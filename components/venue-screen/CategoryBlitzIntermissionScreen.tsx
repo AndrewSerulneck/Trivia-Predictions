@@ -3,11 +3,7 @@ import type { VenueScreenState } from "@/lib/venueScreen";
 
 type CategoryBlitzState = Extract<VenueScreenState, { mode: "category-blitz" }>;
 
-type CategoryBlitzIntermissionScreenProps = {
-  state: CategoryBlitzState;
-  /** Parent's ticking clock (VenueScreenClient), for pure countdown interpolation. */
-  nowMs: number;
-};
+type CategoryBlitzIntermissionScreenProps = { state: CategoryBlitzState };
 
 // Category Blitz results / intermission (Prompt E, authored via Claude Web UI
 // + wired in). This backend only emits two non-round states — "intermission"
@@ -15,7 +11,7 @@ type CategoryBlitzIntermissionScreenProps = {
 // (countdown to the next round) and never passes "scoring" (there's no
 // distinct tallying state exposed here). Venue name is already shown by
 // VenueScreenClient's shared header.
-export function CategoryBlitzIntermissionScreen({ state, nowMs }: CategoryBlitzIntermissionScreenProps) {
+export function CategoryBlitzIntermissionScreen({ state }: CategoryBlitzIntermissionScreenProps) {
   const blitz = state.categoryBlitz;
 
   return (
@@ -28,7 +24,6 @@ export function CategoryBlitzIntermissionScreen({ state, nowMs }: CategoryBlitzI
         score: entry.points,
       }))}
       secondsRemaining={blitz.secondsRemaining}
-      nowMs={nowMs}
       updatedAtMs={state.updatedAt}
       roundId={blitz.roundId ?? undefined}
     />

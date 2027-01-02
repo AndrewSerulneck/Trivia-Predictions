@@ -1,8 +1,8 @@
 # TV games: smooth on a Fire Stick, a QR code during play, and schedules that show at once
 
-**Status (2027-01-01):** Phases 1 (speed readout, lab check), 2 (small question pictures) and 3 (lighter Live Trivia effects)
-done, committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_3_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree
-`.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 4.**
+**Status (2027-01-01):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects) and 4
+(quieter screen; its lab run and full test run must be repeated on mains power) committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_4_HANDOFF.md`. Branch
+`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: finish Phase 4's checks, then Phase 5.**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -238,6 +238,13 @@ The pre-game countdown's glow became a still gradient too. The twinkles stay unt
 
 **Done when:** those tests pass and a mocked three-question run in the browser changes screens on time.
 
+**As built, where it differs:** the TV keeps one estimate of the server's clock (`lib/tvServerClock.ts`) instead of an arrival time
+per answer, because idle answers are shared and can be 30 s old. `secondsRemaining` now carries fractions; phones still get whole
+seconds. A safety poll is skipped within 12 s of a change. Category Blitz's break keeps its 4 s pace (scores are still coming in)
+but lands on the next round. A question without its text, or a reveal without its answer, is asked about every second. The first
+request after a page opens mid-game comes within 1 s, since loading makes the countdown late. The closest-guess hold never
+affected the TV: its answer doesn't wait for the winner.
+
 ### Phase 5 — Lighter effects, the other games
 
 Apply Phase 3's rule to `TvLetterReveal`, `TvBlitzResults`, `SnatchphraseScreen` and `TvSnatchphraseBoard`, `crowdSourced/*`,
@@ -373,7 +380,12 @@ any real difference to Andrew.
 - The TV treats a live message as "ask again", never as information.
 - A new screen state is an extra field on a known mode, or is sent only to pages that say they understand it: TVs run old pages
   for days.
-- Countdowns count from when the answer arrived, never from the TV's clock against the server's.
+- Countdowns follow the server's clock, never the TV's date. A screen reads the time left with `useTvSecondsLeft`
+  (`components/venue-screen/useTvClock.ts`), in the smallest component that shows it: a passing second draws nothing else. No length
+  of a question or a break is written into the TV. Snatchphrase keeps its own clock (`useTvSecondsUntil`), which follows the same rule.
+- When the TV asks the server is decided only in `getVenueScreenPollIntervalMs` and `getVenueScreenRetryDelayMs`.
+- `AutoScaleToFit` measures when its `contentKey` changes, not on every render. Put everything that can change the content's size
+  in the key, and never the countdown.
 
 ## Open questions for Andrew
 

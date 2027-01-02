@@ -23,12 +23,17 @@ type TvQuestionMediaProps = {
   height: number;
   /** Space between the question text and the frame. */
   gap: number;
+  /** The file didn't load and the frame is gone. */
+  onFailed?: () => void;
 };
 
-export function TvQuestionMedia({ media, width, height, gap }: TvQuestionMediaProps) {
+export function TvQuestionMedia({ media, width, height, gap, onFailed }: TvQuestionMediaProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const url = media.url;
-  const fail = useCallback(() => setFailedUrl(url), [url]);
+  const fail = useCallback(() => {
+    setFailedUrl(url);
+    onFailed?.();
+  }, [onFailed, url]);
   const [readyUrl, setReadyUrl] = useState<string | null>(null);
   const show = useCallback(() => setReadyUrl(url), [url]);
   useEffect(() => {

@@ -39,11 +39,11 @@ function makeCategoryBlitzState(
 describe("Category Blitz venue screen components", () => {
   it("renders the active round with letter, categories, and countdown", () => {
     // Venue name is no longer rendered inside CategoryBlitzScreen — it's
-    // shown once by VenueScreenClient's shared header. nowMs === updatedAt
-    // so no time has "elapsed" locally.
+    // shown once by VenueScreenClient's shared header. Outside a
+    // display there is no clock, so no time has "elapsed".
     const state = makeCategoryBlitzState();
     const html = renderToStaticMarkup(
-      React.createElement(CategoryBlitzScreen, { state, nowMs: state.updatedAt })
+      React.createElement(CategoryBlitzScreen, { state })
     );
 
     // The board has no headline or labels (six-categories plan, Phase 2): the letter and the rows explain themselves.
@@ -68,7 +68,7 @@ describe("Category Blitz venue screen components", () => {
       ],
     });
     const html = renderToStaticMarkup(
-      React.createElement(CategoryBlitzIntermissionScreen, { state, nowMs: state.updatedAt })
+      React.createElement(CategoryBlitzIntermissionScreen, { state })
     );
 
     expect(html).toContain("Next round");
@@ -86,7 +86,7 @@ describe("Category Blitz venue screen components", () => {
       leaderboard: [{ rank: 1, username: "casey", points: 44 }],
     });
     const html = renderToStaticMarkup(
-      React.createElement(CategoryBlitzIntermissionScreen, { state, nowMs: state.updatedAt })
+      React.createElement(CategoryBlitzIntermissionScreen, { state })
     );
 
     expect(html).toContain("Round results");

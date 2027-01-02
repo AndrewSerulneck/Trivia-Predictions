@@ -7,6 +7,7 @@ import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
 import { OneShotShine } from "@/components/venue-screen/fx/MomentOverlays";
 import { pointIn, stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
 import { TV_APP_DOCK_LOW_REACH_PX } from "@/components/venue-screen/TvAppDock";
+import { useTvSecondsLeft, type TvCountdown } from "@/components/venue-screen/useTvClock";
 import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
 
 /* ------------------------------------------------------------------ *
@@ -37,10 +38,9 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  * "champion marker" accent (matching the Live Trivia round-break podium)
  * since brightness-only hierarchy within one hue doesn't separate well at
  * ten feet; 2nd/3rd stay in the fuchsia/violet family. (2) the countdown is
- * derived PURELY from `nowMs`/`updatedAtMs` props rather than a local
- * `Date.now()` timer, and the late-mount guard uses React's "adjust state
- * during render" pattern rather than a mutated ref — both required by this
- * project's stricter hooks lint (same fix as Prompts A, B, and D).
+ * drawn on its own from the display's clock (`useTvSecondsLeft`), and the
+ * late-mount guard uses React's "adjust state during render" pattern rather
+ * than a mutated ref, as this project's stricter hooks lint requires.
  * ------------------------------------------------------------------ */
 
 export type BlitzPhase = "scoring" | "results" | "next";
@@ -56,8 +56,6 @@ export type TvBlitzResultsProps = {
   letter: string;
   secondsRemaining: number;
   phase: BlitzPhase;
-  /** The parent's ticking clock (VenueScreenClient's `nowMs`). */
-  nowMs: number;
   /** Server timestamp the current state (incl. secondsRemaining) was computed at. */
   updatedAtMs: number;
   totalSeconds?: number;
@@ -132,7 +130,6 @@ export function TvBlitzResults({
   letter,
   secondsRemaining,
   phase,
-  nowMs,
   updatedAtMs,
   totalSeconds,
   maxRows = RESULTS_BOARD.rows,
@@ -147,12 +144,6 @@ export function TvBlitzResults({
     fx.burst({ key: `${roundId}:results:burst`, at: pointIn(winnerRowRef.current, 0.16), size: 320 * stageScale(), coins: 8, sparks: 18, gravity: false, sparkColors: ["#fde68a", "#f0abfc", "#e879f9"] });
   });
   const glyph = (letter ?? "").trim().slice(0, 1).toUpperCase();
-
-  /* Countdown interpolated purely from props (see file header). */
-  const elapsedSinceUpdate = Math.max(0, (nowMs - updatedAtMs) / 1000);
-  const live = Math.max(0, secondsRemaining - elapsedSinceUpdate);
-  const shown = Math.ceil(live - 0.001);
-  const clockColor = live <= 10 ? BRAND.amber : TEXT;
 
   /* Late-mount guard: if we come up partway through the results phase,
      land the board settled instead of re-cascading in front of the room.
@@ -188,7 +179,7 @@ export function TvBlitzResults({
         style={{ height: 10, background: `linear-gradient(90deg, ${BRAND.deep}, ${BRAND.mid} 60%, ${BRAND.glow})` }}
       />
 
-      <AutoScaleToFit className="relative flex flex-row" style={{ padding: B.padding, gap: B.gap }}>
+      <AutoScaleToFit contentKey={`${phase}:${ranked.map((entry) => entry.id).join("|")}`} className="flex flex-row" style={{ padding: B.padding, gap: B.gap }}>
         {/* ---- Left: phase title and the countdown ---- */}
         <div className="flex shrink-0 flex-col justify-between" style={{ width: B.leftWidth }}>
           <motion.h1
@@ -213,18 +204,7 @@ export function TvBlitzResults({
               scale: reduceMotion || phase !== "next" ? undefined : { duration: 1, repeat: Infinity, ease: "easeInOut" },
             }}
           >
-            <span
-              style={{
-                fontSize: B.digitsPx,
-                fontWeight: 900,
-                lineHeight: 1.15,
-                color: clockColor,
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              {shown}
-            </span>
-            <span style={{ fontSize: B.unitPx, fontWeight: 800, lineHeight: 1, color: clockColor }}>s</span>
+            <NextRoundClock secondsRemaining={secondsRemaining} updatedAtMs={updatedAtMs} />
           </motion.div>
         </div>
 
@@ -337,5 +317,26 @@ export function TvBlitzResults({
         </div>
       </AutoScaleToFit>
     </div>
+  );
+}
+
+function NextRoundClock(countdown: TvCountdown) {
+  const shown = useTvSecondsLeft(countdown);
+  const color = shown <= 10 ? BRAND.amber : TEXT;
+  return (
+    <>
+      <span
+        style={{
+          fontSize: RESULTS_BOARD.digitsPx,
+          fontWeight: 900,
+          lineHeight: 1.15,
+          color,
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {shown}
+      </span>
+      <span style={{ fontSize: RESULTS_BOARD.unitPx, fontWeight: 800, lineHeight: 1, color }}>s</span>
+    </>
   );
 }

@@ -3,8 +3,9 @@
 import { useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
-import { EdgeGlow } from "@/components/venue-screen/fx/MomentOverlays";
 import { stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
+import { TvLastSecondsEdge } from "@/components/venue-screen/TvLastSecondsEdge";
+import { useTvSecondsLeft, type TvCountdown } from "@/components/venue-screen/useTvClock";
 import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
 
 /* ------------------------------------------------------------------ *
@@ -21,19 +22,14 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  * codebase's actual Category Blitz brand identity — fuchsia → violet
  * (see lib/venueScreenBrand.ts; the pre-existing venue screen had the same
  * emerald/brand mismatch, corrected in the Phase 2 rebrand). (2) the
- * countdown is derived PURELY from `nowMs`/`updatedAtMs` props rather than
- * a local `Date.now()` timer, and the "first seen total" is tracked via
- * React's "adjust state during render" pattern rather than a mutated ref —
- * both required by this project's stricter hooks lint (same fix as Prompts
- * A and B).
+ * countdown runs on the display's clock (`useTvSecondsLeft`) inside the timer
+ * ring and the edge glow, so a passing second never draws the board again.
  * ------------------------------------------------------------------ */
 
 export type TvLetterRevealProps = {
   letter: string;
   categories: string[];
   secondsRemaining: number;
-  /** The parent's ticking clock (VenueScreenClient's `nowMs`). */
-  nowMs: number;
   /** Server timestamp the current state (incl. secondsRemaining) was computed at. */
   updatedAtMs: number;
   /** Distinguishes rounds that reuse the same letter. */
@@ -98,7 +94,6 @@ export function TvLetterReveal({
   letter,
   categories,
   secondsRemaining,
-  nowMs,
   updatedAtMs,
   roundId,
   totalSeconds,
@@ -113,25 +108,6 @@ export function TvLetterReveal({
     fx.burst({ key: `${roundId}:burst`, at: impactRef.current, size: 520 * stageScale(), coins: 0, sparks: 34, sparkColors: ["#f0abfc", "#e879f9", "#c4b5fd", "#fdf4ff"] });
   });
   const glyph = (letter ?? "").trim().slice(0, 1).toUpperCase();
-
-  /* Countdown interpolated purely from props (see file header). */
-  const elapsedSinceUpdate = Math.max(0, (nowMs - updatedAtMs) / 1000);
-  const live = Math.max(0, secondsRemaining - elapsedSinceUpdate);
-  const shown = Math.ceil(live - 0.001);
-  const tone = urgency(live);
-
-  /* Timer length: explicit prop, else the first value seen for this reveal.
-     Adjusted during render (React's blessed pattern) rather than a mutated
-     ref, per this project's hooks lint. */
-  const [span, setSpan] = useState(() => ({
-    key: revealKey,
-    total: totalSeconds ?? Math.max(1, secondsRemaining),
-  }));
-  if (span.key !== revealKey) {
-    setSpan({ key: revealKey, total: totalSeconds ?? Math.max(1, secondsRemaining) });
-  }
-  const total = Math.max(totalSeconds ?? span.total, live, 1);
-  const active = Math.ceil(Math.min(1, live / total) * SEGMENTS);
 
   const list = useMemo(() => categories.slice(0, 12), [categories]);
   const crowded = list.length > BOARD.singleColumnMax;
@@ -178,11 +154,12 @@ export function TvLetterReveal({
           : null}
       </div>
 
-      {/* Last 5 s: the stage edge breathes in the timer's colour. */}
-      {live > 0 && live <= 5 ? <EdgeGlow color={tone.main} /> : null}
+      {/* Last 5 s: the stage edge lights up in the timer's colour. */}
+      <TvLastSecondsEdge secondsRemaining={secondsRemaining} updatedAtMs={updatedAtMs} color={urgency(1).main} />
 
       <AutoScaleToFit
-        className="relative flex"
+        contentKey={`${revealKey}:${list.join("|")}`}
+        className="flex"
         style={{ padding: `${BOARD.padTop}px ${BOARD.padX}px ${BOARD.padBottom}px`, gap: BOARD.gap }}
       >
         {/* ---- Left: the letter, then the clock ---- */}
@@ -226,7 +203,13 @@ export function TvLetterReveal({
             </div>
           </motion.div>
 
-          <TimerRing active={active} shown={shown} tone={tone} reduceMotion={!!reduceMotion} revealKey={revealKey} />
+          <TimerRing
+            secondsRemaining={secondsRemaining}
+            updatedAtMs={updatedAtMs}
+            totalSeconds={totalSeconds}
+            reduceMotion={!!reduceMotion}
+            revealKey={revealKey}
+          />
         </div>
 
         {/* ---- Right: the category prompts, one column of six ---- */}
@@ -313,18 +296,17 @@ export function TvLetterReveal({
 /* ------------------------------ ring ------------------------------ */
 
 function TimerRing({
-  active,
-  shown,
-  tone,
+  secondsRemaining,
+  updatedAtMs,
+  totalSeconds,
   reduceMotion,
   revealKey,
-}: {
-  active: number;
-  shown: number;
-  tone: { main: string; glow: string };
-  reduceMotion: boolean;
-  revealKey: string;
-}) {
+}: TvCountdown & { totalSeconds?: number; reduceMotion: boolean; revealKey: string }) {
+  const shown = useTvSecondsLeft({ secondsRemaining, updatedAtMs });
+  // Timer length: explicit prop, else the first value seen. The panel mounts anew with each round.
+  const [firstSeen] = useState(Math.ceil(secondsRemaining));
+  const active = Math.ceil(Math.min(1, shown / Math.max(totalSeconds ?? firstSeen, shown, 1)) * SEGMENTS);
+  const tone = urgency(shown);
   const size = BOARD.timer;
   const c = size / 2;
   const rInner = 148;

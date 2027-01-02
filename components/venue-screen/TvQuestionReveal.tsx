@@ -1,13 +1,15 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { memo, useState } from "react";
+import { memo, useCallback, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { enterFrom } from "@/components/venue-screen/fx/enter";
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
-import { EdgeGlow, LightStreak } from "@/components/venue-screen/fx/MomentOverlays";
+import { LightStreak } from "@/components/venue-screen/fx/MomentOverlays";
 import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { useFxMoment } from "@/components/venue-screen/fx/useFx";
+import { TvLastSecondsEdge } from "@/components/venue-screen/TvLastSecondsEdge";
+import { useTvSecondsLeft, type TvCountdown } from "@/components/venue-screen/useTvClock";
 import { SCREEN_COLORS, SCREEN_EASE as ease } from "@/lib/venueScreenBrand";
 import { questionType } from "@/lib/tvType";
 import { TvQuestionMedia } from "@/components/venue-screen/TvQuestionMedia";
@@ -21,11 +23,8 @@ import type { QuestionMedia } from "@/lib/questionMedia";
  * reveal identity (question + round) changes, never on a same-question poll.
  * Authored via Claude Web UI (Prompt A), integrated into the venue screen.
  *
- * The countdown is derived PURELY from `nowMs`/`updatedAtMs` (both plain
- * numbers already ticking once a second in VenueScreenClient) rather than
- * calling `Date.now()` locally — this project's stricter hooks lint forbids
- * impure calls during render, so the interpolation reuses the parent's
- * existing clock instead of each panel running its own timer.
+ * Only the ring and the edge glow read the clock (`useTvSecondsLeft`), so a
+ * passing second never draws the question again.
  *
  * Kept light for TV sticks (docs/tv-live-game-polish-plan.md Phase 3): the
  * question arrives as one block, and once it has, only the ring's lit part
@@ -38,8 +37,6 @@ export type TvQuestionRevealProps = {
   roundNumber: number;
   totalRounds: number;
   secondsRemaining: number;
-  /** The parent's ticking clock (VenueScreenClient's `nowMs`). */
-  nowMs: number;
   /** Server timestamp the current state (incl. secondsRemaining) was computed at. */
   updatedAtMs: number;
   /** Stable id for the question. Falls back to the question text. */
@@ -69,7 +66,6 @@ export function TvQuestionReveal({
   roundNumber,
   totalRounds,
   secondsRemaining,
-  nowMs,
   updatedAtMs,
   questionId,
   totalSeconds,
@@ -85,29 +81,9 @@ export function TvQuestionReveal({
      identically to a prop change. No lifecycle assumptions anywhere. */
   const revealKey = `${questionId ?? question}::${roundNumber}::${media?.url ?? ""}`;
 
-  /* Countdown interpolated purely from props: how much wall-clock time has
-     passed since the server computed `secondsRemaining`, per the parent's
-     own ticking clock. No local timer, no impure calls during render. */
-  const elapsedSinceUpdate = Math.max(0, (nowMs - updatedAtMs) / 1000);
-  const live = Math.max(0, secondsRemaining - elapsedSinceUpdate);
-
-  /* Timer length: explicit prop, else the first value seen for this reveal.
-     Adjusted during render (React's blessed pattern for "reset derived state
-     when a key changes") rather than a mutated ref, which this project's
-     stricter hooks lint forbids reading/writing during render. */
-  const [span, setSpan] = useState(() => ({
-    key: revealKey,
-    total: totalSeconds ?? Math.max(1, secondsRemaining),
-  }));
-  if (span.key !== revealKey) {
-    setSpan({ key: revealKey, total: totalSeconds ?? Math.max(1, secondsRemaining) });
-  }
-  const total = Math.max(totalSeconds ?? span.total, live, 1);
-
-  const fraction = Math.min(1, live / total);
-  const active = Math.ceil(fraction * SEGMENTS);
-  const tone = urgency(live);
-  const shown = Math.ceil(live - 0.001);
+  // A picture that fails to load gives its room back to the text.
+  const [failedMedia, setFailedMedia] = useState<string | null>(null);
+  const onMediaFailed = useCallback(() => setFailedMedia(media?.url ?? null), [media?.url]);
 
   const type = questionType(question.length, Boolean(media));
 
@@ -126,14 +102,14 @@ export function TvQuestionReveal({
         }}
       />
 
-      {/* Moments: a light streak when the question appears; the stage edge breathes in the last 5 s. */}
+      {/* Moments: a light streak when the question appears; the stage edge lights up for the last 5 s. */}
       {streak ? <LightStreak color="rgba(103,232,249,0.55)" /> : null}
-      {live > 0 && live <= 5 ? <EdgeGlow color={tone.main} /> : null}
+      <TvLastSecondsEdge secondsRemaining={secondsRemaining} updatedAtMs={updatedAtMs} color={urgency(1).main} />
 
       {/* Top accent bar */}
       <div className="absolute inset-x-0 top-0" style={{ height: 10, background: GRADIENT }} />
 
-      <AutoScaleToFit key={revealKey} className="relative flex flex-col" style={{ padding: "78px 96px 64px" }}>
+      <AutoScaleToFit key={revealKey} contentKey={`${category}:${totalRounds}:${failedMedia ?? ""}`} className="flex flex-col" style={{ padding: "78px 96px 64px" }}>
         {/* ---- Header: category chip, round counter, countdown ring ---- */}
         <div className="flex items-start justify-between" style={{ gap: 64 }}>
           <div className="flex flex-col" style={{ gap: 28 }}>
@@ -186,9 +162,9 @@ export function TvQuestionReveal({
           </div>
 
           <CountdownRing
-            active={active}
-            shown={shown}
-            tone={tone}
+            secondsRemaining={secondsRemaining}
+            updatedAtMs={updatedAtMs}
+            totalSeconds={totalSeconds}
             still={still}
           />
         </div>
@@ -215,7 +191,7 @@ export function TvQuestionReveal({
               {...enterFrom({ x: 48 }, still)}
               transition={{ duration: 0.6, ease, delay: 0.22 }}
             >
-              <TvQuestionMedia media={media} width={920} height={690} gap={72} />
+              <TvQuestionMedia media={media} width={920} height={690} gap={72} onFailed={onMediaFailed} />
             </motion.div>
           ) : null}
         </div>
@@ -280,16 +256,16 @@ const RingTicks = memo(function RingTicks({ active, color, glow }: { active: num
 });
 
 function CountdownRing({
-  active,
-  shown,
-  tone,
+  secondsRemaining,
+  updatedAtMs,
+  totalSeconds,
   still,
-}: {
-  active: number;
-  shown: number;
-  tone: { key: string; main: string; glow: string };
-  still: boolean;
-}) {
+}: TvCountdown & { totalSeconds?: number; still: boolean }) {
+  const shown = useTvSecondsLeft({ secondsRemaining, updatedAtMs });
+  // Timer length: explicit prop, else the first value seen. The ring mounts anew with each question.
+  const [firstSeen] = useState(Math.ceil(secondsRemaining));
+  const active = Math.ceil(Math.min(1, shown / Math.max(totalSeconds ?? firstSeen, shown, 1)) * SEGMENTS);
+  const tone = urgency(shown);
   // Last 5 s: the number beats once a second, and nothing else in the ring moves. Reduced motion holds still.
   const beats = tone.key === "critical" && !still && shown > 0;
 

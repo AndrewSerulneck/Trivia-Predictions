@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useReducedMotionAfterHydration } from "@/components/venue-screen/fx/useReducedMotionAfterHydration";
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
@@ -11,6 +11,7 @@ import { stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/u
 import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
 import { questionType } from "@/lib/tvType";
 import { TvQuestionMedia } from "@/components/venue-screen/TvQuestionMedia";
+import { useTvSecondsLeft, type TvCountdown } from "@/components/venue-screen/useTvClock";
 import type { QuestionMedia } from "@/lib/questionMedia";
 
 /* ------------------------------------------------------------------ *
@@ -35,9 +36,9 @@ import type { QuestionMedia } from "@/lib/questionMedia";
  * rather than kept as a verbatim copy) so the two can't drift apart.
  *
  * Authored via Claude Web UI (Prompt I). Purity fix applied for wiring
- * parity with the rest of this screen: the countdown/hold rail is derived
- * PURELY from `nowMs`/`updatedAtMs` props (not a local `Date.now()` timer),
- * and the late-mount guard uses React's "adjust state during render"
+ * parity with the rest of this screen: the hold rail counts down on the
+ * display's clock (`useTvSecondsLeft`) in its own component, so a passing
+ * second draws nothing else; the late-mount guard uses React's "adjust state during render"
  * pattern rather than a mutated ref — same fix as Prompts A, B, D, and E.
  * ------------------------------------------------------------------ */
 
@@ -46,8 +47,6 @@ export type TvAnswerRevealProps = {
   correctAnswer: string;
   roundNumber: number;
   secondsRemaining: number;
-  /** The parent's ticking clock (VenueScreenClient's `nowMs`). */
-  nowMs: number;
   /** Server timestamp the current state (incl. secondsRemaining) was computed at. */
   updatedAtMs: number;
   questionId?: string | number;
@@ -78,7 +77,6 @@ export function TvAnswerReveal({
   correctAnswer,
   roundNumber,
   secondsRemaining,
-  nowMs,
   updatedAtMs,
   questionId,
   totalRounds,
@@ -98,11 +96,6 @@ export function TvAnswerReveal({
     fx.burst({ key: `${gameId}:${roundNumber}:reveal:burst`, at: badgeRef.current, size: 460 * stageScale(), coins: 10, sparks: 26, shockwave: true, sparkColors: ["#6ee7b7", "#34d399", "#67e8f9", "#fde68a"] });
   });
 
-  /* Depletion interpolated purely from props (see file header). */
-  const elapsedSinceUpdate = Math.max(0, (nowMs - updatedAtMs) / 1000);
-  const live = Math.max(0, secondsRemaining - elapsedSinceUpdate);
-  const shown = Math.ceil(live - 0.001);
-
   /* Hold length + late-mount guard, both adjusted during render (React's
      blessed pattern) rather than mutated refs, per this project's hooks lint. */
   const [span, setSpan] = useState(() => ({
@@ -114,8 +107,6 @@ export function TvAnswerReveal({
     const total = totalSeconds ?? Math.max(1, secondsRemaining);
     setSpan({ key: revealKey, total, late: secondsRemaining < total - 2.5 });
   }
-  const total = Math.max(totalSeconds ?? span.total, live, 1);
-  const fraction = Math.min(1, live / total);
   const settled = reduceMotion || span.late;
   // Whether the one-shot bloom exists: hydration-safe (see useReducedMotionAfterHydration).
   const hideMotionOnly = useReducedMotionAfterHydration();
@@ -123,7 +114,9 @@ export function TvAnswerReveal({
 
   const qType = questionType(question.length, Boolean(media));
   const aSize = answerType(correctAnswer.length);
-  const railColor = live <= 3 ? SCREEN_COLORS.amber500 : EMERALD.light;
+  // A picture that fails to load gives its room back to the text.
+  const [failedMedia, setFailedMedia] = useState<string | null>(null);
+  const onMediaFailed = useCallback(() => setFailedMedia(media?.url ?? null), [media?.url]);
 
   const T = { eyebrow: 0.32, answer: 0.46, underline: 0.78 };
 
@@ -163,7 +156,7 @@ export function TvAnswerReveal({
         />
       )}
 
-      <AutoScaleToFit className="relative flex flex-col" style={{ padding: "64px 110px 92px" }}>
+      <AutoScaleToFit contentKey={`${revealKey}:${correctAnswer}:${category}:${nextLabel}:${failedMedia ?? ""}`} className="flex flex-col" style={{ padding: "64px 110px 92px" }}>
         {/* ---- Header ---- */}
         <motion.div
           className="flex items-center justify-between"
@@ -258,7 +251,7 @@ export function TvAnswerReveal({
               {...enterFrom({ scale: 0.94 }, settled)}
               transition={{ duration: 0.5, ease: EASE, delay: 0.2 }}
             >
-              <TvQuestionMedia media={media} width={720} height={540} gap={64} />
+              <TvQuestionMedia media={media} width={720} height={540} gap={64} onFailed={onMediaFailed} />
             </motion.div>
           ) : null}
         </div>
@@ -269,26 +262,54 @@ export function TvAnswerReveal({
           {...enterFrom({ y: 22 }, settled)}
           transition={{ duration: 0.5, ease: EASE, delay: 0.95 }}
         >
-          <div className="flex items-baseline justify-between" style={{ marginBottom: 14 }}>
-            <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: "0.3em", textTransform: "uppercase", color: "#94a3b8" }}>
-              {nextLabel}
-            </span>
-            <span style={{ fontSize: 46, fontWeight: 900, color: railColor, fontVariantNumeric: "tabular-nums" }}>{shown}s</span>
-          </div>
-          <div className="relative overflow-hidden" style={{ height: 10, borderRadius: 999, background: "rgba(148,163,184,0.16)" }}>
-            <div
-              className="absolute inset-0 origin-left"
-              style={{
-                transform: `scaleX(${fraction})`,
-                borderRadius: 999,
-                background: `linear-gradient(90deg, ${railColor}, ${SCREEN_COLORS.cyan400})`,
-                transition: reduceMotion ? "none" : "transform 120ms linear",
-              }}
-            />
-          </div>
+          <HoldRail
+            key={revealKey}
+            nextLabel={nextLabel}
+            secondsRemaining={secondsRemaining}
+            updatedAtMs={updatedAtMs}
+            totalSeconds={totalSeconds ?? span.total}
+            still={Boolean(reduceMotion)}
+          />
         </motion.div>
       </AutoScaleToFit>
     </div>
+  );
+}
+
+/* ---------------------------- rail ---------------------------- */
+
+function HoldRail({
+  nextLabel,
+  secondsRemaining,
+  updatedAtMs,
+  totalSeconds,
+  still,
+}: TvCountdown & { nextLabel: string; totalSeconds: number; still: boolean }) {
+  const shown = useTvSecondsLeft({ secondsRemaining, updatedAtMs });
+  const fraction = Math.min(1, shown / Math.max(totalSeconds, 1));
+  const color = shown <= 3 ? SCREEN_COLORS.amber500 : EMERALD.light;
+  return (
+    <>
+      <div className="flex items-baseline justify-between" style={{ marginBottom: 14 }}>
+        <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: "0.3em", textTransform: "uppercase", color: "#94a3b8" }}>
+          {nextLabel}
+        </span>
+        <span style={{ fontSize: 46, fontWeight: 900, color, fontVariantNumeric: "tabular-nums" }}>{shown}s</span>
+      </div>
+      <div className="relative overflow-hidden" style={{ height: 10, borderRadius: 999, background: "rgba(148,163,184,0.16)" }}>
+        <div
+          // Its own transform transition: measuring must not set it off (AutoScaleToFit).
+          data-fit-keep=""
+          className="absolute inset-0 origin-left"
+          style={{
+            transform: `scaleX(${fraction})`,
+            borderRadius: 999,
+            background: `linear-gradient(90deg, ${color}, ${SCREEN_COLORS.cyan400})`,
+            transition: still ? "none" : "transform 120ms linear",
+          }}
+        />
+      </div>
+    </>
   );
 }
 

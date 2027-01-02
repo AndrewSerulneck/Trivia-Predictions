@@ -3,16 +3,12 @@ import type { VenueScreenState } from "@/lib/venueScreen";
 
 type LiveTriviaState = Extract<VenueScreenState, { mode: "live-trivia" }>;
 
-type LiveTriviaScreenProps = {
-  state: LiveTriviaState;
-  /** Parent's ticking clock (VenueScreenClient), for pure countdown interpolation. */
-  nowMs: number;
-};
+type LiveTriviaScreenProps = { state: LiveTriviaState };
 
 // Live Trivia question view (Prompt A, authored via Claude Web UI + wired in).
 // Venue name is already shown by VenueScreenClient's header — this panel owns
 // only the question/category/round/timer content.
-export function LiveTriviaScreen({ state, nowMs }: LiveTriviaScreenProps) {
+export function LiveTriviaScreen({ state }: LiveTriviaScreenProps) {
   const live = state.liveTrivia;
 
   return (
@@ -23,7 +19,6 @@ export function LiveTriviaScreen({ state, nowMs }: LiveTriviaScreenProps) {
         roundNumber={live.roundNumber ?? 1}
         totalRounds={live.totalRounds}
         secondsRemaining={live.secondsRemaining}
-        nowMs={nowMs}
         updatedAtMs={state.updatedAt}
         gameId={live.gameId}
         media={live.media}

@@ -41,7 +41,7 @@ const inactiveLive = (scheduled = true): VenueScreenSelectionInput["liveTrivia"]
 const activeLive = (): VenueScreenSelectionInput["liveTrivia"] =>
   ({
     isGameActive: true, scheduleId: "sched-1", occurrenceDate: "2026-07-02", totalRounds: 4, currentRound: 1,
-    activePhase: "answering", secondsRemaining: 30, activeQuestion: null, revealedAnswer: null, isFinalResultsWindow: false,
+    activePhase: "answering", secondsRemaining: 30, phaseEndsInMs: 30_000, activeQuestion: null, revealedAnswer: null, isFinalResultsWindow: false,
     currentRoundCategory: "History", leaderboard: null,
   }) as VenueScreenSelectionInput["liveTrivia"];
 

@@ -106,7 +106,7 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
         }}
       />
 
-      <AutoScaleToFit className="relative">
+      <AutoScaleToFit contentKey={`${revealKey}:${venueName}:${ranked.map((entry) => entry.id).join("|")}`}>
         {/* ---- Header ---- */}
         <div className="relative flex items-start justify-between" style={{ padding: "28px 96px 0" }}>
           <motion.div

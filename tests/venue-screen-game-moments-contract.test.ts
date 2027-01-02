@@ -36,7 +36,8 @@ describe("question appears", () => {
   it("streaks once per game round and lights the edge in the last 5 s", () => {
     expect(q).toContain("useFxMoment(gameId ? `${gameId}:${roundNumber}` : null)");
     expect(q).toContain("<LightStreak");
-    expect(q).toContain("live > 0 && live <= 5 ? <EdgeGlow");
+    expect(q).toContain("<TvLastSecondsEdge");
+    expect(read("TvLastSecondsEdge.tsx")).toContain("left > 0 && left <= 5");
   });
   it("in the last 5 s only the number beats, not the ring (docs/tv-live-game-polish-plan.md Phase 3)", () => {
     expect(q).toContain('const beats = tone.key === "critical" && !still && shown > 0;');
@@ -94,7 +95,7 @@ describe("letter slam", () => {
     expect(l).not.toContain("spoke-");
   });
   it("breathes the edge and beats the ring in the last 5 s", () => {
-    expect(l).toContain("live > 0 && live <= 5 ? <EdgeGlow");
+    expect(l).toContain("<TvLastSecondsEdge");
     expect(l).toContain("critical ? { scale: [1, 1.06, 1, 1.035, 1] }");
   });
 });

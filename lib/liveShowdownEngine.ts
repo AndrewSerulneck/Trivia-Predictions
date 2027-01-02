@@ -165,6 +165,8 @@ type LiveShowdownActiveState = {
   currentQuestionIndex: number | null;
   activePhase: LiveShowdownPhase;
   secondsRemaining: number;
+  /** The same, to the millisecond: the venue display asks again right when the phase ends. */
+  phaseEndsInMs: number;
   activeQuestion: LiveShowdownQuestionPublic | null;
   revealedAnswer: string | null;
   viewerResult: LiveShowdownViewerResult | null;
@@ -2862,7 +2864,7 @@ export async function getLiveShowdownState(
 
   let activePhase: LiveShowdownPhase;
   let currentQuestionIndex: number | null = null;
-  let secondsRemaining = 1;
+  let phaseEndsInMs: number;
   let activeQuestion: LiveShowdownQuestionInternal | null = null;
   let revealedAnswer: string | null = null;
   let viewerResult: LiveShowdownViewerResult | null = null;
@@ -2874,10 +2876,10 @@ export async function getLiveShowdownState(
     currentQuestionIndex = questionIndex;
     if (elapsedInQuestionMs < ANSWERING_MS) {
       activePhase = "answering";
-      secondsRemaining = Math.max(1, Math.ceil((ANSWERING_MS - elapsedInQuestionMs) / 1000));
+      phaseEndsInMs = ANSWERING_MS - elapsedInQuestionMs;
     } else {
       activePhase = "rest_warning";
-      secondsRemaining = Math.max(1, Math.ceil((QUESTION_BLOCK_MS - elapsedInQuestionMs) / 1000));
+      phaseEndsInMs = QUESTION_BLOCK_MS - elapsedInQuestionMs;
     }
 
     activeQuestion = await loadSessionQuestion(active.id, currentRound, questionIndex, occurrenceDate);
@@ -2895,7 +2897,7 @@ export async function getLiveShowdownState(
     }
   } else {
     activePhase = "mid_game_break";
-    secondsRemaining = Math.max(1, Math.ceil((ROUND_MS - roundElapsedMs) / 1000));
+    phaseEndsInMs = ROUND_MS - roundElapsedMs;
 
     const previousQuestion = await loadSessionQuestion(active.id, currentRound, QUESTIONS_PER_ROUND, occurrenceDate);
     revealedAnswer = previousQuestion?.correctAnswer ?? null;
@@ -2951,7 +2953,8 @@ export async function getLiveShowdownState(
     currentRound,
     currentQuestionIndex,
     activePhase,
-    secondsRemaining,
+    secondsRemaining: Math.max(1, Math.ceil(phaseEndsInMs / 1000)),
+    phaseEndsInMs,
     activeQuestion: toPublicQuestion(activeQuestion, activePhase !== "answering"),
     revealedAnswer,
     viewerResult,

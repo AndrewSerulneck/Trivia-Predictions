@@ -7,6 +7,7 @@ import { enterFrom } from "@/components/venue-screen/fx/enter";
 import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { pointIn, stageScale, useFx } from "@/components/venue-screen/fx/useFx";
 import { EmptyBoard } from "@/components/venue-screen/TvEmptyBoard";
+import { useTvSecondsLeft, type TvCountdown } from "@/components/venue-screen/useTvClock";
 import { SCREEN_COLORS, SCREEN_EASE as EASE, getPodiumAccent, withAlpha } from "@/lib/venueScreenBrand";
 
 /* ------------------------------------------------------------------ *
@@ -17,14 +18,12 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE, getPodiumAccent, withAlpha } from "
  *   - The title, clock and list fade and slide in ONCE per round (keyed on round).
  *   - Leaderboard rows stay mounted across polls so framer-motion `layout`
  *     can slide them to new places, and only when the order changes: without
- *     `layoutDependency` it measures every row on every clock tick.
+ *     `layoutDependency` it measures every row on every answer.
  *
  * Authored via Claude Web UI (Prompt B), integrated into the venue screen.
- * The countdown is derived PURELY from `nowMs`/`updatedAtMs` (both plain
- * numbers already ticking once a second in VenueScreenClient) rather than
- * calling `Date.now()` locally, as this project's hooks lint requires (see
- * TvQuestionReveal). Nothing loops: a TV stick holds this screen for minutes
- * (docs/tv-live-game-polish-plan.md Phase 3).
+ * Only the clock itself is drawn again as the seconds pass
+ * (`useTvSecondsLeft`). Nothing loops: a TV stick holds this screen for
+ * minutes (docs/tv-live-game-polish-plan.md Phases 3 and 4).
  * ------------------------------------------------------------------ */
 
 export type LeaderboardEntry = {
@@ -39,8 +38,6 @@ export type TvRoundBreakProps = {
   roundNumber: number;
   leaderboard: LeaderboardEntry[];
   secondsRemaining: number;
-  /** The parent's ticking clock (VenueScreenClient's `nowMs`). */
-  nowMs: number;
   /** Server timestamp the current state (incl. secondsRemaining) was computed at. */
   updatedAtMs: number;
   totalRounds?: number;
@@ -72,7 +69,6 @@ export function TvRoundBreak({
   roundNumber,
   leaderboard,
   secondsRemaining,
-  nowMs,
   updatedAtMs,
   totalRounds,
   maxRows = 8,
@@ -81,12 +77,6 @@ export function TvRoundBreak({
   const reduceMotion = useReducedMotion();
   const still = Boolean(reduceMotion);
   const fx = useFx();
-
-  /* Countdown interpolated purely from props (see file header). */
-  const elapsedSinceUpdate = Math.max(0, (nowMs - updatedAtMs) / 1000);
-  const live = Math.max(0, secondsRemaining - elapsedSinceUpdate);
-  const shown = Math.ceil(live - 0.001);
-  const tone = urgency(live);
 
   const ranked = useMemo(
     () => [...leaderboard].sort((a, b) => b.score - a.score).slice(0, maxRows),
@@ -127,7 +117,7 @@ export function TvRoundBreak({
 
       <div className="absolute inset-x-0 top-0" style={{ height: 10, background: GRADIENT }} />
 
-      <AutoScaleToFit className="relative flex flex-col" style={{ padding: "40px 96px 36px" }}>
+      <AutoScaleToFit contentKey={`${roundNumber}:${totalRounds}:${order}`} className="flex flex-col" style={{ padding: "40px 96px 36px" }}>
         {/* ---- Title + countdown ---- */}
         <div className="flex items-start justify-between" style={{ gap: 56 }}>
           <div key={`title-${roundNumber}`}>
@@ -185,22 +175,7 @@ export function TvRoundBreak({
             >
               Next round in
             </span>
-            <div className="relative flex items-baseline" style={{ gap: 14, marginTop: 6 }}>
-              <StillGlow color={`${tone.glow}2e`} inset="-34px -50px" />
-              <span
-                className="relative"
-                style={{
-                  fontSize: 112,
-                  fontWeight: 900,
-                  lineHeight: 0.9,
-                  color: tone.main,
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                {shown}
-              </span>
-              <span style={{ fontSize: 40, fontWeight: 800, color: "#94a3b8" }}>s</span>
-            </div>
+            <BreakClock secondsRemaining={secondsRemaining} updatedAtMs={updatedAtMs} />
           </motion.div>
         </div>
 
@@ -295,6 +270,29 @@ export function TvRoundBreak({
           </AnimatePresence>
         </motion.div>
       </AutoScaleToFit>
+    </div>
+  );
+}
+
+function BreakClock(countdown: TvCountdown) {
+  const shown = useTvSecondsLeft(countdown);
+  const tone = urgency(shown);
+  return (
+    <div className="relative flex items-baseline" style={{ gap: 14, marginTop: 6 }}>
+      <StillGlow color={`${tone.glow}2e`} inset="-34px -50px" />
+      <span
+        className="relative"
+        style={{
+          fontSize: 112,
+          fontWeight: 900,
+          lineHeight: 0.9,
+          color: tone.main,
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {shown}
+      </span>
+      <span style={{ fontSize: 40, fontWeight: 800, color: "#94a3b8" }}>s</span>
     </div>
   );
 }
