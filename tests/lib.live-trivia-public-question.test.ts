@@ -85,7 +85,7 @@ describe("the question a phone receives", () => {
       const { text, question } = await responseAt(seconds);
       expect(question).toMatchObject({
         imageUrl: `/question-media/${manifest[link].file}`,
-        imageCredit: "Map: Natural Earth / U.S. Census",
+        imageCredit: "Wikimedia Commons",
         imageFit: "contain",
       });
       expect(text).not.toMatch(/\/maps\/|texas/i);

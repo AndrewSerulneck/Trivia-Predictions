@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { TvCsClosingFrame } from "@/components/venue-screen/crowdSourced/TvCsClosingFrame";
+import { move } from "@/components/venue-screen/fx/enter";
 import { useTvCsPlay } from "@/components/venue-screen/crowdSourced/useTvCsPlay";
 import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
 import type { CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
@@ -38,8 +39,7 @@ export const TvCsClosingReveal = ({ tv }: { tv: CrowdSourcedTvGame }) => {
                         initial={false}
                         animate={{
                           opacity: i >= shot.shown ? 0 : shot.dimmed && !row.best ? 0.55 : 1,
-                          y: i >= shot.shown ? 24 : 0,
-                          scale: lifted ? 1.05 : 1,
+                          transform: move({ y: i >= shot.shown ? 24 : 0, scale: lifted ? 1.05 : 1 }),
                         }}
                         transition={{ duration: 0.42, ease: SCREEN_EASE }}
                         className="relative flex items-center gap-4 rounded-[20px] border-[3px] px-[26px]"
@@ -80,8 +80,8 @@ export const TvCsClosingReveal = ({ tv }: { tv: CrowdSourcedTvGame }) => {
             return points ? (
               <div key={team} className="absolute" style={{ left: 0, top: 0, zIndex: 9 }}>
                 <motion.div
-                  initial={{ x: COLUMN_X[team], y: from, scale: 0.8, opacity: 0 }}
-                  animate={{ x: SCORE_AT[team].x, y: SCORE_AT[team].y, scale: 1, opacity: 1 }}
+                  initial={{ transform: move({ x: COLUMN_X[team], y: from, scale: 0.8 }), opacity: 0 }}
+                  animate={{ transform: move(SCORE_AT[team]), opacity: 1 }}
                   transition={{ duration: 0.9, ease: SCREEN_EASE }}
                 >
                   <span className="block -translate-x-1/2 -translate-y-1/2 rounded-full px-6 py-0.5 font-black" style={{ fontSize: 56, background: C.lime, color: C.limeInk }}>

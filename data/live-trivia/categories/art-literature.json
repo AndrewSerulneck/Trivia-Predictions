@@ -2720,6 +2720,7 @@
       "category": "Art, Literature and Comics",
       "difficulty": "medium",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Marcel_Duchamp%2C_1917%2C_Fountain%2C_photograph_by_Alfred_Stieglitz.jpg",
+      "imageCredit": "Photo: Alfred Stieglitz via Wikimedia Commons",
       "subcategory": "art-history-artists"
     },
     {
@@ -2764,6 +2765,7 @@
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Michelangelo%27s_David_-_right_view.jpg",
+      "imageCredit": "Photo: Commonists via Wikimedia Commons",
       "subcategory": "art-history-artists"
     },
     {
@@ -2968,6 +2970,7 @@
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Michelangelo%27s_Piet%C3%A0_Saint_Peter%27s_Basilica_Vatican_City.jpg",
+      "imageCredit": "Photo: Jebulon via Wikimedia Commons",
       "subcategory": "art-history-artists"
     },
     {
@@ -3093,6 +3096,7 @@
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Michelangelo%27s_Piet%C3%A0_Saint_Peter%27s_Basilica_Vatican_City.jpg",
+      "imageCredit": "Photo: Jebulon via Wikimedia Commons",
       "subcategory": "art-history-artists"
     },
     {
@@ -3257,6 +3261,7 @@
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/2/25/Mark_Twain%2C_Brady-Handy_photo_portrait%2C_Feb_7%2C_1871%2C_cropped.jpg",
+      "imageCredit": "Photo: Mathew Brady via Wikimedia Commons",
       "subcategory": "art-history-artists"
     },
     {
@@ -3299,6 +3304,7 @@
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Andy_Warhol_by_Jack_Mitchell.jpg",
+      "imageCredit": "Photo: Jack Mitchell via Wikimedia Commons",
       "subcategory": "art-history-artists"
     },
     {

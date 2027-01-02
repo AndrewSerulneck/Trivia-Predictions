@@ -165,9 +165,15 @@ function ViewportFitCanvas({ children }: { children: ReactNode }) {
   );
 }
 
-/** A game is on screen, its breaks and standings included: the stage and the header hold still behind it. */
+/** A game is on screen, its breaks and standings included: the header holds still too. */
 const gameInPlay = ({ mode }: VenueScreenState): boolean =>
   mode === "live-trivia" || mode === "category-blitz" || mode === "snatchphrase" || mode === "crowd-sourced";
+
+/**
+ * The colours behind the screen hold still: behind a game, and behind the idle slides, which mostly cover them. Drifting
+ * there cost more than everything on the slide (docs/tv-live-game-polish-plan.md Phase 5).
+ */
+const stageHolds = (state: VenueScreenState): boolean => state.mode === "idle" || gameInPlay(state);
 
 // `compact` (Category Blitz): the board owns the screen, so the header shrinks to a slim strip. Memoized: only a new
 // answer draws it again, never the clock (docs/tv-app-smoothness-plan.md Phase 6).
@@ -390,9 +396,7 @@ const ScreenBody = memo(function ScreenBody({ state, introPlaying, covered, prev
         {state.mode === "crowd-sourced" ? (
           <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
             {/* Never on the dashboard's thumbnail (`intro=0`): only a real display makes sound (D10). */}
-            <TvOnTheSecond>
-              {(nowMs) => <CrowdSourcedTvScreen state={state} nowMs={nowMs} sound={!thumbnail && state.venue.screenSound === true} />}
-            </TvOnTheSecond>
+            <CrowdSourcedTvScreen state={state} sound={!thumbnail && state.venue.screenSound === true} />
           </ScreenTransition>
         ) : null}
         {state.mode === "snatchphrase" && !covered ? (
@@ -805,7 +809,7 @@ export function VenueScreenClient({
             AutoScaleToFit needs to see. */}
         <main className="h-full w-full overflow-hidden bg-slate-950 text-white">
           <div className="relative flex h-full flex-col" style={{ background: theme.stageGradient }}>
-            <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} paused={coveredByMenu || gameInPlay(state)} />
+            <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} paused={coveredByMenu || stageHolds(state)} />
             {/* The screens shrink together to make room for the bar over groups' games. */}
             <TvGameBarStage moment={barMoment} content={barContent}>
               {/* One keyed list, so the screen on show keeps its instance when a picked one fades in after it. */}

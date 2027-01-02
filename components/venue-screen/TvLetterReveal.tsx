@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
+import { enterFrom, move } from "@/components/venue-screen/fx/enter";
+import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
 import { TvLastSecondsEdge } from "@/components/venue-screen/TvLastSecondsEdge";
 import { useTvSecondsLeft, type TvCountdown } from "@/components/venue-screen/useTvClock";
@@ -24,6 +26,10 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  * emerald/brand mismatch, corrected in the Phase 2 rebrand). (2) the
  * countdown runs on the display's clock (`useTvSecondsLeft`) inside the timer
  * ring and the edge glow, so a passing second never draws the board again.
+ *
+ * Kept light for TV sticks (docs/tv-live-game-polish-plan.md Phase 5): only
+ * transform and opacity move, the letter lands from 2.4× and never blurs, and
+ * in the last 5 s only the number beats.
  * ------------------------------------------------------------------ */
 
 export type TvLetterRevealProps = {
@@ -47,7 +53,13 @@ const BRAND = {
   amberLight: SCREEN_COLORS.amber400,
 };
 
-const SEGMENTS = 44;
+/** The letter's landing: appears large at the panel's centre, holds, then travels home. One easing a step. */
+const SLAM = {
+  seconds: 1.72,
+  times: [0, 0.19, 0.52, 1],
+  from: 2.4,
+  held: 1.9,
+};
 
 /* Board geometry, in the canvas's own pixels (2304 wide; the panel under the compact
    header is ~1188 tall). One place so the slam's travel can't drift from the layout. */
@@ -113,8 +125,7 @@ export function TvLetterReveal({
   const crowded = list.length > BOARD.singleColumnMax;
   const fontPx = categoryFontPx(list);
 
-  const SLAM = 1.72; // full duration of the hero move
-  const CASCADE_AT = reduceMotion ? 0 : SLAM - 0.28;
+  const CASCADE_AT = reduceMotion ? 0 : SLAM.seconds - 0.28;
 
   return (
     <div key={revealKey} className="relative h-full min-h-0 w-full overflow-hidden" style={{ color: "#f8fafc" }}>
@@ -146,8 +157,8 @@ export function TvLetterReveal({
                   borderRadius: 999,
                   border: `${6 - i}px solid ${BRAND.light}`,
                 }}
-                initial={{ scale: 0.12, opacity: 0 }}
-                animate={{ scale: [0.12, 1.15 + i * 0.22], opacity: [0.85, 0] }}
+                initial={{ transform: move({ scale: 0.12 }), opacity: 0 }}
+                animate={{ transform: [move({ scale: 0.12 }), move({ scale: 1.15 + i * 0.22 })], opacity: [0.85, 0] }}
                 transition={{ duration: 0.9 + i * 0.16, ease: "easeOut", delay: 0.3 + i * 0.07 }}
               />
             ))
@@ -169,23 +180,29 @@ export function TvLetterReveal({
           <motion.div
             className="relative shrink-0"
             style={{ width: BOARD.letterTile, height: BOARD.letterTile, zIndex: 40 }}
-            initial={reduceMotion ? false : { x: TRAVEL.x, y: TRAVEL.y, scale: 6.5, opacity: 0, filter: "blur(24px)" }}
-            animate={{
-              x: [TRAVEL.x, TRAVEL.x, TRAVEL.x, 0],
-              y: [TRAVEL.y, TRAVEL.y, TRAVEL.y, 0],
-              scale: [6.5, 3.9, 3.9, 1],
-              opacity: [0, 1, 1, 1],
-              filter: ["blur(24px)", "blur(0px)", "blur(0px)", "blur(0px)"],
-            }}
-            transition={reduceMotion ? { duration: 0 } : { duration: SLAM, times: [0, 0.19, 0.52, 1], ease: EASE }}
+            initial={reduceMotion ? false : { opacity: 0, transform: move({ ...TRAVEL, scale: SLAM.from }) }}
+            animate={
+              reduceMotion
+                ? { opacity: 1, transform: move() }
+                : {
+                    opacity: [0, 1, 1, 1],
+                    transform: [
+                      move({ ...TRAVEL, scale: SLAM.from }),
+                      move({ ...TRAVEL, scale: SLAM.held }),
+                      move({ ...TRAVEL, scale: SLAM.held }),
+                      move(),
+                    ],
+                  }
+            }
+            transition={reduceMotion ? { duration: 0 } : { duration: SLAM.seconds, times: SLAM.times, ease: [EASE, EASE, EASE] }}
           >
+            <StillGlow color="rgba(217,70,239,0.35)" inset="-130px" />
             <div
-              className="flex h-full w-full items-center justify-center"
+              className="relative flex h-full w-full items-center justify-center"
               style={{
                 borderRadius: 56,
                 background: `linear-gradient(155deg, rgba(217,70,239,0.20), rgba(2,6,23,0.9))`,
                 border: `3px solid ${BRAND.deep}`,
-                boxShadow: `0 0 120px rgba(217,70,239,0.35), inset 0 0 90px rgba(124,58,237,0.16)`,
               }}
             >
               <span
@@ -195,7 +212,6 @@ export function TvLetterReveal({
                   lineHeight: 1,
                   letterSpacing: "-0.06em",
                   color: "#fdf4ff",
-                  textShadow: `0 0 70px ${BRAND.glow}88`,
                 }}
               >
                 {glyph}
@@ -207,13 +223,12 @@ export function TvLetterReveal({
             secondsRemaining={secondsRemaining}
             updatedAtMs={updatedAtMs}
             totalSeconds={totalSeconds}
-            reduceMotion={!!reduceMotion}
-            revealKey={revealKey}
+            still={!!reduceMotion}
           />
         </div>
 
         {/* ---- Right: the category prompts, one column of six ---- */}
-        <motion.ol
+        <ol
           className="grid min-w-0 flex-1"
           // minmax(0, 1fr) rather than 1fr: a bare `1fr` track floors at the
           // item's MIN-CONTENT width, so one long category name used to push
@@ -231,9 +246,6 @@ export function TvLetterReveal({
             margin: 0,
             padding: 0,
           }}
-          initial={reduceMotion ? false : "hidden"}
-          animate={reduceMotion ? undefined : "show"}
-          variants={{ hidden: {}, show: { transition: { delayChildren: CASCADE_AT, staggerChildren: 0.055 } } }}
         >
           {list.map((c, i) => (
             <motion.li
@@ -248,14 +260,8 @@ export function TvLetterReveal({
                 border: "2px solid rgba(240,171,252,0.22)",
                 boxShadow: `inset 8px 0 0 0 ${BRAND.mid}`,
               }}
-              variants={
-                reduceMotion
-                  ? undefined
-                  : {
-                      hidden: { opacity: 0, x: 60, filter: "blur(8px)" },
-                      show: { opacity: 1, x: 0, filter: "blur(0px)", transition: { duration: 0.46, ease: EASE } },
-                    }
-              }
+              {...enterFrom({ x: 60 }, !!reduceMotion)}
+              transition={{ duration: 0.46, ease: EASE, delay: CASCADE_AT + i * 0.055 }}
             >
               <span
                 style={{
@@ -287,7 +293,7 @@ export function TvLetterReveal({
               </span>
             </motion.li>
           ))}
-        </motion.ol>
+        </ol>
       </AutoScaleToFit>
     </div>
   );
@@ -295,79 +301,68 @@ export function TvLetterReveal({
 
 /* ------------------------------ ring ------------------------------ */
 
-function TimerRing({
-  secondsRemaining,
-  updatedAtMs,
-  totalSeconds,
-  reduceMotion,
-  revealKey,
-}: TvCountdown & { totalSeconds?: number; reduceMotion: boolean; revealKey: string }) {
+const SEGMENTS = 44;
+const RING_INNER = 148;
+const RING_OUTER = 186;
+
+/** The first `count` of the ring's ticks, clockwise from the top, as one SVG path. */
+const ringTicks = (count: number): string =>
+  Array.from({ length: count }, (_, i) => {
+    const angle = (-90 + i * (360 / SEGMENTS)) * (Math.PI / 180);
+    const at = (r: number) => `${(BOARD.timer / 2 + r * Math.cos(angle)).toFixed(2)} ${(BOARD.timer / 2 + r * Math.sin(angle)).toFixed(2)}`;
+    return `M${at(RING_INNER)}L${at(RING_OUTER)}`;
+  }).join("");
+
+const ALL_TICKS = ringTicks(SEGMENTS);
+
+/** Every tick, dim, and the lit ones over it. The glow is the lit path drawn wide and faint, never a filter. */
+const RingTicks = memo(function RingTicks({ active, color, glow }: { active: number; color: string; glow: string }) {
+  const lit = ringTicks(active);
+  return (
+    <svg className="absolute inset-0 overflow-visible" width={BOARD.timer} height={BOARD.timer} viewBox={`0 0 ${BOARD.timer} ${BOARD.timer}`} strokeLinecap="round">
+      <path d={ALL_TICKS} stroke="rgba(148,163,184,0.15)" strokeWidth={13} />
+      <path d={lit} stroke={glow} strokeWidth={38} opacity={0.12} />
+      <path d={lit} stroke={glow} strokeWidth={25} opacity={0.2} />
+      <path d={lit} stroke={color} strokeWidth={13} />
+    </svg>
+  );
+});
+
+function TimerRing({ secondsRemaining, updatedAtMs, totalSeconds, still }: TvCountdown & { totalSeconds?: number; still: boolean }) {
   const shown = useTvSecondsLeft({ secondsRemaining, updatedAtMs });
   // Timer length: explicit prop, else the first value seen. The panel mounts anew with each round.
   const [firstSeen] = useState(Math.ceil(secondsRemaining));
   const active = Math.ceil(Math.min(1, shown / Math.max(totalSeconds ?? firstSeen, shown, 1)) * SEGMENTS);
   const tone = urgency(shown);
-  const size = BOARD.timer;
-  const c = size / 2;
-  const rInner = 148;
-  const rOuter = 186;
-  // Last 5 s: the ring beats like a pulse (transform only; reduced motion holds still).
-  const critical = shown > 0 && shown <= 5 && !reduceMotion;
+  // Last 5 s: the number beats once a second and nothing else moves. Never on 0: the results are on their way in.
+  const beats = shown > 0 && shown <= 5 && !still;
 
   return (
     <motion.div
       className="relative shrink-0"
-      style={{ width: size, height: size }}
-      initial={reduceMotion ? false : { opacity: 0, scale: 0.85 }}
-      animate={{ opacity: 1, scale: 1 }}
+      style={{ width: BOARD.timer, height: BOARD.timer }}
+      {...enterFrom({ scale: 0.85 }, still)}
       transition={{ duration: 0.6, ease: EASE, delay: 0.05 }}
     >
-      <motion.div
-        className="absolute inset-0"
-        animate={critical ? { scale: [1, 1.06, 1, 1.035, 1] } : { scale: 1 }}
-        transition={critical ? { duration: 1, repeat: Infinity, ease: "easeOut", times: [0, 0.12, 0.3, 0.42, 1] } : { duration: 0.2 }}
-      >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        {Array.from({ length: SEGMENTS }).map((_, i) => {
-          const a = (-90 + i * (360 / SEGMENTS)) * (Math.PI / 180);
-          const on = i < active;
-          return (
-            <line
-              key={i}
-              x1={c + rInner * Math.cos(a)}
-              y1={c + rInner * Math.sin(a)}
-              x2={c + rOuter * Math.cos(a)}
-              y2={c + rOuter * Math.sin(a)}
-              stroke={on ? tone.main : "rgba(148,163,184,0.15)"}
-              strokeWidth={13}
-              strokeLinecap="round"
-              style={{
-                filter: on ? `drop-shadow(0 0 12px ${tone.glow})` : "none",
-                transition: reduceMotion ? "none" : "stroke 320ms linear",
-              }}
-            />
-          );
-        })}
-      </svg>
+      <StillGlow color={`${tone.glow}33`} inset="60px" />
+      <RingTicks active={active} color={tone.main} glow={tone.glow} />
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <motion.span
-          key={reduceMotion ? "static" : `${revealKey}-${shown}`}
-          initial={reduceMotion ? false : { scale: 1.12, opacity: 0.75 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.3, ease: EASE }}
+          key={beats ? shown : "steady"}
+          initial={beats ? { opacity: 0.75, transform: "scale(1.2)" } : false}
+          animate={{ opacity: 1, transform: "scale(1)" }}
+          transition={{ duration: 0.32, ease: EASE }}
           style={{
             fontSize: BOARD.timerDigits,
             fontWeight: 900,
             lineHeight: 1,
             color: tone.main,
             fontVariantNumeric: "tabular-nums",
-            textShadow: `0 0 40px ${tone.glow}55`,
           }}
         >
           {shown}
         </motion.span>
       </div>
-      </motion.div>
     </motion.div>
   );
 }

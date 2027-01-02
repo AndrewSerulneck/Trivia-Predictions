@@ -7,19 +7,22 @@ import { mustStayLinked, toQuestionMedia } from "@/lib/questionMedia";
 
 const QUESTIONS = "data/live-trivia/categories";
 const FILES = "public/question-media";
-const entries = Object.entries(manifest as Record<string, { file: string; credit: string | null; fit: string }>);
+const all = Object.entries(manifest as Record<string, { file?: string; credit: string | null; fit: string }>);
+/** The ones with a copy of their own. */
+const entries = all.flatMap(([link, { file }]) => (file ? [[link, { file }] as const] : []));
 
-const links = new Set(
-  readdirSync(QUESTIONS)
-    .filter((name) => name.endsWith(".json"))
-    .flatMap((name) => (JSON.parse(readFileSync(join(QUESTIONS, name), "utf8")) as { questions: Array<{ imageUrl?: string }> }).questions)
-    .flatMap(({ imageUrl }) => (imageUrl?.trim() ? [imageUrl.trim()] : [])),
-);
+type Question = { answer: string; acceptableAnswers?: string[]; imageUrl?: string; imageCredit?: string };
+const questions = readdirSync(QUESTIONS)
+  .filter((name) => name.endsWith(".json"))
+  .flatMap((name) => (JSON.parse(readFileSync(join(QUESTIONS, name), "utf8")) as { questions: Question[] }).questions)
+  .filter(({ imageUrl }) => imageUrl?.trim());
+const linkOf = (question: Question) => String(question.imageUrl).trim();
+const links = new Set(questions.map(linkOf));
 
 describe("Live Trivia's small pictures", () => {
-  it("every question picture but an Unsplash photo has one (if not, run `npm run live-trivia:pictures` and commit what it writes)", () => {
+  it("every question picture has an entry (if not, run `npm run live-trivia:pictures` and commit what it writes)", () => {
     expect(links.size).toBeGreaterThan(0);
-    const missing = [...links].filter((link) => toQuestionMedia(link)?.kind === "image" && !mustStayLinked(link) && !(link in manifest));
+    const missing = [...links].filter((link) => toQuestionMedia(link)?.kind === "image" && !(link in manifest));
     expect(missing).toEqual([]);
   });
 
@@ -43,10 +46,30 @@ describe("Live Trivia's small pictures", () => {
     for (const [link, { file }] of entries) expect(file, link).toMatch(/^[0-9a-f]{20}\.webp$/);
   });
 
-  it("each keeps the credit and the fit its own link had", () => {
-    for (const [link, { credit, fit }] of entries) {
-      const original = toQuestionMedia(link);
-      expect({ credit, fit }, link).toEqual({ credit: original?.credit, fit: original?.fit });
+  it("each keeps the fit its own link had, and only an Unsplash photo is without a copy", () => {
+    for (const [link, { file, fit }] of all) {
+      expect(fit, link).toBe(toQuestionMedia(link)?.fit);
+      expect(!file, link).toBe(mustStayLinked(link));
+    }
+  });
+
+  it("names whoever took a photo, in the same words everywhere", () => {
+    const credits = new Map(all.map(([link, { credit }]) => [link, credit]));
+    for (const question of questions) {
+      const name = question.imageCredit?.match(/^Photo(?: by|:) (.+) (?:on|via) (Unsplash|Wikimedia Commons)$/);
+      if (!name || name[1] === "SpaceX") continue;
+      expect(credits.get(linkOf(question))).toBe(`Photo: ${name[1]} / ${name[2]}`);
+    }
+    for (const [link, credit] of credits) expect(credit ?? "", link).not.toMatch(/https?:|User:|copyright/i);
+  });
+
+  it("no credit gives an answer away", () => {
+    const wordsOf = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 3);
+    for (const question of questions) {
+      const credit = all.find(([link]) => link === linkOf(question))?.[1].credit ?? "";
+      const name = credit.match(/^Photo: (.+) \/ /)?.[1] ?? "";
+      const answers = [question.answer, ...(question.acceptableAnswers ?? [])].flatMap(wordsOf);
+      expect(wordsOf(name).filter((word) => answers.some((a) => word.includes(a) || a.includes(word))), credit).toEqual([]);
     }
   });
 

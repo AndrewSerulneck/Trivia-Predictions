@@ -58,6 +58,17 @@ const runOf = (msIntoCycle: number, k: number): number => {
   return out * (1 - back);
 };
 
+/** How long nobody will move for, from this moment: 0 while anybody runs. */
+export const inviteStillForMs = (nowMs: number): number => {
+  const cycle = Math.floor(nowMs / INVITE_CYCLE_MS);
+  const into = nowMs - cycle * INVITE_CYCLE_MS;
+  const group = GROUPS[((cycle % GROUPS.length) + GROUPS.length) % GROUPS.length];
+  const runMs = RUN_MS + (group - 1) * STAGGER_MS;
+  if (into < runMs) return 0;
+  if (into < STAY_UNTIL_MS) return STAY_UNTIL_MS - into;
+  return into < STAY_UNTIL_MS + runMs ? 0 : INVITE_CYCLE_MS - into;
+};
+
 /** The whole crowd at a moment. `still`: everybody home, no light on (reduced motion, or a slow TV). */
 export const inviteFrame = (nowMs: number, still: boolean): InviteFrame => {
   const cycle = Math.floor(nowMs / INVITE_CYCLE_MS);

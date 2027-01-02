@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useReducedMotionAfterHydration } from "@/components/venue-screen/fx/useReducedMotionAfterHydration";
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
+import { enterFrom } from "@/components/venue-screen/fx/enter";
 import { OneShotShine } from "@/components/venue-screen/fx/MomentOverlays";
 import { pointIn, stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
 import { TV_APP_DOCK_LOW_REACH_PX } from "@/components/venue-screen/TvAppDock";
@@ -15,7 +16,7 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  *
  * Three phases arrive as props, not as internal timers:
  *   scoring  → answers are being tallied, board withheld
- *   results  → board cascades in, ranks settle
+ *   results  → board slides in, ranks settle
  *   next     → countdown takes the stage for the next letter
  *
  * This venue screen's backend only ever emits two of the three
@@ -41,6 +42,9 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  * drawn on its own from the display's clock (`useTvSecondsLeft`), and the
  * late-mount guard uses React's "adjust state during render" pattern rather
  * than a mutated ref, as this project's stricter hooks lint requires.
+ *
+ * Nothing loops and only transform and opacity move: a TV stick holds this
+ * screen for a minute (docs/tv-live-game-polish-plan.md Phase 5).
  * ------------------------------------------------------------------ */
 
 export type BlitzPhase = "scoring" | "results" | "next";
@@ -154,12 +158,15 @@ export function TvBlitzResults({
   if (lateGuard.phase !== phase) {
     setLateGuard({ phase, late: secondsRemaining < span - 3 });
   }
-  const settleImmediately = reduceMotion || lateGuard.late;
+  const still = Boolean(reduceMotion);
+  const settleImmediately = still || lateGuard.late;
 
   const ranked = useMemo(
     () => [...leaderboard].sort((a, b) => b.score - a.score).slice(0, maxRows),
     [leaderboard, maxRows],
   );
+
+  const order = ranked.map((entry) => entry.id).join("|");
 
   const showBoard = phase !== "scoring";
   const B = RESULTS_BOARD;
@@ -179,15 +186,14 @@ export function TvBlitzResults({
         style={{ height: 10, background: `linear-gradient(90deg, ${BRAND.deep}, ${BRAND.mid} 60%, ${BRAND.glow})` }}
       />
 
-      <AutoScaleToFit contentKey={`${phase}:${ranked.map((entry) => entry.id).join("|")}`} className="flex flex-row" style={{ padding: B.padding, gap: B.gap }}>
+      <AutoScaleToFit contentKey={`${phase}:${order}`} className="flex flex-row" style={{ padding: B.padding, gap: B.gap }}>
         {/* ---- Left: phase title and the countdown ---- */}
         <div className="flex shrink-0 flex-col justify-between" style={{ width: B.leftWidth }}>
           <motion.h1
             key={`title-${phase}`}
             style={{ fontSize: B.titlePx, fontWeight: 900, lineHeight: 1.02, letterSpacing: "-0.03em" }}
-            initial={reduceMotion ? false : { opacity: 0, y: 26, filter: "blur(12px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.55, ease: EASE }}
+            {...enterFrom({ x: -40 }, still)}
+            transition={{ duration: 0.5, ease: EASE }}
           >
             {PHASE_TITLE[phase]}
           </motion.h1>
@@ -195,30 +201,28 @@ export function TvBlitzResults({
             key={`clock-${phase}`}
             className="flex items-baseline"
             style={{ gap: 12 }}
-            initial={reduceMotion ? false : { opacity: 0, y: -24 }}
-            animate={{ opacity: 1, y: 0, scale: reduceMotion || phase !== "next" ? 1 : [1, 1.04, 1] }}
-            transition={{
-              duration: 0.5,
-              ease: EASE,
-              delay: 0.1,
-              scale: reduceMotion || phase !== "next" ? undefined : { duration: 1, repeat: Infinity, ease: "easeInOut" },
-            }}
+            {...enterFrom({ x: -40 }, still)}
+            transition={{ duration: 0.5, ease: EASE, delay: 0.1 }}
           >
             <NextRoundClock secondsRemaining={secondsRemaining} updatedAtMs={updatedAtMs} />
           </motion.div>
         </div>
 
         {/* ---- Right: top five ---- */}
-        <div className="min-h-0 min-w-0 flex-1">
+        <motion.div
+          className="min-h-0 min-w-0 flex-1"
+          // The list arrives as one piece; its rows only ever slide to new places.
+          {...enterFrom({ x: -40 }, settleImmediately)}
+          transition={{ duration: 0.55, ease: EASE, delay: 0.14 }}
+        >
           <AnimatePresence mode="wait" initial={false}>
             {!showBoard ? (
               <motion.div
                 key="scoring"
                 className="flex h-full flex-col items-center justify-center"
                 style={{ gap: 34 }}
-                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduceMotion ? undefined : { opacity: 0, y: -20 }}
+                {...enterFrom({ y: 20 }, still)}
+                exit={reduceMotion ? undefined : { opacity: 0 }}
                 transition={{ duration: 0.4, ease: EASE }}
               >
                 <div style={{ fontSize: B.namePx, fontWeight: 800, color: TEXT, letterSpacing: "-0.01em" }}>
@@ -237,7 +241,7 @@ export function TvBlitzResults({
                         borderRadius: 999,
                         background: `linear-gradient(90deg, transparent, ${BRAND.light}, transparent)`,
                       }}
-                      animate={{ x: ["-40%", "300%"] }}
+                      animate={{ transform: ["translateX(-40%)", "translateX(300%)"] }}
                       transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
                     />
                   )}
@@ -255,7 +259,9 @@ export function TvBlitzResults({
                       <motion.div
                         key={entry.id}
                         ref={i === 0 ? winnerRowRef : undefined}
-                        layout={!reduceMotion}
+                        layout={still ? false : "position"}
+                        // Measured only when places change, not on every answer from the server.
+                        layoutDependency={order}
                         className={i === 0 ? "relative flex shrink-0 items-center overflow-hidden" : "flex shrink-0 items-center"}
                         style={{
                           height: B.rowHeight,
@@ -266,15 +272,10 @@ export function TvBlitzResults({
                           border: `2px solid ${podium ? podium.accent + "66" : "rgba(148,163,184,0.22)"}`,
                           boxShadow: podium ? `inset 8px 0 0 0 ${podium.bar}` : "none",
                         }}
-                        initial={settleImmediately ? false : { opacity: 0, x: -70, filter: "blur(8px)" }}
-                        animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                        exit={reduceMotion ? undefined : { opacity: 0, x: 50 }}
-                        transition={{
-                          duration: 0.48,
-                          ease: EASE,
-                          delay: settleImmediately ? 0 : 0.26 + i * 0.08,
-                          layout: { duration: 0.62, ease: EASE },
-                        }}
+                        initial={still ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={still ? undefined : { opacity: 0 }}
+                        transition={{ duration: 0.48, ease: EASE, layout: { duration: 0.62, ease: EASE } }}
                       >
                         {i === 0 && winMoment ? <OneShotShine delayS={0.7} tint="rgba(253,230,138,0.4)" /> : null}
                         <span
@@ -314,7 +315,7 @@ export function TvBlitzResults({
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+        </motion.div>
       </AutoScaleToFit>
     </div>
   );

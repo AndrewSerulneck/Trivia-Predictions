@@ -163,7 +163,7 @@ describe("the stage holds still under the menu", () => {
     const client = read("components/venue-screen/VenueScreenClient.tsx");
     expect(client).toContain("const coveredByMenu = tvMenu.menuOpen || tvMenu.changeVenueOpen;");
     expect(client).toContain("<FxProvider armed={!introPlaying} paused={coveredByMenu}>");
-    expect(client).toContain("paused={coveredByMenu || gameInPlay(state)} />");
+    expect(client).toContain("paused={coveredByMenu || stageHolds(state)} />");
     expect(read("components/venue-screen/fx/FxCanvas.tsx")).toContain("engine.pause(paused);");
   });
 

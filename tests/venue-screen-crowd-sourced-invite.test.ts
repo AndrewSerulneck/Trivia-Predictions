@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { INVITE_CANVAS, INVITE_CYCLE_MS, inviteFrame } from "@/components/venue-screen/crowdSourcedInviteScene";
+import { INVITE_CANVAS, INVITE_CYCLE_MS, inviteFrame, inviteStillForMs } from "@/components/venue-screen/crowdSourcedInviteScene";
 import { crowdSourcedStartUrl } from "@/lib/crowdSourced/lobby";
 
 // The idle carousel's "Play Crowd Sourced" slide (docs/crowd-sourced-tv-display-plan.md D11, Phase 7).
@@ -38,6 +38,17 @@ describe("its mini crowd", () => {
         expect(p.y).toBeLessThanOrEqual(INVITE_CANVAS.height);
       }
     }
+  });
+
+  it("is drawn only while somebody runs, and the last picture is where everybody stands", () => {
+    for (let t = 0; t < 3 * INVITE_CYCLE_MS; t += 20) {
+      const stillFor = inviteStillForMs(t);
+      if (stillFor === 0) continue;
+      const people = (at: number) => inviteFrame(at, false).people.map((p) => [Math.round(p.x), Math.round(p.y), p.lit, p.pose]);
+      expect(people(t), `${t}`).toEqual(people(t + stillFor - 1));
+    }
+    const standing = Array.from({ length: INVITE_CYCLE_MS }, (_, t) => inviteStillForMs(t)).filter((ms) => ms > 0).length;
+    expect(standing).toBeGreaterThan(INVITE_CYCLE_MS * 0.45);
   });
 
   it("stands still under reduced motion or with effects off, and is never random", () => {

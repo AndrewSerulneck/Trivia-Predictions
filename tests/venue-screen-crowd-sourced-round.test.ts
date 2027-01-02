@@ -362,7 +362,7 @@ describe("the screens", () => {
     for (const scene of rounds) {
       const tv = fixture(`crowd-sourced-${scene}`);
       expect(tvShot(tv.view), scene).not.toBeNull();
-      const html = renderToStaticMarkup(React.createElement(TvCsRound, { tv, updatedAt: 1_000_000, nowMs: 1_000_000 }));
+      const html = renderToStaticMarkup(React.createElement(TvCsRound, { tv, updatedAt: 1_000_000 }));
       expect(text(html), scene).toContain("Round 2 of 5");
       expect(text(html), scene).not.toMatch(/\d+ (people|person)|We asked/);
       expect(html, scene).not.toContain("tv-cs-join-qr");
@@ -371,7 +371,7 @@ describe("the screens", () => {
 
   it("shows each team's guesses, a miss struck through, and the clock only while somebody answers", () => {
     const render = (tv: CrowdSourcedTvGame) =>
-      renderToStaticMarkup(React.createElement(TvCsRound, { tv, updatedAt: 1_000_000, nowMs: 1_000_000 }));
+      renderToStaticMarkup(React.createElement(TvCsRound, { tv, updatedAt: 1_000_000 }));
     const turn = render(fixture("crowd-sourced"));
     expect(text(turn)).toContain("Darts");
     expect(turn).toContain("data-struck");
@@ -384,7 +384,7 @@ describe("the screens", () => {
     const shot = tvShot(tv.view)!;
     expect(shot.tipOff).not.toBeNull();
     expect(shot.slots.some(Boolean)).toBe(true);
-    const html = renderToStaticMarkup(React.createElement(TvCsRound, { tv, updatedAt: 1_000_000, nowMs: 1_000_000 }));
+    const html = renderToStaticMarkup(React.createElement(TvCsRound, { tv, updatedAt: 1_000_000 }));
     expect(html).not.toContain("data-slot");
     const stage = readFileSync("components/venue-screen/crowdSourced/TvCsStage.tsx", "utf8");
     expect(stage).toContain("const BANNER_TOP = GROUP_FLOOR + 30;");

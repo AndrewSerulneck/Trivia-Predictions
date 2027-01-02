@@ -10,6 +10,7 @@ import {
   INVITE_CONE_FLOOR_Y,
   INVITE_CONES,
   inviteFrame,
+  inviteStillForMs,
   type InviteFrame,
 } from "@/components/venue-screen/crowdSourcedInviteScene";
 import { crowdSourcedStartUrl } from "@/lib/crowdSourced/lobby";
@@ -20,8 +21,8 @@ import { getVenueScreenTheme } from "@/lib/venueScreenBrand";
  * <TvCrowdSourcedSlide /> — the idle carousel's "Play Crowd Sourced" slide (docs/crowd-sourced-tv-display-plan.md D11,
  * Phase 7; Phase 1 mockup "Idle slide"). Only where the game is open here (`carouselSlidesOf`). One focal QR that opens
  * the game's start screen; the corner "Get the app" QR is off while this shows (one QR per screen). The QR plate never
- * moves and nothing covers it. The mini crowd runs on the wall clock (crowdSourcedInviteScene.ts) and stands still under
- * reduced motion or when the frame watchdog has turned effects off. Layout in the 1920×1080 design frame; the bottom
+ * moves and nothing covers it. The mini crowd runs on the wall clock (crowdSourcedInviteScene.ts), is drawn only while
+ * somebody runs (30 times a second in the TV app), and stands still under reduced motion or when the frame watchdog has turned effects off. Layout in the 1920×1080 design frame; the bottom
  * 150 px stay free for the dots and ticker.
  * ------------------------------------------------------------------ */
 
@@ -30,6 +31,9 @@ const CROWD = ["#7A3B5E", "#8C4A70", "#9A5A7E"] as const;
 const LIT = { lime: "#BEF264", cream: "#FFF1C9" } as const;
 const QR_SIZE = 360;
 const QUIET = Math.round(QR_SIZE * 0.14);
+
+/** Between two pictures in the TV app: about 30 a second (a little under two frames, so every other frame draws). */
+const LITE_GAP_MS = 30;
 
 const draw = (c: CanvasRenderingContext2D, frame: InviteFrame): void => {
   const { width, height } = INVITE_CANVAS;
@@ -75,14 +79,30 @@ const MiniCrowd = () => {
       draw(c, inviteFrame(0, true));
       return undefined;
     }
-    let id = 0;
-    const tick = () => {
-      draw(c, inviteFrame(Date.now(), false));
-      id = window.requestAnimationFrame(tick);
+    const gapMs = tier === "lite" ? LITE_GAP_MS : 0;
+    let frame = 0;
+    let timer = 0;
+    let drawnAt = -Infinity;
+    const tick = (t: number) => {
+      const now = Date.now();
+      const stillFor = inviteStillForMs(now);
+      if (stillFor > 0 || t - drawnAt >= gapMs) {
+        draw(c, inviteFrame(now, false));
+        drawnAt = t;
+      }
+      // Everybody is standing: that was the last picture until the next run.
+      if (stillFor > 0) timer = window.setTimeout(next, stillFor);
+      else next();
     };
-    tick();
-    return () => window.cancelAnimationFrame(id);
-  }, [still]);
+    const next = () => {
+      frame = window.requestAnimationFrame(tick);
+    };
+    next();
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [still, tier]);
 
   return (
     <canvas

@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { neonStyle, TvCsClosingFrame } from "@/components/venue-screen/crowdSourced/TvCsClosingFrame";
-import { TvCsClockRing } from "@/components/venue-screen/crowdSourced/TvCsClockRing";
+import { TvCsClock } from "@/components/venue-screen/crowdSourced/TvCsClockRing";
 import { useTvCsPlay } from "@/components/venue-screen/crowdSourced/useTvCsPlay";
 import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
@@ -10,7 +10,6 @@ import type { CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import { TEAM_IDS } from "@/lib/crowdSourced/types";
 import { CROWD_SOURCED_TV_COLORS as C, SCREEN_EASE, withAlpha } from "@/lib/venueScreenBrand";
 import { askPlay, askShot, signPlay, signShot } from "@/lib/venueScreenCrowdSourcedFinale";
-import { tvSecondsLeft } from "@/lib/venueScreenCrowdSourcedRound";
 
 /** How a neon tube catches: on, off, half, on. */
 const FLICKER = [0, 1, 0.1, 1, 0.3, 0, 1, 0.6, 1];
@@ -38,13 +37,10 @@ export const TvCsClosingSign = ({ tv }: { tv: CrowdSourcedTvGame }) => {
 };
 
 /** Everybody answers: a lamp a player, lit as they lock in, never their words (TV plan D5). */
-export const TvCsClosingAsk = ({ tv, updatedAt, nowMs }: { tv: CrowdSourcedTvGame; updatedAt: number; nowMs: number }) => {
+export const TvCsClosingAsk = ({ tv, updatedAt }: { tv: CrowdSourcedTvGame; updatedAt: number }) => {
   const { shot, pending } = useTvCsPlay(tv, askShot, askPlay);
   const { view } = tv;
   if (!shot || !view.closing) return null;
-  const clock = shot.checking
-    ? null
-    : { left: tvSecondsLeft(view, updatedAt, nowMs, tv.serverNowMs), total: RULES.ms.closing / 1000 };
   return (
     <div className="relative min-h-0 flex-1" data-testid="tv-cs-closing">
       <TvDesignFrame>
@@ -65,15 +61,19 @@ export const TvCsClosingAsk = ({ tv, updatedAt, nowMs }: { tv: CrowdSourcedTvGam
                     >
                       <span
                         aria-hidden="true"
-                        className="rounded-full border-4 [transition:background-color_.25s,box-shadow_.25s,border-color_.25s] motion-reduce:[transition:none]"
-                        style={{
-                          width: 110,
-                          height: 110,
-                          backgroundColor: lamp.on ? C.team[team] : C.bulbOff,
-                          borderColor: lamp.on ? C.team[team] : C.rule,
-                          boxShadow: lamp.on ? `0 0 50px ${withAlpha(C.team[team], 0.9)}` : "none",
-                        }}
-                      />
+                        className="relative rounded-full border-4"
+                        style={{ width: 110, height: 110, backgroundColor: C.bulbOff, borderColor: C.rule }}
+                      >
+                        {/* The lit bulb, drawn once over the dark one: it only fades in. */}
+                        <span
+                          className="absolute -inset-1 rounded-full [transition:opacity_.25s] motion-reduce:[transition:none]"
+                          style={{
+                            backgroundColor: C.team[team],
+                            boxShadow: `0 0 50px ${withAlpha(C.team[team], 0.9)}`,
+                            opacity: lamp.on ? 1 : 0,
+                          }}
+                        />
+                      </span>
                       <span className="w-full truncate text-center">{tv.people[lamp.seatId]?.name || "Player"}</span>
                     </li>
                   ))}
@@ -92,7 +92,7 @@ export const TvCsClosingAsk = ({ tv, updatedAt, nowMs }: { tv: CrowdSourcedTvGam
                   Checking…
                 </motion.p>
               ) : (
-                <TvCsClockRing clock={clock} />
+                <TvCsClock from={{ view, updatedAt, serverNowMs: tv.serverNowMs }} total={RULES.ms.closing / 1000} />
               )}
             </div>
           </TvCsClosingFrame>

@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { TeamMark } from "@/components/crowd-sourced/TeamMark";
 import { TvCsJoinQr } from "@/components/venue-screen/crowdSourced/TvCsJoinQr";
+import { move } from "@/components/venue-screen/fx/enter";
 import { useTvCsPlay } from "@/components/venue-screen/crowdSourced/useTvCsPlay";
 import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
 import { crowdSourcedStartUrl } from "@/lib/crowdSourced/lobby";
@@ -25,7 +26,7 @@ export const TvCsRematch = ({ tv, venueId }: { tv: CrowdSourcedTvGame; venueId: 
         <div key={pending ? "pending" : "ready"} className="contents">
           <motion.h2
             initial={false}
-            animate={{ opacity: shot.in ? 1 : 0, y: shot.in ? 0 : 40, scale: shot.in ? 1 : 1.2 }}
+            animate={{ opacity: shot.in ? 1 : 0, transform: shot.in ? move() : move({ y: 40, scale: 1.2 }) }}
             transition={{ duration: 0.6, ease: SCREEN_EASE }}
             className="absolute origin-left font-black"
             style={{ left: 120, top: 300, fontSize: 180, lineHeight: 1, letterSpacing: "-0.02em" }}

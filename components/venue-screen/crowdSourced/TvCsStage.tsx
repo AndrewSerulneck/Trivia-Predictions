@@ -7,6 +7,7 @@ import { createTvSheet, drawTvCrowd, type TvSheet } from "@/components/venue-scr
 import { labelBox, STAGE_AT } from "@/components/venue-screen/crowdSourced/geometry";
 import { createTvCrowd, GROUP_FLOOR, TV_STAGE, type TvCrowd, type TvCrowdScene } from "@/components/venue-screen/crowdSourced/tvCrowd";
 import { TvCsTipOff } from "@/components/venue-screen/crowdSourced/TvCsTipOff";
+import { enterFrom } from "@/components/venue-screen/fx/enter";
 import { createFrameWatchdog, type FxTier } from "@/components/venue-screen/fx/fxQuality";
 import type { People } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_TV_COLORS as C, SCREEN_EASE } from "@/lib/venueScreenBrand";
@@ -134,8 +135,7 @@ const Label = ({ slot, slots, shot, animate }: { slot: number; slots: number; sh
   return (
     <motion.div
       data-slot={slot}
-      initial={animate ? { y: 60, scale: 0.5, opacity: 0 } : false}
-      animate={{ y: 0, scale: 1, opacity: 1 }}
+      {...enterFrom({ y: 60, scale: 0.5 }, !animate)}
       transition={{ duration: 0.6, ease: SCREEN_EASE }}
       className="absolute rounded-[20px] border-[3px] px-[10px] py-1 text-center"
       style={{ left: box.left, top: box.top, width: box.width, background: "rgba(10,3,16,0.82)", borderColor: answer.by ? C.team[answer.by] : C.cream }}
@@ -192,8 +192,7 @@ export const TvCsStage = ({
           <motion.p
             key={shot.banner.text}
             data-banner
-            initial={animate ? { y: -30, scale: 0.9, opacity: 0 } : false}
-            animate={{ y: 0, scale: 1, opacity: 1 }}
+            {...enterFrom({ y: -30, scale: 0.9 }, !animate)}
             exit={{ opacity: 0, transition: { duration: 0.15 } }}
             transition={{ duration: 0.45, ease: SCREEN_EASE }}
             className="absolute inset-x-10 rounded-[22px] px-6 py-4 text-center font-black"

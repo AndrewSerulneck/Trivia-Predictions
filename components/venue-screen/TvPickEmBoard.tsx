@@ -204,7 +204,7 @@ const Tile = ({ view, when, flash, flashOn, reduceMotion }: TileProps) => {
   const flashing = flashOn && flash !== null;
 
   return (
-    <motion.div
+    <div
       data-testid="pickem-tile"
       data-flash={flashing ? "on" : "off"}
       className="relative flex flex-col justify-between"
@@ -218,13 +218,18 @@ const Tile = ({ view, when, flash, flashOn, reduceMotion }: TileProps) => {
         border: `3px solid ${flashing ? COLORS.gold : "rgba(255,255,255,0.12)"}`,
         background: flashing ? "rgba(252,211,77,0.12)" : "rgba(255,255,255,0.05)",
       }}
-      animate={
-        flashing && !reduceMotion
-          ? { boxShadow: ["0 0 0 rgba(252,211,77,0)", "0 0 60px rgba(252,211,77,0.7)", "0 0 0 rgba(252,211,77,0)"] }
-          : { boxShadow: "0 0 0 rgba(252,211,77,0)" }
-      }
-      transition={flashing && !reduceMotion ? { duration: 1.6, repeat: 3, ease: "easeInOut" } : { duration: 0 }}
     >
+      {flashing && !reduceMotion ? (
+        // The glow is drawn once and only fades in and out.
+        <motion.span
+          aria-hidden
+          data-testid="pickem-flash-glow"
+          className="pointer-events-none absolute"
+          style={{ inset: -3, borderRadius: 28, boxShadow: "0 0 60px rgba(252,211,77,0.7)", opacity: 0 }}
+          animate={{ opacity: [0, 1, 0] }}
+          transition={{ duration: 1.6, repeat: 3, ease: ["easeInOut", "easeInOut"] }}
+        />
+      ) : null}
       {flashing ? (
         <div
           data-testid="pickem-ribbon"
@@ -277,7 +282,7 @@ const Tile = ({ view, when, flash, flashOn, reduceMotion }: TileProps) => {
           <ScoreRow side={view.home} />
         </div>
       )}
-    </motion.div>
+    </div>
   );
 };
 

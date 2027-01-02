@@ -94,9 +94,13 @@ describe("letter slam", () => {
     expect(l).toContain("fx.burst({ key: `${roundId}:burst`");
     expect(l).not.toContain("spoke-");
   });
-  it("breathes the edge and beats the ring in the last 5 s", () => {
+  it("lights the edge and beats only the number in the last 5 s, never on 0", () => {
     expect(l).toContain("<TvLastSecondsEdge");
-    expect(l).toContain("critical ? { scale: [1, 1.06, 1, 1.035, 1] }");
+    expect(l).toContain("const beats = shown > 0 && shown <= 5 && !still;");
+    expect(l).toContain("key={beats ? shown : \"steady\"}");
+  });
+  it("lands from no more than about 2.5 times its size", () => {
+    expect(Number(/from: ([\d.]+),/.exec(l)?.[1])).toBeLessThanOrEqual(2.5);
   });
 });
 

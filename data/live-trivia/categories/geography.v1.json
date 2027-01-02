@@ -1041,7 +1041,7 @@
       "category": "Geography",
       "difficulty": "hard",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ed/The_Roman_theatre_of_Guelma_02.jpg",
-      "imageCredit": "Image via Wikimedia Commons",
+      "imageCredit": "Photo: Zahra Fetouhi via Wikimedia Commons",
       "subcategory": "map-identification"
     },
     {
@@ -1225,7 +1225,7 @@
       "category": "Geography",
       "difficulty": "medium",
       "imageUrl": "/maps/geography-map-arizona.png",
-      "imageCredit": "Map via Wikimedia Commons",
+      "imageCredit": "Map: Natural Earth / U.S. Census",
       "subcategory": "map-identification"
     },
     {
@@ -1301,7 +1301,7 @@
       "category": "Geography",
       "difficulty": "easy",
       "imageUrl": "/maps/geography-map-canada.png",
-      "imageCredit": "Map via Wikimedia Commons",
+      "imageCredit": "Map: Natural Earth / U.S. Census",
       "subcategory": "map-identification"
     },
     {
@@ -1370,7 +1370,7 @@
       "category": "Geography",
       "difficulty": "easy",
       "imageUrl": "/maps/geography-map-india.png",
-      "imageCredit": "Map via Wikimedia Commons",
+      "imageCredit": "Map: Natural Earth / U.S. Census",
       "subcategory": "map-identification"
     },
     {
@@ -1426,7 +1426,7 @@
       "category": "Geography",
       "difficulty": "medium",
       "imageUrl": "/maps/geography-map-nigeria.png",
-      "imageCredit": "Map via Wikimedia Commons",
+      "imageCredit": "Map: Natural Earth / U.S. Census",
       "subcategory": "map-identification"
     },
     {
@@ -2130,7 +2130,7 @@
       "category": "Geography",
       "difficulty": "hard",
       "imageUrl": "/maps/geography-map-luxembourg.png",
-      "imageCredit": "Map via Wikimedia Commons",
+      "imageCredit": "Map: Natural Earth / U.S. Census",
       "subcategory": "map-identification"
     },
     {
@@ -2484,7 +2484,7 @@
       "category": "Geography",
       "difficulty": "medium",
       "imageUrl": "/maps/geography-map-kenya.png",
-      "imageCredit": "Map via Wikimedia Commons",
+      "imageCredit": "Map: Natural Earth / U.S. Census",
       "subcategory": "map-identification"
     },
     {
@@ -3308,7 +3308,7 @@
         "Great Wall of China"
       ],
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/GreatWall6.jpg/960px-GreatWall6.jpg",
-      "imageCredit": "Photo: Craig Nagy (Frayed), Vancouver, Canada via Wikimedia Commons",
+      "imageCredit": "Photo: Craig Nagy via Wikimedia Commons",
       "subcategory": "countries-capitals-borders"
     },
     {
@@ -3318,7 +3318,7 @@
       "category": "Geography",
       "difficulty": "easy",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/USA_09847_Grand_Canyon_Luca_Galuzzi_2007.jpg/960px-USA_09847_Grand_Canyon_Luca_Galuzzi_2007.jpg",
-      "imageCredit": "Photo: Luca Galuzzi (Lucag) via Wikimedia Commons",
+      "imageCredit": "Photo: Luca Galuzzi via Wikimedia Commons",
       "subcategory": "landmarks-wonders"
     },
     {
@@ -3373,7 +3373,7 @@
       "category": "Geography",
       "difficulty": "easy",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Everest_kalapatthar_crop.jpg/960px-Everest_kalapatthar_crop.jpg",
-      "imageCredit": "Photo: Photo by Pavel Novak via Wikimedia Commons",
+      "imageCredit": "Photo: Pavel Novak via Wikimedia Commons",
       "subcategory": "landmarks-wonders"
     },
     {
@@ -3393,7 +3393,7 @@
       "category": "Geography",
       "difficulty": "easy",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/London_Eye_Twilight_April_2006.jpg/960px-London_Eye_Twilight_April_2006.jpg",
-      "imageCredit": "Photo: User:Diliff via Wikimedia Commons",
+      "imageCredit": "Photo: Diliff via Wikimedia Commons",
       "subcategory": "physical-geography"
     },
     {
@@ -3403,7 +3403,7 @@
       "category": "Geography",
       "difficulty": "easy",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Las_Vegas_Strip_panorama.jpg/960px-Las_Vegas_Strip_panorama.jpg",
-      "imageCredit": "Photo: Matthew Field, http://www.photography.mattfield.com via Wikimedia Commons",
+      "imageCredit": "Photo: Matthew Field via Wikimedia Commons",
       "subcategory": "countries-capitals-borders"
     },
     {
@@ -3559,7 +3559,7 @@
       "category": "Geography",
       "difficulty": "easy",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Alcatraz_Cellhouse.jpg/960px-Alcatraz_Cellhouse.jpg",
-      "imageCredit": "Photo: Photographed by and copyright of (c) David Corby (User:Miskatonic, uploader) 2006. Cropped by Dr. Blofeld via Wikimedia Commons",
+      "imageCredit": "Photo: David Corby via Wikimedia Commons",
       "subcategory": "physical-geography"
     },
     {
@@ -3713,7 +3713,7 @@
       "category": "Geography",
       "difficulty": "easy",
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1b/GreatBarrierReef-EO.JPG",
-      "imageCredit": "Photo: NASA, by MISR via Wikimedia Commons",
+      "imageCredit": "Photo: NASA via Wikimedia Commons",
       "subcategory": "physical-geography"
     },
     {
@@ -3875,7 +3875,7 @@
         "Pentagon"
       ],
       "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/The_Pentagon_January_2008.jpg/960px-The_Pentagon_January_2008.jpg",
-      "imageCredit": "Photo: David B. Gleason from Chicago, IL via Wikimedia Commons",
+      "imageCredit": "Photo: David B. Gleason via Wikimedia Commons",
       "subcategory": "landmarks-wonders"
     },
     {
@@ -3986,7 +3986,7 @@
       "category": "Geography",
       "difficulty": "easy",
       "imageUrl": "https://images.unsplash.com/photo-1564507592333-c60657eea523?w=800&fit=crop",
-      "imageCredit": "Photo by Jovyn Chamb on Unsplash",
+      "imageCredit": "Photo via Unsplash",
       "subcategory": "countries-capitals-borders"
     },
     {
@@ -4001,7 +4001,7 @@
         "The Coliseum"
       ],
       "imageUrl": "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=800&fit=crop",
-      "imageCredit": "Photo by Davi Pimentel on Unsplash",
+      "imageCredit": "Photo by David Köhler on Unsplash",
       "subcategory": "countries-capitals-borders"
     },
     {
@@ -4011,7 +4011,7 @@
       "category": "Geography",
       "difficulty": "easy",
       "imageUrl": "https://images.unsplash.com/photo-1587595431973-160d0d94add1?w=800&fit=crop",
-      "imageCredit": "Photo by Willian Justen de Vasconcellos on Unsplash",
+      "imageCredit": "Photo by Eddie Kiszka on Unsplash",
       "subcategory": "countries-capitals-borders"
     },
     {
@@ -4025,7 +4025,7 @@
         "Great Wall"
       ],
       "imageUrl": "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800&fit=crop",
-      "imageCredit": "Photo by Max van den Oetelaar on Unsplash",
+      "imageCredit": "Photo via Unsplash",
       "subcategory": "countries-capitals-borders"
     },
     {
@@ -4038,7 +4038,7 @@
         "Elizabeth Tower"
       ],
       "imageUrl": "https://images.unsplash.com/photo-1500380804539-4e1e8c1e7118?w=800&fit=crop",
-      "imageCredit": "Photo by Jurica Koleti\u0107 on Unsplash",
+      "imageCredit": "Photo via Unsplash",
       "subcategory": "countries-capitals-borders"
     },
     {
@@ -4051,7 +4051,7 @@
         "The Sydney Opera House"
       ],
       "imageUrl": "https://images.unsplash.com/photo-1540448051910-09cfadd5df61?w=800&fit=crop",
-      "imageCredit": "Photo by Dan Freeman on Unsplash",
+      "imageCredit": "Photo via Unsplash",
       "subcategory": "countries-capitals-borders"
     },
     {
@@ -4064,7 +4064,7 @@
         "Petra, Jordan"
       ],
       "imageUrl": "https://images.unsplash.com/photo-1579606032821-4e6161c81bd3?w=800&fit=crop",
-      "imageCredit": "Photo by Torsten Dederichs on Unsplash",
+      "imageCredit": "Photo via Unsplash",
       "subcategory": "countries-capitals-borders"
     },
     {

@@ -9,9 +9,6 @@ import { enterFrom, move } from "@/components/venue-screen/fx/enter";
 const DIR = "components/venue-screen";
 const read = (file: string) => readFileSync(path.join(DIR, file), "utf8");
 
-/** Still to be lightened in Phase 5, which empties this list. Don't add to it. */
-const PHASE_5 = ["TvBlitzResults.tsx", "TvLetterReveal.tsx"];
-
 /** The code without its comments, which may well name what the code no longer does. */
 const code = (file: string) => read(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
 
@@ -23,6 +20,10 @@ const BANNED: Array<[what: string, pattern: RegExp]> = [
   ["a drop shadow on a drawing", /drop-shadow/],
   ["a blur class", /(?:^|[\s"'`])blur-/m],
   ["a drawn-on line", /pathLength/],
+  ["a shadow, colour or size in an animation", /(?:initial|animate|exit)=\{[^\n]*\b(?:clipPath|boxShadow|textShadow|backgroundColor|background|borderColor|color|fill|width|height|top|left|right|bottom)\b:/],
+  // What a Tailwind transition class moves. `motion-reduce:[transition:none]` and `transition-opacity` are fine.
+  ["a CSS transition of something else", /\btransition-(?:all|colors|shadow|\[)|\[transition:(?!none|transform_|opacity_)|_(?:\.\d+s|\d+s)[^\]\s]*,(?!opacity_|transform_|\.|\d)[a-z]/],
+  ["a ring that slides", /stroke-dashoffset/],
 ];
 
 const problems = (file: string) => BANNED.filter(([, pattern]) => pattern.test(code(file))).map(([what]) => what);
@@ -34,12 +35,8 @@ describe("light effects on the venue display", () => {
   });
 
   it("no blurs, filters or drop shadows", () => {
-    const found = files.filter((file) => !PHASE_5.includes(file)).flatMap((file) => problems(file).map((what) => `${file}: ${what}`));
+    const found = files.flatMap((file) => problems(file).map((what) => `${file}: ${what}`));
     expect(found).toEqual([]);
-  });
-
-  it("the exception list holds only files that still need it", () => {
-    expect(PHASE_5.filter((file) => problems(file).length === 0)).toEqual([]);
   });
 
   it("CSS transitions on the Live Trivia screens move only transform and opacity", () => {
@@ -52,6 +49,23 @@ describe("light effects on the venue display", () => {
 });
 
 describe("entrances", () => {
+  // In a drawing the browser has no layer to move, and a name that changes sides is measured by framer's layout.
+  const SEPARATE = ["TvCsHowTo.tsx", "TvCsLobby.tsx"];
+
+  it("every game and idle screen moves whole transform strings, never x, y or scale by themselves", () => {
+    const screens = [
+      "TvLetterReveal.tsx", "TvBlitzResults.tsx", "TvPickEmBoard.tsx", "TvIdleAttract.tsx", "TvTicker.tsx",
+      "TvCrowdSourcedSlide.tsx", "SquaresTvScreen.tsx", "BracketTvScreen.tsx", "SnatchphraseScreen.tsx", "fx/ShineSweep.tsx",
+      ...files.filter((file) => file.startsWith("crowdSourced") && !SEPARATE.includes(path.basename(file))),
+    ];
+    for (const file of screens) {
+      const alone = [...code(file).matchAll(/(?:initial|animate|exit)=\{(?!false)[\s\S]*?\}\}/g)]
+        .map(([prop]) => prop.replace(/(?:move|enterFrom)\(\{[^}]*\}/g, ""))
+        .filter((prop) => /[{,?]\s*(?:x|y|scale|scaleX|scaleY|rotate|skewX):/.test(prop));
+      expect(alone, file).toEqual([]);
+    }
+  });
+
   it("move one whole transform string, which the browser runs off the main thread", () => {
     expect(enterFrom({ x: -40 }, false)).toEqual({
       initial: { opacity: 0, transform: "translate(-40px, 0px) scale(1)" },
@@ -70,9 +84,30 @@ describe("entrances", () => {
 describe("what runs behind a game", () => {
   const client = read("VenueScreenClient.tsx");
 
-  it("the stage and the header hold still while a game is on screen", () => {
-    expect(client).toContain("paused={coveredByMenu || gameInPlay(state)}");
+  it("the stage holds still behind a game and the idle slides, and the header behind a game", () => {
+    expect(client).toContain("paused={coveredByMenu || stageHolds(state)}");
+    expect(client).toContain('state.mode === "idle" || gameInPlay(state)');
     expect(client.match(/\{still \? null : /g)).toHaveLength(2);
+  });
+
+  it("loops run on the first screen a TV shows too, not only after a change of screen", () => {
+    expect(code("TvTicker.tsx")).toContain('<AnimatePresence mode="wait">');
+    expect(code("TvIdleAttract.tsx")).toContain("<PresenceContext.Provider value={null}>");
+  });
+
+  it("between two shines nothing runs", () => {
+    expect(code("fx/ShineSweep.tsx")).not.toMatch(/repeat/);
+  });
+
+  it("the idle app screen moves over by whole pixels, with no glide", () => {
+    expect(code("TvIdleAttract.tsx").match(/Math\.round\(Math\.(?:sin|cos)/g)).toHaveLength(2);
+    expect(code("TvIdleAttract.tsx")).not.toMatch(/transition: "/);
+  });
+
+  it("a second draws only Crowd Sourced's clock, never the game around it", () => {
+    const around = files.filter((file) => file.startsWith("crowdSourced") && !file.endsWith("TvCsClockRing.tsx"));
+    for (const file of around) expect(code(file), file).not.toMatch(/nowMs[:,}] /);
+    expect(client).toContain("<CrowdSourcedTvScreen state={state} sound=");
   });
 
   it("the round break measures its rows only when the order changes", () => {

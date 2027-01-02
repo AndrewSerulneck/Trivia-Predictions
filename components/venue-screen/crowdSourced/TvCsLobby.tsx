@@ -69,7 +69,7 @@ export const TvCsLobby = ({ tv, venueId }: { tv: CrowdSourcedTvGame; venueId: st
         <p className="absolute text-center" style={{ left: 70, width: 1120, top: 735 }}>
           <span
             data-ready={ready || undefined}
-            className="inline-block rounded-full border-[3px] px-[34px] py-1 font-black transition-colors duration-300"
+            className="inline-block rounded-full border-[3px] px-[34px] py-1 font-black"
             style={{
               fontSize: 36,
               background: ready ? C.lime : "transparent",

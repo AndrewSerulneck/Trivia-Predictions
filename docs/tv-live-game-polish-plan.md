@@ -1,8 +1,9 @@
 # TV games: smooth on a Fire Stick, a QR code during play, and schedules that show at once
 
-**Status (2027-01-01):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects) and 4
-(quieter screen) committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_4_HANDOFF.md`. Branch
-`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 5.**
+**Status (2027-01-01):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects), 4
+(quieter screen) and 5 (lighter effects, the other games) committed, not pushed. Handoff:
+`docs/tv-live-game-polish-plan_PHASE_5_HANDOFF.md`. Branch
+`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 6.**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -254,6 +255,14 @@ redraws only when something moves, and cap it at 30 fps in the TV app if the lab
 
 **Done when:** the contract test's exception list is empty and the lab shows no scene slower than before.
 
+**As built, where it differs:** the drifting colours behind the screen now hold still on the idle slides too, as they do during
+games: they cost more than everything on the slide and most slides cover them. The Crowd Sourced and Snatchphrase clock rings move
+a step a second with their number, like the other games' rings. A Crowd Sourced question arrives as one block, not word by word.
+Crowd Sourced draws only its clock again each second. `TvCsLobby` (names change sides) and `TvCsHowTo` (inside a drawing) keep
+separate `x`/`y` props. The halo behind the "Get the app" code is lit
+and still, with one ring going out from it instead of two. Two faults found and fixed: the first ticker a TV showed never scrolled, and a TV that started on
+"Get the app" showed it standing still. The photographers' names and the six maps (Phase 2's questions) were done here as well.
+
 ### Phase 6 — QR on every game screen, and m:ss
 
 1. `venueScreenShowsCornerQr` returns true for every Live Trivia and Category Blitz phase, and for a Crowd Sourced game in play
@@ -371,8 +380,11 @@ any real difference to Andrew.
 - On the TV, only `transform` and `opacity` animate. No moving `filter`, no `backdropFilter`, no `drop-shadow` on SVG parts
   (`tests/tv-light-effects-contract.test.ts`). Entrances use `enterFrom` (`components/venue-screen/fx/enter.ts`); a glow behind
   something that moves or changes each second is a `StillGlow`. Keyframes with `times` need one easing per step.
-- The stage and the header hold still while a game is on screen.
-- Question pictures are served small, from our own site, under names that don't give away the answer, and keep their credit.
+- The stage and the header hold still while a game is on screen, and the stage on the idle slides.
+- A loop inside `ScreenTransition` or `TvCarousel` doesn't run on the first screen a TV shows: framer passes their
+  `initial={false}` down to it. Clear it with `<PresenceContext.Provider value={null}>` (see `TvIdleAttract`).
+- Question pictures are served small, from our own site, under names that don't give away the answer, and keep their credit
+  (the photographer's real name from the question's `imageCredit`, unless the name gives the answer away).
   After adding or changing one, run `npm run live-trivia:pictures` and commit what it writes (a test fails otherwise). Unsplash
   photos stay linked, never copied. The manifest (`data/live-trivia/question-media.json`) names the answers: server only.
 - Every game screen has exactly one QR. It never moves, fades or is covered.
@@ -392,9 +404,9 @@ any real difference to Andrew.
 None block Phase 1. Two planner choices to overrule if you disagree: a newly scheduled game's slide jumps the queue on Auto (G11),
 and a Crowd Sourced game in play shows the "Scan to play" QR although nobody can join that game midway (G4).
 
-From Phase 2, neither blocks a phase:
+Answered 2027-01-01, done in Phase 5: show the photographers' real names (yes), and fix the six faulty maps (yes).
 
-- **Photographers' names.** The question files hold them for some photos, but screens show only "Wikimedia Commons", and Unsplash
-  photos show nothing although its rules ask for a credit. Show the real names? (A name must not give away the answer.)
-- **Map questions to fix.** The maps for Canada and India have nothing highlighted, Arizona's highlights a county instead of the
-  state, Luxembourg's highlight is almost invisible, and Kenya's and Nigeria's are dim.
+From Phase 5, doesn't block a phase:
+
+- **About 70 older maps** leave out a neighbouring country, which is drawn as sea (Cuba's map has no Florida). The
+  highlighted place isn't affected. Redraw them with the corrected script?

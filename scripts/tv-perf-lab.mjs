@@ -6,7 +6,11 @@
 // so it never proves the plan's targets. Headless Chromium draws at the computer's own screen rate (120 a second on
 // some Macs, 60 on a stick), so compare `slowFrames` and `worstFrameMs` before `fps`.
 //
-//   npm run build && node --import tsx scripts/tv-perf-lab.mjs [--runs 3] [--out file.json] [--shots dir]
+//   npm run build && node --import tsx scripts/tv-perf-lab.mjs [--runs 3] [--out file.json] [--shots dir] [--only text]
+//
+// `--only` keeps the scenes whose name matches ("crowd sourced", "snatchphrase|idle"), for a quick look.
+//
+// `--css "[data-testid=brand-stage]{display:none}"` adds that to the page: hide a part to see what it costs.
 //
 // No keys and no database: it refuses to run where a .env file could be loaded, and the page uses a built-in venue.
 
@@ -40,6 +44,8 @@ const arg = (name, fallback) => {
 const RUNS = Math.max(1, Number(arg("runs", 3)));
 const OUT = arg("out", null);
 const SHOTS = arg("shots", null);
+const ONLY = arg("only", "");
+const CSS = arg("css", null);
 
 for (const file of [".env", ".env.local", ".env.production", ".env.production.local"]) {
   if (existsSync(file)) throw new Error(`${file} is here. Run the lab in a checkout without env files.`);
@@ -85,8 +91,42 @@ const liveTrivia = (patch) => (now, age) => ({
   updatedAt: now,
 });
 
-const blitz = (mode) => (now) =>
-  applyVenueScreenDebugMode({ ok: true, mode: "idle", venue: VENUE, updatedAt: now }, mode, now);
+const fixture = (mode, now) => applyVenueScreenDebugMode({ ok: true, mode: "idle", venue: VENUE, updatedAt: now }, mode, now);
+
+const blitz = (mode, secondsRemaining) => (now, age) => {
+  const state = fixture(mode, now);
+  const left = Math.max(1, (secondsRemaining ?? state.categoryBlitz.secondsRemaining) - age);
+  return { ...state, categoryBlitz: { ...state.categoryBlitz, secondsRemaining: left, ...(secondsRemaining ? { roundId: "lab-late" } : {}) } };
+};
+
+/** Made when the scene began, so its clock runs on instead of starting again with each request. */
+const snatchphrase = (mode) => (now, age, servedAt) => {
+  const state = fixture(mode, servedAt);
+  const room = { ...state.snatchphrase, serverNowMs: now, snapshotAtMs: now };
+  // A letter turns over two seconds in.
+  if (mode === "snatchphrase" && age >= 2) {
+    const revealed = [...room.puzzle.revealed, { position: 13, letter: "K" }];
+    room.puzzle = { ...room.puzzle, revealed, step: revealed.length };
+    room.phaseEndsAtMs += room.puzzle.revealIntervalMs;
+  }
+  return { ...state, snatchphrase: room, updatedAt: now };
+};
+
+const crowdSourced = (mode, msLeft) => (now, age, servedAt) => {
+  const state = fixture(mode, servedAt);
+  const { crowdSourced: tv } = state;
+  const view = msLeft ? { ...tv.view, moment: "lab-late", deadlineAt: servedAt + msLeft } : tv.view;
+  return { ...state, crowdSourced: { ...tv, view, serverNowMs: now }, updatedAt: now };
+};
+
+/** One idle slide, held. `scored`: a game on the board has just scored. */
+const slide = (heldSlide, scored = false) => (now) => {
+  const state = fixture("carousel", now);
+  const { pickEm } = state.idle;
+  const live = pickEm.games.findIndex((game) => game.homeScore !== null && game.homeScore !== undefined);
+  const games = pickEm.games.map((game, i) => (scored && i === live ? { ...game, homeScore: game.homeScore + 7 } : game));
+  return { ...state, idle: { ...state.idle, pickEm: { ...pickEm, games }, crowdSourced: true, heldSlide } };
+};
 
 /** In playing order. `settle`: ms after the screen is served before measuring (0 = measure it arriving). */
 const SCENES = [
@@ -120,7 +160,24 @@ const SCENES = [
   },
   { name: "category blitz round", screen: blitz("category-blitz"), settle: 0, measure: 4_000 },
   { name: "category blitz results", screen: blitz("category-blitz-results"), settle: 0, measure: 4_000 },
-];
+  { name: "category blitz, last seconds", screen: blitz("category-blitz", 7), settle: 2_500, measure: 4_000 },
+  { name: "snatchphrase puzzle", screen: snatchphrase("snatchphrase"), settle: 0, measure: 5_000 },
+  { name: "snatchphrase solved", screen: snatchphrase("snatchphrase-solved"), settle: 0, measure: 4_000 },
+  { name: "crowd sourced lobby", screen: crowdSourced("crowd-sourced-lobby"), settle: 1_500, measure: 5_000 },
+  { name: "crowd sourced round intro", screen: crowdSourced("crowd-sourced-intro"), settle: 0, measure: 4_000 },
+  { name: "crowd sourced turn, nothing changing", screen: crowdSourced("crowd-sourced"), settle: 3_000, measure: 5_000 },
+  { name: "crowd sourced turn, last seconds", screen: crowdSourced("crowd-sourced", 7_000), settle: 2_500, measure: 4_000 },
+  { name: "crowd sourced answer found", screen: crowdSourced("crowd-sourced-hit"), settle: 0, measure: 4_000 },
+  { name: "crowd sourced pot paid", screen: crowdSourced("crowd-sourced-swing-result"), settle: 0, measure: 5_000 },
+  { name: "crowd sourced halftime", screen: crowdSourced("crowd-sourced-halftime"), settle: 0, measure: 4_000 },
+  { name: "crowd sourced closing time", screen: crowdSourced("crowd-sourced-closing"), settle: 0, measure: 4_000 },
+  { name: "crowd sourced closing reveal", screen: crowdSourced("crowd-sourced-closing-reveal"), settle: 0, measure: 5_000 },
+  { name: "crowd sourced winner", screen: crowdSourced("crowd-sourced-winner"), settle: 0, measure: 5_000 },
+  { name: "idle pick 'em", screen: slide("pick-em"), settle: 1_500, measure: 2_400 },
+  { name: "idle pick 'em, a score", screen: slide("pick-em", true), settle: 0, measure: 6_000 },
+  { name: "idle get the app", screen: slide("app"), settle: 1_500, measure: 5_000 },
+  { name: "idle crowd sourced", screen: slide("crowd-sourced"), settle: 1_500, measure: 6_400 },
+].filter(({ name }) => new RegExp(ONLY).test(name));
 
 // ---- Server ----
 
@@ -151,6 +208,9 @@ const collector = () => {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+  // An idle screen asks every 20 s. Here it asks after 4, so the next scene doesn't keep the lab waiting.
+  const { setTimeout: wait } = window;
+  window.setTimeout = (run, ms, ...args) => wait.call(window, run, ms === 20_000 ? 4_000 : ms, ...args);
   new PerformanceObserver((list) => {
     if (lab.on) for (const entry of list.getEntries()) lab.longTasks.push(entry.duration);
   }).observe({ type: "longtask" });
@@ -170,7 +230,7 @@ const pass = async (browser, run) => {
   await page.route("**/api/venue-screen/state**", async (route) => {
     const now = Date.now();
     servedAt ??= now;
-    await route.fulfill({ json: scene.screen(now, Math.floor((now - servedAt) / 1000)) });
+    await route.fulfill({ json: scene.screen(now, Math.floor((now - servedAt) / 1000), servedAt) });
     onServed?.();
   });
 
@@ -180,11 +240,12 @@ const pass = async (browser, run) => {
     Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(({ name, value }) => [name, value]));
 
   await page.goto(`${ORIGIN}/venue/${VENUE.id}/screen?intro=skip`, { waitUntil: "load" });
+  if (CSS) await page.addStyleTag({ content: CSS });
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_SLOWDOWN });
 
   const results = {};
   for (const next of SCENES) {
-    // The first screen arrives with the page's first poll, 20 s after it opens: an idle TV going live.
+    // The first screen arrives with the page's first poll: an idle TV going live.
     const served = new Promise((resolve) => {
       onServed = resolve;
     });

@@ -1,5 +1,5 @@
-// Small, self-hosted copies of the Live Trivia question pictures (docs/tv-live-game-polish-plan.md Phase 2), all but
-// Unsplash photos (`mustStayLinked`).
+// Small, self-hosted copies of the Live Trivia question pictures (docs/tv-live-game-polish-plan.md Phase 2), and who took
+// each photo. Unsplash photos stay linked (`mustStayLinked`): they get a credit here and no file.
 //
 //   npm run live-trivia:pictures              converts new links, re-checks our own maps, removes files nothing uses
 //   npm run live-trivia:pictures -- --force   downloads and converts everything again
@@ -7,6 +7,9 @@
 // Run it after adding or changing a picture in data/live-trivia/categories, and commit what it writes:
 //   public/question-media/<hash>.webp         what TVs and phones load
 //   data/live-trivia/question-media.json      picture link → { file, credit, fit }, read by lib/questionPictures.ts
+//
+// The credit comes from the question's own `imageCredit`: "Photo by <name> on Unsplash" or "Photo: <name> via Wikimedia
+// Commons". A name that hints at the answer is left out (SpaceX, on a question about the Kennedy Space Center).
 //
 // File names are hashes because a name like geography-map-texas.png gives the answer away. The hash covers the picture
 // too, so a changed picture gets a new name and the one-year cache (next.config.ts) never shows the old one.
@@ -35,16 +38,34 @@ const FORCE = process.argv.includes("--force");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Every picture link, with the credits and the answers of the questions that use it. */
 const pictureLinks = () => {
-  const links = new Set();
+  const links = new Map();
   for (const file of readdirSync(QUESTIONS_DIR).filter((name) => name.endsWith(".json")).sort()) {
     const { questions = [] } = JSON.parse(readFileSync(path.join(QUESTIONS_DIR, file), "utf8"));
     for (const question of questions) {
       const link = String(question.imageUrl ?? "").trim();
-      if (link) links.add(link);
+      if (!link) continue;
+      const about = links.get(link) ?? { credits: new Set(), answers: [] };
+      if (question.imageCredit) about.credits.add(question.imageCredit.trim());
+      about.answers.push(question.answer, ...(question.acceptableAnswers ?? []));
+      links.set(link, about);
     }
   }
-  return [...links];
+  return links;
+};
+
+const wordsOf = (text) => String(text).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 3);
+
+/** "Photo: Annie Spratt / Unsplash". Only the site when nobody is named, or when the name hints at the answer. */
+const creditOf = (link, standard) => {
+  const { credits, answers } = all.get(link);
+  if (credits.size > 1) problems.push(`${link}: questions disagree on its credit (${[...credits].join("; ")})`);
+  const [, name, source] = [...credits][0]?.match(/^(?:Photo(?: by|:) (.+)|\w+) (?:on|via) (Unsplash|Wikimedia Commons)$/) ?? [];
+  const site = source ?? (mustStayLinked(link) ? "Unsplash" : standard);
+  if (!name) return site;
+  const hints = wordsOf(name).some((word) => answers.flatMap(wordsOf).some((a) => word.includes(a) || a.includes(word)));
+  return hints ? site : `Photo: ${name} / ${site}`;
 };
 
 /** Wikimedia originals run to 94 MB, so ask for its 1280-wide copy. Small originals have none: then use the original. */
@@ -111,7 +132,12 @@ const convert = async (link) => {
     problems.push(`${link}: not a picture, left as it is`);
     return;
   }
-  const { credit, fit } = media;
+  const { fit } = media;
+  const credit = creditOf(link, media.credit);
+  if (mustStayLinked(link)) {
+    manifest[link] = { credit, fit };
+    return;
+  }
   const old = previous[link];
   const oldIsHere = old && existsSync(path.join(OUT_DIR, old.file));
   if (oldIsHere && old.fit === fit && !link.startsWith("/") && !FORCE) {
@@ -135,7 +161,8 @@ const convert = async (link) => {
 const convertAll = async (links) => {
   for (const link of links) await convert(link);
 };
-const links = pictureLinks().filter((link) => !mustStayLinked(link));
+const all = pictureLinks();
+const links = [...all.keys()];
 const ours = links.filter((link) => link.startsWith("/"));
 await Promise.all([
   // Downloads go one at a time: Wikimedia turns away bursts.
@@ -145,7 +172,7 @@ await Promise.all([
 
 const sorted = Object.fromEntries(Object.entries(manifest).sort(([a], [b]) => (a < b ? -1 : 1)));
 writeFileSync(MANIFEST, `${JSON.stringify(sorted, null, 2)}\n`);
-const used = new Set(Object.values(sorted).map(({ file }) => file));
+const used = new Set(Object.values(sorted).flatMap(({ file }) => file ?? []));
 const unused = readdirSync(OUT_DIR).filter((file) => file.endsWith(".webp") && !used.has(file));
 for (const file of unused) rmSync(path.join(OUT_DIR, file));
 

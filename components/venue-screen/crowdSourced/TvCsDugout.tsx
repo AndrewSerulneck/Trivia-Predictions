@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { TeamMark } from "@/components/crowd-sourced/TeamMark";
 import { DUGOUT, RAIL_SHOWS } from "@/components/venue-screen/crowdSourced/geometry";
 import { TvCsOdometer } from "@/components/venue-screen/crowdSourced/TvCsOdometer";
+import { enterFrom } from "@/components/venue-screen/fx/enter";
+import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import type { People } from "@/lib/crowdSourced/live";
 import type { TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView } from "@/lib/crowdSourced/view";
@@ -22,8 +24,7 @@ const Rail = ({ rows, color, animate }: { rows: TvRow[]; color: string; animate:
         return (
           <motion.li
             key={row.key}
-            initial={animate ? { x: -40, opacity: 0 } : false}
-            animate={{ x: 0, opacity: 1 }}
+            {...enterFrom({ x: -40 }, !animate)}
             transition={{ duration: 0.4, ease: SCREEN_EASE }}
             className="relative flex shrink-0 items-center justify-between gap-3 rounded-xl px-[14px] font-extrabold"
             style={{ height: PLAYER_ROW, fontSize: 30, background: hit ? withAlpha(color, 0.24) : undefined, color: hit ? "#fff" : C.faded }}
@@ -40,8 +41,8 @@ const Rail = ({ rows, color, animate }: { rows: TvRow[]; color: string; animate:
               <motion.i
                 aria-hidden="true"
                 data-struck="true"
-                initial={animate ? { scaleX: 0 } : false}
-                animate={{ scaleX: 1 }}
+                initial={animate ? { transform: "scaleX(0)" } : false}
+                animate={{ transform: "scaleX(1)" }}
                 transition={{ duration: 0.38, delay: 0.3 }}
                 className="absolute inset-x-[10px] origin-left rounded-sm"
                 style={{ top: PLAYER_ROW / 2 - 2, height: 4, background: C.rose }}
@@ -77,7 +78,7 @@ export const TvCsDugout = ({
     <div
       data-team={team}
       data-lit={lit || undefined}
-      className="absolute flex flex-col rounded-[32px] border-4 px-[26px] py-6 transition-[border-color,opacity] duration-300"
+      className="absolute flex flex-col rounded-[32px] border-4 px-[26px] py-6 transition-opacity duration-300"
       style={{
         top: DUGOUT.top,
         bottom: DUGOUT.bottom,
@@ -97,7 +98,7 @@ export const TvCsDugout = ({
           aria-hidden="true"
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 0] }}
-          transition={{ duration: 1.1, delay: 0.7, times: [0, 0.3, 1] }}
+          transition={{ duration: 1.1, delay: 0.7, times: [0, 0.3, 1], ease: ["easeOut", "easeInOut"] }}
           className="pointer-events-none absolute -inset-1 rounded-[32px]"
           style={{ boxShadow: `0 0 90px 12px ${color}` }}
         />
@@ -113,15 +114,16 @@ export const TvCsDugout = ({
         <span
           aria-hidden="true"
           data-beam={on >= 0 || undefined}
-          className="absolute inset-x-0 rounded-[14px] [transition:top_.6s_cubic-bezier(.16,1,.3,1),opacity_.3s] motion-reduce:[transition:none]"
+          className="absolute inset-x-0 top-0 [transition:transform_.6s_cubic-bezier(.16,1,.3,1),opacity_.3s] motion-reduce:[transition:none]"
           style={{
             height: PLAYER_ROW,
-            top: Math.max(0, on) * PLAYER_ROW,
-            background: C.lime,
-            boxShadow: `0 0 30px ${withAlpha(C.lime, 0.55)}`,
+            transform: `translateY(${Math.max(0, on) * PLAYER_ROW}px)`,
             opacity: on >= 0 ? 1 : 0,
           }}
-        />
+        >
+          <StillGlow color={withAlpha(C.lime, 0.7)} inset="-26px -30px" />
+          <span className="absolute inset-0 rounded-[14px]" style={{ background: C.lime }} />
+        </span>
         {seats.map((seat, i) => (
           <li
             key={seat.id}

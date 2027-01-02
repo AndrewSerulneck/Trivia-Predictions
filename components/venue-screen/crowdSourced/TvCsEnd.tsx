@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { useTvCsPlay } from "@/components/venue-screen/crowdSourced/useTvCsPlay";
+import { move } from "@/components/venue-screen/fx/enter";
 import { useFx } from "@/components/venue-screen/fx/useFx";
 import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
 import type { CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
@@ -23,7 +24,7 @@ const CONFETTI: Record<TeamId | "tie", readonly string[]> = {
 const Card = ({ title, value, detail, shown }: { title: string; value: string; detail: string; shown: boolean }) => (
   <motion.div
     initial={false}
-    animate={{ opacity: shown ? 1 : 0, y: shown ? 0 : 80 }}
+    animate={{ opacity: shown ? 1 : 0, transform: move({ y: shown ? 0 : 80 }) }}
     transition={{ duration: 0.6, ease: SCREEN_EASE }}
     className="rounded-[30px] px-[34px] py-6"
     style={{ width: 560, background: C.night, color: C.ink }}
@@ -40,7 +41,7 @@ const Forfeit = ({ shot }: { shot: TvEndShot & { winner: TeamId; gone: string } 
     <p className="font-black" style={{ fontSize: 90, color: C.faded }}>{shot.gone}</p>
     <motion.h2
       initial={false}
-      animate={{ opacity: shot.headline ? 1 : 0, scale: shot.headline ? 1 : 1.8 }}
+      animate={{ opacity: shot.headline ? 1 : 0, transform: move({ scale: shot.headline ? 1 : 1.8 }) }}
       transition={{ duration: 0.6, ease: SCREEN_EASE }}
       className="font-black"
       style={{ fontSize: titleSize(shot.title), lineHeight: 1, color: C.team[shot.winner] }}
@@ -75,18 +76,22 @@ export const TvCsEnd = ({ tv }: { tv: CrowdSourcedTvGame }) => {
           {shot.winner && shot.gone ? (
             <Forfeit shot={{ ...shot, winner: shot.winner, gone: shot.gone }} />
           ) : (
-            <motion.div
-              initial={false}
-              animate={{ clipPath: shot.flood ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)" }}
-              transition={{ duration: 0.65, ease: [0.7, 0, 0.3, 1] }}
-              className="absolute inset-0 flex flex-col items-center justify-center pb-10 text-center"
-              style={{ background, color: C.night }}
-            >
+            <div className="absolute inset-0 flex flex-col items-center justify-center pb-10 text-center" style={{ color: C.night }}>
+              {/* The flood is a layer of its own that stretches across. The words over it come in only once it has. */}
+              <motion.div
+                aria-hidden="true"
+                data-testid="tv-cs-flood"
+                initial={false}
+                animate={{ transform: shot.flood ? "scaleX(1)" : "scaleX(0)" }}
+                transition={{ duration: 0.65, ease: [0.7, 0, 0.3, 1] }}
+                className="absolute inset-0 origin-left"
+                style={{ background }}
+              />
               <motion.h2
                 initial={false}
-                animate={{ opacity: shot.headline ? 1 : 0, scale: shot.headline ? 1 : 2.2 }}
+                animate={{ opacity: shot.headline ? 1 : 0, transform: move({ scale: shot.headline ? 1 : 2.2 }) }}
                 transition={{ duration: 0.55, ease: SCREEN_EASE }}
-                className="font-black"
+                className="relative font-black"
                 style={{ fontSize: titleSize(shot.title), lineHeight: 1, letterSpacing: "-0.02em" }}
               >
                 {shot.title}
@@ -95,17 +100,17 @@ export const TvCsEnd = ({ tv }: { tv: CrowdSourcedTvGame }) => {
                 initial={false}
                 animate={{ opacity: shot.headline ? 1 : 0 }}
                 transition={{ duration: 0.4, delay: 0.3 }}
-                className="mt-6 font-black tabular-nums"
+                className="relative mt-6 font-black tabular-nums"
                 style={{ fontSize: 60 }}
               >
                 {shot.score}
               </motion.p>
-              <ul className="mt-10 flex flex-wrap justify-center gap-[18px]" style={{ maxWidth: 1700 }}>
+              <ul className="relative mt-10 flex flex-wrap justify-center gap-[18px]" style={{ maxWidth: 1700 }}>
                 {shot.roll.map((id, i) => (
                   <motion.li
                     key={id}
                     initial={false}
-                    animate={{ opacity: i < shot.rolled ? 1 : 0, y: i < shot.rolled ? 0 : 30, scale: i < shot.rolled ? 1 : 0.7 }}
+                    animate={{ opacity: i < shot.rolled ? 1 : 0, transform: i < shot.rolled ? move() : move({ y: 30, scale: 0.7 }) }}
                     transition={{ duration: 0.42, ease: SCREEN_EASE }}
                     className="max-w-[420px] truncate rounded-full px-7 py-1.5 font-black"
                     style={{ fontSize: 40, background: withAlpha(C.night, 0.14) }}
@@ -114,7 +119,7 @@ export const TvCsEnd = ({ tv }: { tv: CrowdSourcedTvGame }) => {
                   </motion.li>
                 ))}
               </ul>
-              <div className="mt-20 flex gap-10 text-left">
+              <div className="relative mt-20 flex gap-10 text-left">
                 {shot.mvp ? (
                   <Card title="MVP" value={shot.mvp.seatIds.map(nameOf).join(", ")} detail={`${shot.mvp.points} crowd points`} shown={shot.cards > 0} />
                 ) : null}
@@ -122,7 +127,7 @@ export const TvCsEnd = ({ tv }: { tv: CrowdSourcedTvGame }) => {
                   <Card title="Best answer" value={best.label} detail={`${best.points} · ${nameOf(best.seatId)}`} shown={shot.cards > 1} />
                 ) : null}
               </div>
-            </motion.div>
+            </div>
           )}
         </div>
       </TvDesignFrame>

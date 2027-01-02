@@ -1,11 +1,14 @@
 import { motion } from "framer-motion";
 import { TeamMark } from "@/components/crowd-sourced/TeamMark";
+import { move } from "@/components/venue-screen/fx/enter";
 import type { People } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_TV_COLORS as C, SCREEN_EASE, withAlpha } from "@/lib/venueScreenBrand";
 import type { TvShot, TvTipOffCard } from "@/lib/venueScreenCrowdSourcedRound";
 
 /** A longer answer takes the smaller type, and two lines. */
 const LONG_ANSWER = 11;
+
+const face = (y: number, open: number): string => `translateY(${y}px) scaleX(${open})`;
 
 const Card = ({ card, name, animate }: { card: TvTipOffCard; name: string; animate: boolean }) => {
   const color = C.team[card.team];
@@ -14,8 +17,8 @@ const Card = ({ card, name, animate }: { card: TvTipOffCard; name: string; anima
       // Turned is a new face: it opens from its middle, a flat flip that costs a TV nothing.
       key={card.turned ? "up" : "down"}
       data-tip={card.team}
-      initial={animate && card.turned ? { scaleX: 0 } : false}
-      animate={{ scaleX: 1, y: card.won && animate ? -22 : 0, opacity: card.won === false ? 0.45 : 1 }}
+      initial={animate && card.turned ? { transform: face(0, 0) } : false}
+      animate={{ transform: face(card.won && animate ? -22 : 0, 1), opacity: card.won === false ? 0.45 : 1 }}
       transition={{ duration: 0.35, ease: SCREEN_EASE }}
       className="flex flex-col justify-between rounded-[28px] border-4 px-[26px] py-[22px]"
       style={{ width: 390, height: 290, borderColor: color, background: "#160815", boxShadow: card.won ? `0 0 60px ${withAlpha(color, 0.55)}` : undefined }}
@@ -34,8 +37,9 @@ const Card = ({ card, name, animate }: { card: TvTipOffCard; name: string; anima
       ) : null}
       <motion.p
         key={card.locked ? "locked" : "open"}
-        initial={animate && card.locked && !card.turned ? { scale: 1.3 } : false}
-        animate={{ scale: 1 }}
+        initial={animate && card.locked && !card.turned ? { transform: move({ scale: 1.3 }) } : false}
+        animate={{ transform: move() }}
+        transition={{ duration: 0.35, ease: SCREEN_EASE }}
         className="self-start rounded-full border-[3px] px-[18px] py-0.5 font-black"
         style={{
           fontSize: 30,
