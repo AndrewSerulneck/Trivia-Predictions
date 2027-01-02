@@ -1,9 +1,9 @@
 # TV games: smooth on a Fire Stick, a QR code during play, and schedules that show at once
 
-**Status (2027-01-01):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects), 4
-(quieter screen), 5 (lighter effects, the other games), 6 (a QR on every game screen, m:ss) and 7 ("nothing on" screens)
-committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_7_HANDOFF.md`. Branch
-`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 8.**
+**Status (2027-01-02):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects), 4
+(quieter screen), 5 (lighter effects, the other games), 6 (a QR on every game screen, m:ss), 7 ("nothing on" screens) and 8
+(scheduled games show at once) committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_8_HANDOFF.md`. Branch
+`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase CR1.**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -350,6 +350,10 @@ from the slides and the code stays still.
 8. Tests: a message leads to one `fresh=1` request; a burst leads to one; an old shared answer doesn't undo the new one; the
    slide jumps on Auto only when idle.
 
+**Done 2027-01-02, differing in:** a burst leads to one request at once and one more when the 5 s are up, or the last of several
+quick changes would wait for the next poll. Moving a game to another venue, and Admin's force-advance, sent nothing to the venue that
+needed it; both do now. Step 7's current peak couldn't be read (the dashboard was signed out): see Phase 9 step 3.
+
 **Done when:** with two browser windows and a mocked channel, a new game shows within 3 s on Auto and on the Live Trivia channel.
 
 ### Phase CR1 — Code review
@@ -365,8 +369,10 @@ shown after a failed read.
    engine's timing. Merge `main` in and re-run everything, whichever goes first.
 2. Run `npm run lint`, `npx tsc --noEmit` and the Vitest suite split into shards, at the same time. Run the build on its own
    afterwards: never at the same time as the typecheck.
-3. Push, one PR, `gh pr checks <n> --watch`, merge. **Merge only when no Live Trivia game is running.**
-4. On production, check a picture question's payload, the `fresh=1` headers and one `/question-media/` file. TVs already on need
+3. Ask Andrew for the peak number of connections in Supabase (Reports → Realtime). Each TV that is on adds one. Pro includes
+   500 at peak, then $10 a month per 1,000 (supabase.com, 2027-01-02). Tell him if TVs could pass it.
+4. Push, one PR, `gh pr checks <n> --watch`, merge. **Merge only when no Live Trivia game is running.**
+5. On production, check a picture question's payload, the `fresh=1` headers and one `/question-media/` file. TVs already on need
    **Reload** from the menu: tell Andrew.
 
 ### Phase 10 — Real-TV check (Andrew, about 20 minutes)
@@ -402,7 +408,11 @@ any real difference to Andrew.
   photos stay linked, never copied. The manifest (`data/live-trivia/question-media.json`) names the answers: server only.
 - Every game screen has exactly one QR. It never moves, fades or is covered.
 - A channel with nothing on says so and stays put. Auto never shows an empty channel. A failed read never says "nothing on".
-- The TV treats a live message as "ask again", never as information.
+- The TV treats a live message as "ask again", never as information, and asks at most once every 5 s because of them
+  (`useLiveTriviaTvChannel`). For 45 s after one it skips the answer shared between TVs (`fresh=1`).
+- Every function that writes `trivia_schedules` sends `schedule_updated` to each venue it touches
+  (`tests/lib.live-showdown-schedule-change-order.test.ts`). The channel's name comes only from `liveTriviaChannelName`.
+- A shared answer older than the screen never replaces it, except the first one after a pick.
 - A new screen state is an extra field on a known mode, or is sent only to pages that say they understand it: TVs run old pages
   for days.
 - Countdowns follow the server's clock, never the TV's date. A screen reads the time left with `useTvSecondsLeft`

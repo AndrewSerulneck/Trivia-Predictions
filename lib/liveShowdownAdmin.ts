@@ -1078,6 +1078,8 @@ export async function updateAdminLiveShowdownSchedule(params: {
     cascade.retiredForRecurrenceChange.push(...transferCascade.retiredForRecurrenceChange);
     cascade.retiredNoGamesLeft.push(...transferCascade.retiredNoGamesLeft);
     cascade.errors.push(...transferCascade.errors);
+    // The game is gone from there too.
+    await broadcastLiveTrivia(previousVenueId, "schedule_updated", { scheduleId });
   }
 
   await broadcastLiveTrivia(venueId, "schedule_updated", { scheduleId });
@@ -1212,6 +1214,8 @@ export async function forceAdvanceLiveShowdownToNextQuestion(scheduleIdRaw: stri
     throw new Error(error.message || "Failed to force advance Live Showdown phase.");
   }
 
+  // The TV asks only when the screen is due to change: without this it would stay on the old question for up to 10 s.
+  await broadcastLiveTrivia(venueId, "schedule_updated", { scheduleId });
   return { updatedStartTime: newStartTimeIso };
 }
 

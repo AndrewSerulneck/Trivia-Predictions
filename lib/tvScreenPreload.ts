@@ -21,6 +21,7 @@ export const venueScreenStateUrl = ({
   view,
   keepNight = false,
   game = null,
+  fresh = false,
 }: {
   venueId: string;
   debugMode: VenueScreenDebugMode | null;
@@ -29,12 +30,15 @@ export const venueScreenStateUrl = ({
   keepNight?: boolean;
   /** The game picked for this TV on a group game's channel (docs/tv-channels-plan.md C14). */
   game?: string | null;
+  /** Skip the answer shared between TVs: the schedule just changed (docs/tv-live-game-polish-plan.md Phase 8). */
+  fresh?: boolean;
 }): string => {
   const params = new URLSearchParams({ venueId });
   if (debugMode) params.set("mode", debugMode);
   if (view) params.set("view", view);
   if (keepNight) params.set("keep", "night");
   if (game) params.set("game", game);
+  if (fresh) params.set("fresh", "1");
   return `/api/venue-screen/state?${params.toString()}`;
 };
 

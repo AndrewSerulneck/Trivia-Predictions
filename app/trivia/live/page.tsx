@@ -33,7 +33,7 @@ import {
 import {
   FORFEIT_TITLE, LEAVE_WARNING, MAY_LEAVE, NOT_SENT, TIMES_UP, forfeitMessage, isForfeit, liveTriviaGame, recallLiveTrivia, rememberLiveTrivia, type LiveTriviaMemory, type QuestionStatus,
 } from "@/lib/liveTriviaPresence";
-import { LIVE_FORFEIT, LIVE_TRIVIA_ANSWER_SECONDS, LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
+import { LIVE_FORFEIT, LIVE_TRIVIA_ANSWER_SECONDS, LIVE_TRIVIA_QUESTIONS_PER_ROUND, liveTriviaChannelName } from "@/lib/liveTriviaShared";
 import { liveTriviaReaction, liveTriviaVerdict, type SubmissionResult } from "@/lib/liveTriviaVerdict";
 import { useIsNativeApp } from "@/lib/useIsNativeApp";
 import { RoundStartCountdownOverlay } from "@/components/animations/RoundStartCountdownOverlay";
@@ -398,7 +398,7 @@ function LiveShowdownPageContent() {
   // "schedule_updated" on this venue's channel (see lib/liveShowdownAdmin.ts)
   // — refetch immediately instead of waiting out the 15s idle poll above.
   const scheduleJustUpdated = useScheduleUpdatedFlash(
-    resolvedVenueId ? `live-trivia-session:${resolvedVenueId}` : null,
+    resolvedVenueId ? liveTriviaChannelName(resolvedVenueId) : null,
     fetchState,
   );
 

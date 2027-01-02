@@ -30,6 +30,12 @@ export const LIVE_TRIVIA_ROUND_MS = QUESTION_WINDOW_MS + MID_GAME_BREAK_MS;
  */
 export const REVEAL_HOLD_SECONDS = REST_WARNING_MS / 1000;
 
+/**
+ * The venue's public Live Trivia channel. The server says `schedule_updated` on it when a game is scheduled, changed or
+ * deleted; phones and the TV listen. Anyone could send on it, so a message only ever means "ask the server again".
+ */
+export const liveTriviaChannelName = (venueId: string): string => `live-trivia-session:${venueId}`;
+
 /** What is saved as the answer of a player who left the question. */
 export const LIVE_FORFEIT = "__FORFEIT__";
 

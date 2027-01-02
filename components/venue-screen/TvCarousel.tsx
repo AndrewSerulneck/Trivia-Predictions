@@ -36,6 +36,9 @@ import { TV_DEMO_VENUE_ID } from "@/lib/venueScreenCarouselShared";
  * clock: no timer of its own and no request per slide. The slide on screen keeps its whole 15 s when the set of slides
  * changes between polls (`nextCarouselSlide`); one that disappears goes at once.
  *
+ * On Auto, a change of the next Live Trivia game puts its slide up at once, for its 15 s, and the rotation carries on from
+ * there (docs/tv-live-game-polish-plan.md G11).
+ *
  * A picked screen (`idle.heldSlide`, docs/tv-remote-control-plan.md Phase 5) stays on its one slide. A channel with
  * nothing on (`idle.emptyChannel`, docs/tv-live-game-polish-plan.md Phase 7) says so in the slide's place, with the corner
  * QR and no dots or ticker; the slide fades in over it once there is one.
@@ -102,7 +105,13 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
   // A screen picked on the TV's menu holds its slide: no rotation, no dots. With nothing to show it rotates (D11).
   const held = heldSlide && available.includes(heldSlide) ? heldSlide : null;
   const slides = held ? [held] : available;
-  const position = nextCarouselSlide(slides, shown.slide, shown.atMs, nowMs);
+  const nextStartMs = hasNext && next ? Date.parse(next.startsAt) : null;
+  const [knownStartMs, setKnownStartMs] = useState(nextStartMs);
+  if (nextStartMs !== knownStartMs) setKnownStartMs(nextStartMs);
+  const newlyScheduled = !held && nextStartMs !== null && nextStartMs !== knownStartMs;
+  const position = newlyScheduled
+    ? { slide: "next" as const, shownAtMs: nowMs }
+    : nextCarouselSlide(slides, shown.slide, shown.atMs, nowMs);
   if (position.slide !== shown.slide || position.shownAtMs !== shown.atMs) {
     setShown({ slide: position.slide, atMs: position.shownAtMs });
   }

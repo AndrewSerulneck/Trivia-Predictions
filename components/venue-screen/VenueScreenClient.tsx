@@ -29,6 +29,7 @@ import { TvClockContext, TvOnTheSecond, useTvClock } from "@/components/venue-sc
 import { useTvScreenReady } from "@/components/venue-screen/useTvScreenReady";
 import { useSnatchphraseTvChannel } from "@/components/venue-screen/useSnatchphraseTvChannel";
 import { useCrowdSourcedTvChannel } from "@/components/venue-screen/useCrowdSourcedTvChannel";
+import { useLiveTriviaTvChannel } from "@/components/venue-screen/useLiveTriviaTvChannel";
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
 import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import type { SnatchphraseEvent } from "@/lib/snatchphraseLive";
@@ -42,6 +43,7 @@ import {
   readCrowdSourcedTvMessage,
   venueScreenCrowdSourcedChannel,
 } from "@/lib/venueScreenCrowdSourced";
+import { liveTriviaChannelName } from "@/lib/liveTriviaShared";
 import { venueScreenCornerQr } from "@/lib/venueScreenQr";
 import { tvWholeScreen } from "@/lib/venueScreenCrowdSourcedRound";
 import { useTvMenu, type TvMenuGames } from "@/components/venue-screen/useTvMenu";
@@ -595,6 +597,13 @@ export function VenueScreenClient({
     onCrowdSourcedMessage,
   );
 
+  // A game scheduled, changed or deleted shows at once (docs/tv-live-game-polish-plan.md Phase 8). All three channels share
+  // one connection. Not for the dashboard's thumbnail: it isn't a TV.
+  const scheduleJustChanged = useLiveTriviaTvChannel(
+    poll && !thumbnail && debugMode === null ? liveTriviaChannelName(venueId) : null,
+    pollNow,
+  );
+
   // Try demo: the page hands over each state itself; follow it (nothing polls).
   useEffect(() => {
     if (poll) return;
@@ -609,6 +618,8 @@ export function VenueScreenClient({
     let requestTimeoutId: number | null = null;
     let activeController: AbortController | null = null;
     let failures = 0;
+    /** `pollNow` was called with a request on its way, whose answer may be from before. */
+    let askAgain = false;
     let load: (preloaded?: Promise<VenueScreenState | null> | null) => Promise<void>;
     // `memory.mode` tracks the mode across polls so a genuine idle → live flip can be detected without ever firing on
     // the very first poll of a fresh mount/reload, even if that reload lands mid-game. Nor on the first answer for a
@@ -624,7 +635,8 @@ export function VenueScreenClient({
     }
     // Read as each request is made: the server moves the pick on (to a rematch, or to none) without restarting this loop.
     const pickedGame = () => (tvView && isTvGroupGameView(tvView) ? pickedGameRef.current : null);
-    const stateUrl = (keepNight = false) => venueScreenStateUrl({ venueId, debugMode, view: tvView, keepNight, game: pickedGame() });
+    const stateUrl = (keepNight = false, fresh = scheduleJustChanged()) =>
+      venueScreenStateUrl({ venueId, debugMode, view: tvView, keepNight, game: pickedGame(), fresh });
     // The first answer for a picked screen fades in over the old one; poll answers after it change the screen in place.
     let pickPending = picked;
     // A game night in play on the screen keeps it, even from Live Trivia (D140): the server is told so it looks. The TV
@@ -660,6 +672,7 @@ export function VenueScreenClient({
       if (debugMode) setIsRefreshing(true);
       const controller = new AbortController();
       activeController = controller;
+      askAgain = false;
       const askedGame = pickedGame();
 
       try {
@@ -667,18 +680,28 @@ export function VenueScreenClient({
         let json = preloaded ? await preloaded : null;
         if (!active) return;
         let askedToKeepNight = false;
+        let askedFresh = false;
         let askedAt: number | undefined;
         if (!json) {
           // Timed from here, not from the pick: waiting on the preload never shortens this request.
           requestTimeoutId = window.setTimeout(() => controller.abort(), VENUE_SCREEN_FETCH_TIMEOUT_MS);
           askedToKeepNight = keepingNight();
+          askedFresh = scheduleJustChanged();
           askedAt = performance.now();
           json = await requestVenueScreenState(
-            stateUrl(askedToKeepNight),
+            stateUrl(askedToKeepNight, askedFresh),
             controller.signal,
           );
         }
         if (!active) return;
+        // An answer shared between TVs can be older than the screen: it never takes a change back. A pick's first answer is
+        // another screen's, so it is always shown.
+        if (!pickPending && !askedFresh && isSharedVenueScreenAnswer(json.mode) && json.updatedAt < memory.state.updatedAt) {
+          failures = 0;
+          setError(null);
+          setFailureCount(0);
+          return;
+        }
         // A night in play renews the marker. Only an answer to a request that asked to keep it says the night is over:
         // an answer to one that didn't (a preloaded pick) never forgets it.
         const nightShown = json.mode === "crowd-sourced" ? nightInPlay(json.crowdSourced) : null;
@@ -722,15 +745,21 @@ export function VenueScreenClient({
           const nextDelayMs =
             failures > 0
               ? getVenueScreenRetryDelayMs(failures, getVenueScreenMsToChange(memory.state, nowMs))
-              : getVenueScreenPollIntervalMs(memory.state, { realtimeConnected: realtimeConnected(), nowMs });
+              : askAgain
+                ? 0
+                : getVenueScreenPollIntervalMs(memory.state, { realtimeConnected: realtimeConnected(), nowMs });
           schedule(nextDelayMs);
         }
       }
     };
 
-    // Now, unless a request is already on its way.
+    // Now, or as soon as the request on its way is back.
     pollNow.current = () => {
-      if (!active || activeController) return;
+      if (!active) return;
+      if (activeController) {
+        askAgain = true;
+        return;
+      }
       if (timeoutId !== null) window.clearTimeout(timeoutId);
       void load();
     };
@@ -759,6 +788,7 @@ export function VenueScreenClient({
     pickedGameRef,
     poll,
     preloader,
+    scheduleJustChanged,
     snatchphraseConnected,
     tvView,
     venueId,

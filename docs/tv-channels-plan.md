@@ -42,7 +42,7 @@ their decisions; the list is under "Decisions this plan replaces".
 |---|---|---|
 | C1 | **Crowd Sourced is a channel** in the TV menu (`TvView` `"crowd-sourced"`), after Live Trivia. | Andrew, 2026-12-25 |
 | C2 | **A TV on any channel except Auto never changes by itself.** The switch to Live Trivia 15 minutes before a game goes, and so does Live Trivia taking over a set channel. | Andrew, 2026-12-25 |
-| C3 | **Auto is unchanged**, including the Live Trivia countdown and D121's order. | Andrew, 2026-12-25 |
+| C3 | **Auto is unchanged**, including the Live Trivia countdown and D121's order. (Since 2027-01-02 a newly scheduled game's slide shows at once: `docs/tv-live-game-polish-plan.md` G11.) | Andrew, 2026-12-25 |
 | C4 | **Every pop-up goes:** Live Trivia at 60 and 30 minutes, the corner countdown, the 15-minute title card, and the Category Blitz and Snatchphrase pop-ups. Crowd Sourced never gets one. | Andrew, 2026-12-25 |
 | C5 | **Two ways to switch between groups' games:** a "Which game?" list in the menu, and Left / Right while a game is on screen. | Andrew, 2026-12-25 ("Let's do both") |
 | C6 | **Every future team game with a limited number of players works the same way.** Switching is one shared feature; a game joins it with one registry entry. | Andrew, 2026-12-25 |
