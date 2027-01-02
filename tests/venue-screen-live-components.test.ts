@@ -73,6 +73,15 @@ describe("Live Trivia venue screen components", () => {
     expect(html).not.toContain("Sydney");
   });
 
+  it("counts a break down in minutes and seconds (G9)", () => {
+    const at = (secondsRemaining: number) =>
+      renderToStaticMarkup(
+        React.createElement(LiveTriviaIntermissionScreen, { state: makeLiveTriviaState({ phase: "intermission", secondsRemaining }) }),
+      );
+    expect(at(525)).toContain(">8:45<");
+    expect(at(9)).toContain(">0:09<");
+  });
+
   it("renders the intermission leaderboard with ranks, usernames, and points", () => {
     const state = makeLiveTriviaState({
       phase: "intermission",
@@ -95,7 +104,7 @@ describe("Live Trivia venue screen components", () => {
     expect(html).toContain("90");
     expect(html).toContain("morgan");
     expect(html).toContain("70");
-    expect(html).toContain("195");
+    expect(html).toContain("3:15");
   });
 
   it("renders the answer-reveal beat with the correct answer and question", () => {

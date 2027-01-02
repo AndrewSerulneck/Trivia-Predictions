@@ -11,6 +11,7 @@ import { stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/u
 import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
 import { questionType } from "@/lib/tvType";
 import { TvQuestionMedia } from "@/components/venue-screen/TvQuestionMedia";
+import { TV_APP_DOCK_STAGE } from "@/components/venue-screen/TvAppDock";
 import { useTvSecondsLeft, type TvCountdown } from "@/components/venue-screen/useTvClock";
 import type { QuestionMedia } from "@/lib/questionMedia";
 
@@ -65,6 +66,14 @@ export type TvAnswerRevealProps = {
 const GRADIENT = `linear-gradient(90deg, ${SCREEN_COLORS.cyan500} 0%, ${SCREEN_COLORS.blue600} 52%, ${SCREEN_COLORS.violet600} 100%)`;
 const EMERALD = { base: "#10b981", light: "#34d399", glow: "#6ee7b7" };
 
+/** The picture's frame, the same size as on the question screen. */
+const PICTURE = { width: 640, height: 480 } as const;
+const STAGE_WIDTH = 2304;
+/** Where the rail ends: just short of the corner QR. */
+const RAIL_END = TV_APP_DOCK_STAGE.left - 40;
+/** The same line, as the right padding of the column left of the picture's. */
+const PICTURE_COLUMN_INSET = STAGE_WIDTH - PICTURE.width - TV_APP_DOCK_STAGE.right - RAIL_END;
+
 function answerType(len: number) {
   if (len <= 24) return 156;
   if (len <= 44) return 124;
@@ -112,11 +121,12 @@ export function TvAnswerReveal({
   const hideMotionOnly = useReducedMotionAfterHydration();
   const showBloom = !hideMotionOnly && !span.late;
 
-  const qType = questionType(question.length, Boolean(media));
   const aSize = answerType(correctAnswer.length);
   // A picture that fails to load gives its room back to the text.
   const [failedMedia, setFailedMedia] = useState<string | null>(null);
   const onMediaFailed = useCallback(() => setFailedMedia(media?.url ?? null), [media?.url]);
+  const picture = media && failedMedia !== media.url ? media : null;
+  const qType = questionType(question.length, Boolean(picture));
 
   const T = { eyebrow: 0.32, answer: 0.46, underline: 0.78 };
 
@@ -156,7 +166,12 @@ export function TvAnswerReveal({
         />
       )}
 
-      <AutoScaleToFit contentKey={`${revealKey}:${correctAnswer}:${category}:${nextLabel}:${failedMedia ?? ""}`} className="flex flex-col" style={{ padding: "64px 110px 92px" }}>
+      {/* The bottom-right corner is the QR's (docs/tv-live-game-polish-plan.md G2): the words and the rail keep left of
+          it or above it, and the question's picture (if any) sits over it in a column of its own. */}
+      <div className="flex h-full w-full">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1">
+      <AutoScaleToFit contentKey={`${revealKey}:${correctAnswer}:${category}:${picture?.url ?? ""}`} className="flex flex-col" style={{ padding: picture ? `64px ${PICTURE_COLUMN_INSET}px 0 110px` : "64px 110px 0" }}>
         {/* ---- Header ---- */}
         <motion.div
           className="flex items-center justify-between"
@@ -177,14 +192,15 @@ export function TvAnswerReveal({
           </span>
         </motion.div>
 
-        {/* Question + answer on the left; the question's picture (if any) on the right. */}
+        {/* Question, then the answer. */}
         <div className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
             {/* ---- Question, demoting ----
                 Transform-only (scale + y) so it stays compositor work and the
                 wrap points never change mid-animation. */}
             <motion.div
-              style={{ transformOrigin: "left top", marginTop: 40, maxWidth: 1500 }}
+              // The same width as on the question screen, so the lines don't break differently as it shrinks.
+              style={{ transformOrigin: "left top", marginTop: 40, maxWidth: picture ? 1412 : 1992 }}
               initial={settled ? { opacity: 0.5, transform: move({ scale: 0.72 }) } : { opacity: 1, transform: move({ y: 46 }) }}
               animate={{ opacity: 0.5, transform: move({ scale: 0.72 }) }}
               transition={{ duration: settled ? 0 : 0.62, ease: EASE }}
@@ -245,33 +261,48 @@ export function TvAnswerReveal({
               />
             </div>
           </div>
-          {media ? (
+        </div>
+      </AutoScaleToFit>
+          </div>
+
+          {/* ---- Depleting rail: deliberately not another ring (Prompt A
+              already owns the segmented ring; Prompt B owns cascading rows) ---- */}
+          <div
+            className="flex shrink-0 flex-col justify-end"
+            style={{
+              minHeight: picture ? undefined : TV_APP_DOCK_STAGE.reach,
+              padding: `24px ${picture ? PICTURE_COLUMN_INSET : STAGE_WIDTH - RAIL_END}px 92px 110px`,
+            }}
+          >
             <motion.div
-              className="shrink-0 self-center"
+              {...enterFrom({ y: 22 }, settled)}
+              transition={{ duration: 0.5, ease: EASE, delay: 0.95 }}
+            >
+              <HoldRail
+                key={revealKey}
+                nextLabel={nextLabel}
+                secondsRemaining={secondsRemaining}
+                updatedAtMs={updatedAtMs}
+                totalSeconds={totalSeconds ?? span.total}
+                still={Boolean(reduceMotion)}
+              />
+            </motion.div>
+          </div>
+        </div>
+        {picture ? (
+          <div
+            className="flex shrink-0 flex-col justify-center"
+            style={{ width: PICTURE.width + TV_APP_DOCK_STAGE.right, paddingRight: TV_APP_DOCK_STAGE.right, paddingBottom: TV_APP_DOCK_STAGE.reach }}
+          >
+            <motion.div
               {...enterFrom({ scale: 0.94 }, settled)}
               transition={{ duration: 0.5, ease: EASE, delay: 0.2 }}
             >
-              <TvQuestionMedia media={media} width={720} height={540} gap={64} onFailed={onMediaFailed} />
+              <TvQuestionMedia media={picture} width={PICTURE.width} height={PICTURE.height} gap={0} onFailed={onMediaFailed} />
             </motion.div>
-          ) : null}
-        </div>
-
-        {/* ---- Depleting rail: deliberately not another ring (Prompt A
-            already owns the segmented ring; Prompt B owns cascading rows) ---- */}
-        <motion.div
-          {...enterFrom({ y: 22 }, settled)}
-          transition={{ duration: 0.5, ease: EASE, delay: 0.95 }}
-        >
-          <HoldRail
-            key={revealKey}
-            nextLabel={nextLabel}
-            secondsRemaining={secondsRemaining}
-            updatedAtMs={updatedAtMs}
-            totalSeconds={totalSeconds ?? span.total}
-            still={Boolean(reduceMotion)}
-          />
-        </motion.div>
-      </AutoScaleToFit>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

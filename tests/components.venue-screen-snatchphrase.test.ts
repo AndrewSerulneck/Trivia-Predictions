@@ -12,6 +12,7 @@ import { tvTileSize } from "@/components/venue-screen/TvSnatchphraseBoard";
 import { buildLayout } from "@/lib/snatchphraseNormalize";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
+import { venueScreenCornerQr } from "@/lib/venueScreenQr";
 
 type SnatchphraseState = Extract<VenueScreenState, { mode: "snatchphrase" }>;
 
@@ -66,10 +67,11 @@ describe("Snatchphrase on the TV", () => {
   });
 
   it("carries the corner QR, with the twinkles off under it", () => {
+    expect(venueScreenCornerQr(fixture("snatchphrase"), 0)).toBe("corner");
     const client = readFileSync("components/venue-screen/VenueScreenClient.tsx", "utf8");
-    expect(client).toMatch(/function venueScreenShowsCornerQr\(state: VenueScreenState\): boolean \{\s*return \(\s*state\.mode === "snatchphrase" \|\|/);
-    // The twinkles and the corner QR both follow it.
-    expect(client.match(/const showsCornerQr = venueScreenShowsCornerQr\(state\);/g)).toHaveLength(2);
+    // The twinkles follow the same answer as the corner QR.
+    expect(client).toContain("const showsCornerQr = venueScreenCornerQr(state, 0) !== null;");
+    expect(client).toContain("<TvCornerQr state={state} />");
   });
 
   it("flips and confetti are keyed moments, and confetti ends above the QR", () => {

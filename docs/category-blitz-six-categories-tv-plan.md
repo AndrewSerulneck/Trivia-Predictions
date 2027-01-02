@@ -141,6 +141,9 @@ category names in `data/category-blitz/category-pool.json`. Measure, in TV pixel
 at 1080p (≥ 40 px at 720p), `AutoScaleToFit` scale = 1 (no shrink), nothing clipped. Iterate until all pass; save
 the screenshots' paths in the handoff. Update `tests/` TV contract tests that pin the old layout.
 
+**2027-01-01 (`docs/tv-live-game-polish-plan.md` Phase 6):** the categories are now on the left; the letter and clock are
+in a column on the right, over the corner QR. Sizes here still hold (glyph 420, digits 180, categories 80 px).
+
 ### Phase 3 — TV results / break screen (Sonnet 5.5 / medium)
 
 File: `components/venue-screen/TvBlitzResults.tsx` (row names 32 px, scores 25 px, countdown 108 px).

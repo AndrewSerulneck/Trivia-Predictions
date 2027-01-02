@@ -1,9 +1,9 @@
 # TV games: smooth on a Fire Stick, a QR code during play, and schedules that show at once
 
 **Status (2027-01-01):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects), 4
-(quieter screen) and 5 (lighter effects, the other games) committed, not pushed. Handoff:
-`docs/tv-live-game-polish-plan_PHASE_5_HANDOFF.md`. Branch
-`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 6.**
+(quieter screen), 5 (lighter effects, the other games) and 6 (a QR on every game screen, m:ss) committed, not pushed.
+Handoff: `docs/tv-live-game-polish-plan_PHASE_6_HANDOFF.md`. Branch
+`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 7.**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -286,6 +286,11 @@ and still, with one ring going out from it instead of two. Two faults found and 
 7. Put screenshots of each screen in the handoff for Andrew.
 
 **Done when:** the overlap test passes and a phone scans the code from a full-screen desktop window on a question with a picture.
+
+**As built, where it differs:** Category Blitz's categories sit left of the code, with the letter and clock moved right. Crowd
+Sourced in play has a second spot (left of the Walk-Ins panel, words above, on a dark card), and its pot, miss lights and
+banner were adjusted. The small ring beside a picture has no "Seconds" under its number. The phone scan is Andrew's
+(screenshots in the handoff); software decoded the code on every screen.
 
 ### Phase 7 — "Nothing on" screens
 

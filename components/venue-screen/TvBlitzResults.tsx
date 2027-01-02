@@ -7,6 +7,7 @@ import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
 import { enterFrom } from "@/components/venue-screen/fx/enter";
 import { OneShotShine } from "@/components/venue-screen/fx/MomentOverlays";
 import { pointIn, stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
+import { formatScreenCountdown } from "@/components/venue-screen/ScreenCountdown";
 import { TV_APP_DOCK_LOW_REACH_PX } from "@/components/venue-screen/TvAppDock";
 import { useTvSecondsLeft, type TvCountdown } from "@/components/venue-screen/useTvClock";
 import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
@@ -96,7 +97,6 @@ export const RESULTS_BOARD = {
   leftWidth: 620,
   titlePx: 76,
   digitsPx: 220,
-  unitPx: 80,
   rankPx: 88,
   namePx: 80,
   scorePx: 80,
@@ -199,8 +199,6 @@ export function TvBlitzResults({
           </motion.h1>
           <motion.div
             key={`clock-${phase}`}
-            className="flex items-baseline"
-            style={{ gap: 12 }}
             {...enterFrom({ x: -40 }, still)}
             transition={{ duration: 0.5, ease: EASE, delay: 0.1 }}
           >
@@ -323,21 +321,17 @@ export function TvBlitzResults({
 
 function NextRoundClock(countdown: TvCountdown) {
   const shown = useTvSecondsLeft(countdown);
-  const color = shown <= 10 ? BRAND.amber : TEXT;
   return (
-    <>
-      <span
-        style={{
-          fontSize: RESULTS_BOARD.digitsPx,
-          fontWeight: 900,
-          lineHeight: 1.15,
-          color,
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {shown}
-      </span>
-      <span style={{ fontSize: RESULTS_BOARD.unitPx, fontWeight: 800, lineHeight: 1, color }}>s</span>
-    </>
+    <span
+      style={{
+        fontSize: RESULTS_BOARD.digitsPx,
+        fontWeight: 900,
+        lineHeight: 1.15,
+        color: shown <= 10 ? BRAND.amber : TEXT,
+        fontVariantNumeric: "tabular-nums",
+      }}
+    >
+      {formatScreenCountdown(shown)}
+    </span>
   );
 }

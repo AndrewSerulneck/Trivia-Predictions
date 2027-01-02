@@ -49,7 +49,7 @@ export const TvCsClosingAsk = ({ tv, updatedAt }: { tv: CrowdSourcedTvGame; upda
             <p className="absolute inset-x-0 text-center font-extrabold" style={{ top: 390, fontSize: 40, color: C.muted }}>
               Everybody answers
             </p>
-            <div className="absolute grid grid-cols-2" style={{ left: 120, right: 120, top: 480, columnGap: 160 }}>
+            <div className="absolute grid grid-cols-2" style={{ left: 120, right: 120, top: 460, columnGap: 160 }}>
               {TEAM_IDS.map((team) => (
                 <ul key={team} className="flex flex-wrap content-start justify-center gap-5" data-team={team}>
                   {shot.lamps[team].map((lamp) => (

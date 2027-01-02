@@ -7,6 +7,7 @@ import { enterFrom } from "@/components/venue-screen/fx/enter";
 import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { pointIn, stageScale, useFx } from "@/components/venue-screen/fx/useFx";
 import { EmptyBoard } from "@/components/venue-screen/TvEmptyBoard";
+import { formatScreenCountdown } from "@/components/venue-screen/ScreenCountdown";
 import { useTvSecondsLeft, type TvCountdown } from "@/components/venue-screen/useTvClock";
 import { SCREEN_COLORS, SCREEN_EASE as EASE, getPodiumAccent, withAlpha } from "@/lib/venueScreenBrand";
 
@@ -278,7 +279,7 @@ function BreakClock(countdown: TvCountdown) {
   const shown = useTvSecondsLeft(countdown);
   const tone = urgency(shown);
   return (
-    <div className="relative flex items-baseline" style={{ gap: 14, marginTop: 6 }}>
+    <div className="relative flex items-baseline" style={{ marginTop: 6 }}>
       <StillGlow color={`${tone.glow}2e`} inset="-34px -50px" />
       <span
         className="relative"
@@ -290,9 +291,8 @@ function BreakClock(countdown: TvCountdown) {
           fontVariantNumeric: "tabular-nums",
         }}
       >
-        {shown}
+        {formatScreenCountdown(shown)}
       </span>
-      <span style={{ fontSize: 40, fontWeight: 800, color: "#94a3b8" }}>s</span>
     </div>
   );
 }

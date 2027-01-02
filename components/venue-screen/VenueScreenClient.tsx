@@ -42,6 +42,7 @@ import {
   readCrowdSourcedTvMessage,
   venueScreenCrowdSourcedChannel,
 } from "@/lib/venueScreenCrowdSourced";
+import { venueScreenCornerQr } from "@/lib/venueScreenQr";
 import { tvWholeScreen } from "@/lib/venueScreenCrowdSourcedRound";
 import { useTvMenu, type TvMenuGames } from "@/components/venue-screen/useTvMenu";
 import { useTvScreenPreload } from "@/components/venue-screen/useTvScreenPreload";
@@ -322,17 +323,12 @@ function useVenueScreenTheme(state: VenueScreenState): VenueScreenTheme {
   return useMemo(() => getVenueScreenTheme(themeMode, { primary, secondary }), [primary, secondary, themeMode]);
 }
 
-// D16: the corner QR is on the round break and final standings (the two Live Trivia screens that aren't a question or
-// a reveal), on every Snatchphrase screen, so a newcomer can join the puzzle in play, and on Category Blitz's breaks
-// between rounds (R2a; never on a round). The round break caps its list at seven rows, the final strip ends above
-// the QR, Snatchphrase keeps its bottom-right band empty, and the Category Blitz board shows four rows above it.
-function venueScreenShowsCornerQr(state: VenueScreenState): boolean {
-  return (
-    state.mode === "snatchphrase" ||
-    (state.mode === "category-blitz" && state.categoryBlitz.phase !== "round") ||
-    (state.mode === "live-trivia" && (state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final"))
-  );
-}
+// The corner QR, over whatever the screens are doing. It reads the clock only for Crowd Sourced's "Run it back?", which
+// brings a code of its own, and draws again only when its place changes.
+const TvCornerQr = ({ state }: { state: VenueScreenState }) => {
+  const place = useTvClock((nowMs) => venueScreenCornerQr(state, nowMs) ?? "none");
+  return place === "none" ? null : <TvAppCorner low place={place} />;
+};
 
 type ScreenBodyProps = {
   state: VenueScreenState;
@@ -350,7 +346,7 @@ type ScreenBodyProps = {
 const ScreenBody = memo(function ScreenBody({ state, introPlaying, covered, previewSlide, thumbnail }: ScreenBodyProps) {
   const theme = useVenueScreenTheme(state);
   const transitionKey = getScreenTransitionKey(state);
-  const showsCornerQr = venueScreenShowsCornerQr(state);
+  const showsCornerQr = venueScreenCornerQr(state, 0) !== null;
   // A Crowd Sourced lobby and round are drawn over the whole TV, without the venue header (TV display plan Phase 4).
   const wholeScreen = state.mode === "crowd-sourced" && state.crowdSourced.kind === "game" && tvWholeScreen(state.crowdSourced.view);
   // A new value every 5 minutes, so that is how often it draws this again.
@@ -787,7 +783,6 @@ export function VenueScreenClient({
   }, [takeoverKey]);
 
   const theme = useVenueScreenTheme(state);
-  const showsCornerQr = venueScreenShowsCornerQr(state);
   // The menu or Change venue covers the screen: the stage drift and the effects canvas hold still under it.
   const coveredByMenu = tvMenu.menuOpen || tvMenu.changeVenueOpen;
   // The bar over groups' games (docs/tv-channels-plan.md Phase 7): a moment for each pick a person makes, once the
@@ -828,7 +823,7 @@ export function VenueScreenClient({
                 </ScreenLayer>
               ))}
             </TvGameBarStage>
-            {showsCornerQr ? <TvAppCorner low /> : null}
+            <TvCornerQr state={state} />
             {tvMenu.showHint && !tvMenu.menuOpen ? <TvMenuHint /> : null}
             {tvMenu.menuOpen ? (
               <TvMenu

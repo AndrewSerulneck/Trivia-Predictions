@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { formatScreenCountdown } from "@/components/venue-screen/ScreenCountdown";
 import { useFx } from "@/components/venue-screen/fx/useFx";
+import { appDockClearArea, TV_APP_DOCK_STAGE } from "@/components/venue-screen/TvAppDock";
 import type { CrowdSourcedTvNight } from "@/lib/crowdSourced/tv";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { GAME_THEME } from "@/lib/themeTokens";
@@ -12,6 +13,8 @@ const THEME = GAME_THEME.crowdSourced;
 type CrowdSourcedState = Extract<VenueScreenState, { mode: "crowd-sourced" }>;
 
 const PLACE = ["1st", "2nd", "3rd"];
+const STAGE_WIDTH = 2304;
+const PANEL_PAD_X = 72;
 
 const titleOf = (night: CrowdSourcedTvNight): string => {
   if (night.phase === "waiting") return "Game night";
@@ -44,7 +47,7 @@ export function TvCrowdSourcedNight({
 
   useEffect(() => {
     if (!over || !night.result?.winners.length) return;
-    fx.shower({ key: `csn:${night.nightId}:final`, kind: "confetti", colors: ["#BEF264", "#FFF1C9", "#7DD3FC", "#FB923C"] });
+    fx.shower({ key: `csn:${night.nightId}:final`, area: appDockClearArea(), kind: "confetti", colors: ["#BEF264", "#FFF1C9", "#7DD3FC", "#FB923C"] });
   }, [fx, over, night.nightId, night.result]);
 
   return (
@@ -62,7 +65,11 @@ export function TvCrowdSourcedNight({
         ) : null}
       </div>
       {waiting ? <p className="shrink-0 text-[48px] font-extrabold text-slate-100">Pick a team on your phone.</p> : null}
-      <ol className={`grid min-h-0 flex-1 content-start gap-x-12 gap-y-4 ${two ? "grid-cols-2" : "grid-cols-1"}`}>
+      {/* The list keeps left of the corner QR. */}
+      <ol
+        className={`grid min-h-0 flex-1 content-start gap-x-12 gap-y-4 ${two ? "grid-cols-2" : "grid-cols-1"}`}
+        style={{ marginRight: STAGE_WIDTH - TV_APP_DOCK_STAGE.left + 24 - PANEL_PAD_X }}
+      >
         {night.teams.map((team) => (
           <li
             key={team.name}

@@ -60,7 +60,8 @@ export const TvCsTipOff = ({ tipOff, people, animate }: { tipOff: NonNullable<Tv
     animate={{ opacity: 1 }}
     exit={{ opacity: 0 }}
     transition={{ duration: 0.35 }}
-    className="absolute inset-0 flex flex-col items-center gap-[30px] rounded-[32px] pt-[34px]"
+    // Close to the top: its last line ends above the words of the corner QR.
+    className="absolute inset-0 flex flex-col items-center gap-[18px] rounded-[32px] pt-[22px]"
     style={{ background: "rgba(14,4,14,0.95)", zIndex: 6 }}
   >
     <p className="font-black" style={{ fontSize: 44, color: C.lime }}>Tip-Off</p>

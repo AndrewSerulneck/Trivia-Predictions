@@ -16,7 +16,7 @@ import type { TvShot } from "@/lib/venueScreenCrowdSourcedRound";
 /** An answer longer than this takes the smaller type, and two lines. */
 const LONG_LABEL = 12;
 
-/** Below the lit groups: the banner hides only people nobody has guessed, never an answer. */
+/** Below the lit groups: the banner hides only people nobody has guessed, never an answer. Two lines end above the QR. */
 const BANNER_TOP = GROUP_FLOOR + 30;
 
 /** Between frames while the crowd only stands about. */
@@ -195,8 +195,8 @@ export const TvCsStage = ({
             {...enterFrom({ y: -30, scale: 0.9 }, !animate)}
             exit={{ opacity: 0, transition: { duration: 0.15 } }}
             transition={{ duration: 0.45, ease: SCREEN_EASE }}
-            className="absolute inset-x-10 rounded-[22px] px-6 py-4 text-center font-black"
-            style={{ top: BANNER_TOP, fontSize: 50, background: C.team[shot.banner.team], color: "#1c0a02", zIndex: 4 }}
+            className="absolute inset-x-10 rounded-[22px] px-6 py-1 text-center font-black"
+            style={{ top: BANNER_TOP, fontSize: 50, lineHeight: 1.05, background: C.team[shot.banner.team], color: "#1c0a02", zIndex: 4 }}
           >
             {shot.banner.text}
           </motion.p>

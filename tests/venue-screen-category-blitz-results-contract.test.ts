@@ -34,6 +34,10 @@ describe("TV Category Blitz results board", () => {
     expect(html).not.toContain("seventh");
   });
 
+  it("counts down to the next round in minutes and seconds (G9)", () => {
+    expect(render("next")).toContain(">1:58<");
+  });
+
   it("ends its last row above the corner QR", () => {
     expect(RESULTS_BOARD.boardBottom).toBeLessThanOrEqual(RESULTS_BOARD.dockTop - 24);
   });

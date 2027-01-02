@@ -7,6 +7,7 @@ import { enterFrom, move } from "@/components/venue-screen/fx/enter";
 import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
 import { TvLastSecondsEdge } from "@/components/venue-screen/TvLastSecondsEdge";
+import { TV_APP_DOCK_STAGE } from "@/components/venue-screen/TvAppDock";
 import { useTvSecondsLeft, type TvCountdown } from "@/components/venue-screen/useTvClock";
 import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
 
@@ -14,9 +15,10 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  * <TvLetterReveal />  — Category Blitz, round start.
  *
  * The called letter slams into the middle of the screen, holds, then
- * travels to its resting slot while the category prompts (six per round
- * since 2026-12-06; a round started with twelve still renders) cascade in
- * beside it, big enough to read from across a bar. Keyed on the letter (plus round), so the slam replays
+ * travels to its resting slot, top right (the corner QR is under it:
+ * docs/tv-live-game-polish-plan.md G2), while the category prompts (six per
+ * round since 2026-12-06; a round started with twelve still renders) cascade
+ * in on the left, big enough to read from across a bar. Keyed on the letter (plus round), so the slam replays
  * exactly once per round and a cold mount behaves like a prop change.
  *
  * Authored via Claude Web UI (Prompt D), integrated into the venue screen.
@@ -67,11 +69,13 @@ export const BOARD = {
   padTop: 24,
   padX: 64,
   padBottom: 28,
-  letterTile: 580,
-  letterGlyph: 440,
+  letterTile: 480,
+  letterGlyph: 420,
   gap: 56,
-  timer: 400,
-  timerDigits: 200,
+  timer: 340,
+  timerDigits: 180,
+  /** The letter's and clock's column, on the right: as wide as the corner QR under them. */
+  column: 2304 - TV_APP_DOCK_STAGE.left - TV_APP_DOCK_STAGE.right,
   /** Category text, canvas px. The smallest the plan allows is 80 (≈ 67 TV px at 1080p). */
   categoryPx: { short: 88, long: 80, crowded: 48 },
   /** Up to this many characters a name stays on one line at the larger size. */
@@ -85,7 +89,7 @@ export const BOARD = {
    thrash on a set-top box. Update PANEL_HEIGHT if the compact header's height changes. */
 const PANEL_WIDTH = 2304;
 const PANEL_HEIGHT = 1188;
-const REST = { x: BOARD.padX + BOARD.letterTile / 2, y: BOARD.padTop + BOARD.letterTile / 2 };
+const REST = { x: PANEL_WIDTH - TV_APP_DOCK_STAGE.right - BOARD.column / 2, y: BOARD.padTop + BOARD.letterTile / 2 };
 const CENTER = { x: PANEL_WIDTH / 2, y: PANEL_HEIGHT / 2 };
 const TRAVEL = { x: CENTER.x - REST.x, y: CENTER.y - REST.y };
 
@@ -171,63 +175,9 @@ export function TvLetterReveal({
       <AutoScaleToFit
         contentKey={`${revealKey}:${list.join("|")}`}
         className="flex"
-        style={{ padding: `${BOARD.padTop}px ${BOARD.padX}px ${BOARD.padBottom}px`, gap: BOARD.gap }}
+        style={{ padding: `${BOARD.padTop}px ${TV_APP_DOCK_STAGE.right}px ${BOARD.padBottom}px ${BOARD.padX}px`, gap: BOARD.gap }}
       >
-        {/* ---- Left: the letter, then the clock ---- */}
-        <div className="flex shrink-0 flex-col items-center justify-between" style={{ width: BOARD.letterTile }}>
-          {/* Hero letter. Lives in its resting slot; the slam is a
-              transform sequence that starts it at screen centre. */}
-          <motion.div
-            className="relative shrink-0"
-            style={{ width: BOARD.letterTile, height: BOARD.letterTile, zIndex: 40 }}
-            initial={reduceMotion ? false : { opacity: 0, transform: move({ ...TRAVEL, scale: SLAM.from }) }}
-            animate={
-              reduceMotion
-                ? { opacity: 1, transform: move() }
-                : {
-                    opacity: [0, 1, 1, 1],
-                    transform: [
-                      move({ ...TRAVEL, scale: SLAM.from }),
-                      move({ ...TRAVEL, scale: SLAM.held }),
-                      move({ ...TRAVEL, scale: SLAM.held }),
-                      move(),
-                    ],
-                  }
-            }
-            transition={reduceMotion ? { duration: 0 } : { duration: SLAM.seconds, times: SLAM.times, ease: [EASE, EASE, EASE] }}
-          >
-            <StillGlow color="rgba(217,70,239,0.35)" inset="-130px" />
-            <div
-              className="relative flex h-full w-full items-center justify-center"
-              style={{
-                borderRadius: 56,
-                background: `linear-gradient(155deg, rgba(217,70,239,0.20), rgba(2,6,23,0.9))`,
-                border: `3px solid ${BRAND.deep}`,
-              }}
-            >
-              <span
-                style={{
-                  fontSize: BOARD.letterGlyph,
-                  fontWeight: 900,
-                  lineHeight: 1,
-                  letterSpacing: "-0.06em",
-                  color: "#fdf4ff",
-                }}
-              >
-                {glyph}
-              </span>
-            </div>
-          </motion.div>
-
-          <TimerRing
-            secondsRemaining={secondsRemaining}
-            updatedAtMs={updatedAtMs}
-            totalSeconds={totalSeconds}
-            still={!!reduceMotion}
-          />
-        </div>
-
-        {/* ---- Right: the category prompts, one column of six ---- */}
+        {/* ---- Left: the category prompts, one column of six ---- */}
         <ol
           className="grid min-w-0 flex-1"
           // minmax(0, 1fr) rather than 1fr: a bare `1fr` track floors at the
@@ -294,6 +244,63 @@ export function TvLetterReveal({
             </motion.li>
           ))}
         </ol>
+
+        {/* ---- Right: the letter, then the clock, then room for the corner QR ---- */}
+        <div
+          className="flex shrink-0 flex-col items-center justify-between"
+          style={{ width: BOARD.column, paddingBottom: TV_APP_DOCK_STAGE.reach - BOARD.padBottom + 16 }}
+        >
+          {/* Hero letter. Lives in its resting slot; the slam is a
+              transform sequence that starts it at screen centre. */}
+          <motion.div
+            className="relative shrink-0"
+            style={{ width: BOARD.letterTile, height: BOARD.letterTile, zIndex: 40 }}
+            initial={reduceMotion ? false : { opacity: 0, transform: move({ ...TRAVEL, scale: SLAM.from }) }}
+            animate={
+              reduceMotion
+                ? { opacity: 1, transform: move() }
+                : {
+                    opacity: [0, 1, 1, 1],
+                    transform: [
+                      move({ ...TRAVEL, scale: SLAM.from }),
+                      move({ ...TRAVEL, scale: SLAM.held }),
+                      move({ ...TRAVEL, scale: SLAM.held }),
+                      move(),
+                    ],
+                  }
+            }
+            transition={reduceMotion ? { duration: 0 } : { duration: SLAM.seconds, times: SLAM.times, ease: [EASE, EASE, EASE] }}
+          >
+            <StillGlow color="rgba(217,70,239,0.35)" inset="-130px" />
+            <div
+              className="relative flex h-full w-full items-center justify-center"
+              style={{
+                borderRadius: 56,
+                background: `linear-gradient(155deg, rgba(217,70,239,0.20), rgba(2,6,23,0.9))`,
+                border: `3px solid ${BRAND.deep}`,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: BOARD.letterGlyph,
+                  fontWeight: 900,
+                  lineHeight: 1,
+                  letterSpacing: "-0.06em",
+                  color: "#fdf4ff",
+                }}
+              >
+                {glyph}
+              </span>
+            </div>
+          </motion.div>
+
+          <TimerRing
+            secondsRemaining={secondsRemaining}
+            updatedAtMs={updatedAtMs}
+            totalSeconds={totalSeconds}
+            still={!!reduceMotion}
+          />
+        </div>
       </AutoScaleToFit>
     </div>
   );
@@ -302,6 +309,8 @@ export function TvLetterReveal({
 /* ------------------------------ ring ------------------------------ */
 
 const SEGMENTS = 44;
+/** The ring is drawn on a 400 square and sized to `BOARD.timer`. */
+const RING_VIEW = 400;
 const RING_INNER = 148;
 const RING_OUTER = 186;
 
@@ -309,7 +318,7 @@ const RING_OUTER = 186;
 const ringTicks = (count: number): string =>
   Array.from({ length: count }, (_, i) => {
     const angle = (-90 + i * (360 / SEGMENTS)) * (Math.PI / 180);
-    const at = (r: number) => `${(BOARD.timer / 2 + r * Math.cos(angle)).toFixed(2)} ${(BOARD.timer / 2 + r * Math.sin(angle)).toFixed(2)}`;
+    const at = (r: number) => `${(RING_VIEW / 2 + r * Math.cos(angle)).toFixed(2)} ${(RING_VIEW / 2 + r * Math.sin(angle)).toFixed(2)}`;
     return `M${at(RING_INNER)}L${at(RING_OUTER)}`;
   }).join("");
 
@@ -319,7 +328,7 @@ const ALL_TICKS = ringTicks(SEGMENTS);
 const RingTicks = memo(function RingTicks({ active, color, glow }: { active: number; color: string; glow: string }) {
   const lit = ringTicks(active);
   return (
-    <svg className="absolute inset-0 overflow-visible" width={BOARD.timer} height={BOARD.timer} viewBox={`0 0 ${BOARD.timer} ${BOARD.timer}`} strokeLinecap="round">
+    <svg className="absolute inset-0 overflow-visible" width={BOARD.timer} height={BOARD.timer} viewBox={`0 0 ${RING_VIEW} ${RING_VIEW}`} strokeLinecap="round">
       <path d={ALL_TICKS} stroke="rgba(148,163,184,0.15)" strokeWidth={13} />
       <path d={lit} stroke={glow} strokeWidth={38} opacity={0.12} />
       <path d={lit} stroke={glow} strokeWidth={25} opacity={0.2} />
@@ -344,7 +353,7 @@ function TimerRing({ secondsRemaining, updatedAtMs, totalSeconds, still }: TvCou
       {...enterFrom({ scale: 0.85 }, still)}
       transition={{ duration: 0.6, ease: EASE, delay: 0.05 }}
     >
-      <StillGlow color={`${tone.glow}33`} inset="60px" />
+      <StillGlow color={`${tone.glow}33`} inset="51px" />
       <RingTicks active={active} color={tone.main} glow={tone.glow} />
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <motion.span

@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { useTvCsPlay } from "@/components/venue-screen/crowdSourced/useTvCsPlay";
 import { move } from "@/components/venue-screen/fx/enter";
 import { useFx } from "@/components/venue-screen/fx/useFx";
+import { appDockClearArea } from "@/components/venue-screen/TvAppDock";
 import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
 import type { CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import type { TeamId } from "@/lib/crowdSourced/types";
@@ -60,7 +61,7 @@ export const TvCsEnd = ({ tv }: { tv: CrowdSourcedTvGame }) => {
   const shower = !pending && Boolean(shot?.confetti);
 
   useEffect(() => {
-    if (shower) fx.shower({ key: `cs:${tv.gameId}:final`, kind: "confetti", colors: CONFETTI[side] });
+    if (shower) fx.shower({ key: `cs:${tv.gameId}:final`, area: appDockClearArea(), kind: "confetti", colors: CONFETTI[side] });
   }, [fx, tv.gameId, shower, side]);
 
   if (!shot) return null;
@@ -76,7 +77,8 @@ export const TvCsEnd = ({ tv }: { tv: CrowdSourcedTvGame }) => {
           {shot.winner && shot.gone ? (
             <Forfeit shot={{ ...shot, winner: shot.winner, gone: shot.gone }} />
           ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center pb-10 text-center" style={{ color: C.night }}>
+            // From the top, so the cards end above the corner QR.
+            <div className="absolute inset-0 flex flex-col items-center pt-14 text-center" style={{ color: C.night }}>
               {/* The flood is a layer of its own that stretches across. The words over it come in only once it has. */}
               <motion.div
                 aria-hidden="true"
@@ -119,7 +121,7 @@ export const TvCsEnd = ({ tv }: { tv: CrowdSourcedTvGame }) => {
                   </motion.li>
                 ))}
               </ul>
-              <div className="relative mt-20 flex gap-10 text-left">
+              <div className="relative mt-12 flex gap-10 text-left">
                 {shot.mvp ? (
                   <Card title="MVP" value={shot.mvp.seatIds.map(nameOf).join(", ")} detail={`${shot.mvp.points} crowd points`} shown={shot.cards > 0} />
                 ) : null}

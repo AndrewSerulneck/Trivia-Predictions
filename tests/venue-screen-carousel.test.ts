@@ -303,19 +303,23 @@ describe("the corner QR everywhere (D16)", () => {
   it("is one still QR with no motion", () => {
     const html = renderToStaticMarkup(React.createElement(TvAppCorner, { low: true }));
     expect(html.match(/data-testid="app-download-qr"/g)).toHaveLength(1);
-    expect(html).toContain("Get the app");
+    expect(html).toContain("Scan to play");
+    expect(html).toContain("App or browser");
     const src = readFileSync("components/venue-screen/TvAppDock.tsx", "utf8");
     expect(src).not.toMatch(/framer-motion|motion\.|animate=|transition=/);
   });
 
-  it("is on the Live Trivia round break and final standings only", () => {
-    expect(client).toContain('state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final"');
-    expect(client).toContain("{showsCornerQr ? <TvAppCorner low /> : null}");
+  it("is drawn once, by the client, over the game screens (which ones: tests/venue-screen-corner-qr.test.ts)", () => {
+    expect(client).toContain("<TvCornerQr state={state} />");
+    expect(client.match(/<TvAppCorner/g)).toHaveLength(1);
     // The twinkles stay off every screen with the QR (never covered).
     expect(client).toMatch(/state\.mode === "live-trivia-pregame" \|\|\s*state\.mode === "waiting" \|\|\s*showsCornerQr/);
-    expect(client.match(/<TvAppCorner/g)).toHaveLength(1);
-    for (const file of ["LiveTriviaScreen", "LiveTriviaRevealScreen", "TvQuestionReveal", "TvAnswerReveal", "TvConnectScreen"]) {
-      expect(readFileSync(`components/venue-screen/${file}.tsx`, "utf8"), file).not.toMatch(/AppDownloadQr|TvAppCorner|TvAppDock/);
+    // No game screen draws its own.
+    for (const file of [
+      "LiveTriviaScreen", "LiveTriviaRevealScreen", "TvQuestionReveal", "TvAnswerReveal", "CategoryBlitzScreen",
+      "CategoryBlitzIntermissionScreen", "TvBlitzResults", "TvLetterReveal", "TvConnectScreen",
+    ]) {
+      expect(readFileSync(`components/venue-screen/${file}.tsx`, "utf8"), file).not.toMatch(/AppDownloadQr|<TvAppCorner|<TvAppDock/);
     }
   });
 
@@ -323,14 +327,6 @@ describe("the corner QR everywhere (D16)", () => {
     const src = readFileSync("components/venue-screen/LiveTriviaIntermissionScreen.tsx", "utf8");
     expect(src).toContain("ROUND_BREAK_MAX_ROWS = 7");
     expect(src).toContain("maxRows={ROUND_BREAK_MAX_ROWS}");
-  });
-
-  it("is on Category Blitz's breaks, never its rounds (R2a)", () => {
-    expect(client).toContain('(state.mode === "category-blitz" && state.categoryBlitz.phase !== "round")');
-    // The one corner comes from the client; the Category Blitz screens never draw their own.
-    for (const file of ["CategoryBlitzScreen", "CategoryBlitzIntermissionScreen", "TvBlitzResults"]) {
-      expect(readFileSync(`components/venue-screen/${file}.tsx`, "utf8"), file).not.toMatch(/AppDownloadQr|<TvAppCorner|<TvAppDock/);
-    }
   });
 
   it("is not on the reserved screens until R2b (D21, D44)", () => {

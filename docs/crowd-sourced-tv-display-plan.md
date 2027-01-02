@@ -418,7 +418,10 @@ against §7. One paragraph to Andrew.
 
 - Nothing secret on the TV: no suggestions, no typing, no Closing Time answer before the reveal, no unrevealed answer (D5).
 - The TV's game data comes only from `tvView` in `lib/crowdSourced/view.ts`; the TV channel carries exactly that payload.
-- One QR per screen; the lobby and rematch screens' QR is the join QR (D1).
+- One QR per screen; the lobby and rematch screens' QR is the join QR (D1). Every other Crowd Sourced screen has the
+  corner app QR (`docs/tv-live-game-polish-plan.md` G3, G4): in the bottom-right corner, except during a round, where it
+  sits just left of the Walk-Ins' panel with its words above (`lib/venueScreenQr.ts`). Lay screens out around it
+  (`scripts/verify-venue-screen-qr.mjs`).
 - A lobby never takes the TV from a game in play (D8). Precedence lives only in `selectVenueScreenState`. A game night in
   play keeps an Auto TV even from Live Trivia (parent plan D140; `docs/tv-channels-plan.md` C13); that TV says it is showing one with `keep=night`, and
   remembers it across a reload or a menu pick only through `lib/tvNightKeep.ts` (pace plan CR1.3). The TV page's first
@@ -449,4 +452,4 @@ against §7. One paragraph to Andrew.
 - No TV text under 28 px on these screens. Transitions that reduced motion must stop are classes, never inline styles.
 - After the rounds (Phase 5): the finale's pictures and plays live in `lib/venueScreenCrowdSourcedFinale.ts`; the winner
   holds the TV for `CROWD_SOURCED_TV.celebrateMs`; a finished game never returns once a newer one has started (the TV
-  read, `20261214130753_crowd_sourced_tv_rematch.sql`); only the lobby and "Run it back?" carry a QR (D14).
+  read, `20261214130753_crowd_sourced_tv_rematch.sql`); only the lobby and "Run it back?" carry a join QR (D14).
