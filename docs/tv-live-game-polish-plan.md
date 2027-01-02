@@ -1,9 +1,10 @@
 # TV games: smooth on a Fire Stick, a QR code during play, and schedules that show at once
 
 **Status (2027-01-02):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects), 4
-(quieter screen), 5 (lighter effects, the other games), 6 (a QR on every game screen, m:ss), 7 ("nothing on" screens) and 8
-(scheduled games show at once) committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_8_HANDOFF.md`. Branch
-`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase CR1.**
+(quieter screen), 5 (lighter effects, the other games), 6 (a QR on every game screen, m:ss), 7 ("nothing on" screens), 8
+(scheduled games show at once) and CR1 (code review: 4 findings) committed, not pushed. Handoff:
+`docs/tv-live-game-polish-plan_PHASE_CR1_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`,
+cut from `origin/main` at `b29468f9`. **Next: CR1.1, CR1.2 and CR1.3, awaiting Andrew's OK. Then Phase 9.**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -127,12 +128,15 @@ Judged in Phase 10 on Andrew's stick with the on-screen readout.
 | 7 | "Nothing on" screens for empty channels | Opus 5.6 / high | Changes the one function that decides what every TV shows |
 | 8 | Scheduled games show at once | Opus 5.6 / high | Live messages, shared cache and the poll loop together |
 | CR1 | Code review of Phases 1–8; findings become CR1.x | Opus 5.6 / high | Review of a renderer every TV uses |
+| CR1.1 | The first game screen animates again, and so does the Pick 'Em glow (findings 1, 2). **Awaiting Andrew's OK** | Opus 5.6 / high | Small, tested fix, but in the swap every game screen uses |
+| CR1.2 | A weekly or daily game that starts over two weeks away counts as scheduled (finding 3). **Awaiting Andrew's OK** | Opus 5.6 / high | In the trivia engine, next to code that decides prizes |
+| CR1.3 | "No games to pick right now." only when every league has answered (finding 4). Has a migration. **Awaiting Andrew's OK** | Opus 5.6 / high | Production database change |
 | 9 | Ship: one PR, CI, merge, check production | Sonnet 5.6 / medium | Runbook steps |
 | 10 | Real-TV check with Andrew, against the targets | Opus 5.6 / medium | Mostly a checklist, but it must diagnose anything still choppy |
 | 11 | Cost compare, 7 or more days after Ship | Haiku 5.5 / low | Reading numbers against estimates |
 
 Phases run in order on one branch, one commit each, no push until Phase 9 (CLAUDE.md "Batch pushes"). Nothing here touches
-`native-tv/` or `native-tv-vega/`, so there is no store release. There is no migration.
+`native-tv/` or `native-tv-vega/`, so there is no store release. The only migration is CR1.3's.
 
 ## Phase details
 
@@ -363,6 +367,80 @@ phase (CLAUDE.md "Code review findings become remedial phases"). Look hardest at
 disagrees with the phone, answers or answer-like file names in the question payload, missing photo credits, and "nothing on"
 shown after a failed read.
 
+**Done 2027-01-02.** All four findings were reproduced. None is a security hole, a leak, wrong points or lost picks.
+
+| # | Finding | Where | Kind | Severity | What goes wrong | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| 1 | The first game screen after "We're live" doesn't animate | `components/venue-screen/VenueScreenClient.tsx:381`, `ScreenTransition.tsx:32` | Introduced (Phase 3) | Medium, looks only | The game screen now waits for the takeover to clear, then mounts new. framer treats it as the page's first screen and blocks every entrance in it. The Category Blitz letter is already parked in its corner while the sparks burst in the empty centre; the first question snaps in; its last 5 seconds don't beat | Tell `ScreenTransition` when it mounts after a takeover | CR1.1 |
+| 2 | The gold glow on a Pick 'Em score never shows | `components/venue-screen/TvPickEmBoard.tsx:224` | Introduced (Phase 5) | Low, looks only | Pick 'Em is the first slide the carousel shows: picked from the menu, or back from a game. Same cause. The ribbon and gold border still show | Clear the presence context around the glow | CR1.1 |
+| 3 | "No Live Trivia game scheduled." when one is | `lib/liveShowdownEngine.ts:1112`, shown by `lib/venueScreen.ts:672` | Engine limit pre-existing; the sentence is new (Phase 7) | Medium | A weekly or daily game whose first night is more than 14 days away: the engine looks 14 days ahead. The phone's lobby misses it too. One-time games are fine. None of the 26 schedules on production on 2027-01-02 is affected | Look at the first night when it is still ahead | CR1.2 |
+| 4 | "No games to pick right now." before the feed has answered | `lib/tvSportsSnapshot.ts:166` | Introduced (Phase 7), breaks G8 | Medium | Claiming a league, a feed that didn't answer and a failed write all move `due_at` ahead, and a future `due_at` counts as "looked at". After a night with no TV on, a Pick 'Em channel can say it for a poll or two on a day with games; with the feed down, for as long as that lasts | Record when each league last answered | CR1.3 |
+
+### Phase CR1.1 — The first screen animates
+
+**Awaiting Andrew's OK.** Findings 1 and 2. Cause: framer passes `AnimatePresence`'s `initial={false}` down to everything inside
+its first child, for as long as that child stays, including parts that mount later.
+
+1. Run `npm run build && node --import tsx scripts/verify-tv-first-screen-entrances.mjs`. **It must fail** on its four cases and pass its
+   two controls (about 30 s).
+2. `ScreenTransition`: new prop `enterFirst = false`, used as `<AnimatePresence mode="wait" initial={enterFirst}>`.
+3. `VenueScreenClient`: `ScreenBody` gets `afterTakeover={liveTakeover !== null}` and passes it as `enterFirst` to its
+   `ScreenTransition`s. framer reads it only on the first render, so it doesn't matter that it turns false later. Don't keep the
+   transition mounted under the takeover instead: `mode="wait"` would then delay the game by another 0.55 s.
+4. `TvPickEmBoard`: wrap the glow in `<PresenceContext.Provider value={null}>`, as `TvIdleAttract` does. Same around the seconds in
+   `TvQuestionReveal.tsx:324`, so they also beat on a TV reloaded in the middle of a question.
+5. Tests: the script now passes. Add to `tests/tv-light-effects-contract.test.ts` that the glow and the seconds sit in that provider, and a
+   DOM test that `ScreenTransition` starts its first child at opacity 0 with `enterFirst` and at 1 without. Update the pin at
+   `tests/tv-screen-switching.test.ts:288`.
+6. A page reloaded in the middle of a game must still show its screen at once, with no entrance. The script doesn't cover this (its
+   page always opens on an idle slide): check it in the DOM test.
+
+CR1 tried steps 2–4 in a scratch copy: the script passed, and of the 146 related test files only that pin failed.
+
+**Done when:** the script and the full suite pass.
+
+### Phase CR1.2 — Games that start over two weeks away
+
+**Awaiting Andrew's OK.** Finding 3. No migration.
+
+1. **Failing test first**, in `tests/lib.live-trivia-occurrence-dates.test.ts`: with its `makeSchedule()` (weekly, first night
+   2026-06-20 at 23:00 UTC) and now = 2026-06-01 12:00 UTC, `getLiveShowdownState(now, "venue-riverside").nextSchedule?.startTime` is
+   `2026-06-20T23:00:00.000Z`. It is null today. Same for `recurring_type: "daily"`. Add two that pass already: a one-time game,
+   and now = 2026-06-24, which gives 2026-06-27. The file's table mock throws for other tables: let those answer empty.
+2. Fix only `findRelevantSchedules` (`lib/liveShowdownEngine.ts:1131`): when `enumerateScheduleOccurrences(row, nowMs)` is empty and the row's
+   `start_time` is still ahead, use `enumerateScheduleOccurrences(row, firstStartMs)`.
+3. **Don't change `enumerateScheduleOccurrences`.** Prizes, results and seeding call it with their own dates
+   (`lib/liveTriviaRankedRewards.ts`, `lib/results/adapters/liveTrivia.ts`), and a wider window could change what they pay.
+4. The TV and phone already word a date over a week away as "Jun 20 · 7:00 PM" (`lib/venueScreenIdleLine.ts`). On Auto, the "Next Live
+   Trivia" slide now also shows for these games, as it already does for one-time games.
+
+CR1 tried step 2 in a scratch copy: the new tests and the Live Trivia and prize tests passed.
+
+**Done when:** the new tests and the full suite pass.
+
+### Phase CR1.3 — "No games" only when every league has answered
+
+**Awaiting Andrew's OK.** Finding 4. One migration, on production.
+
+1. **Failing tests first**, in `tests/lib.tvPickEm-data.test.ts` (block "what was read and had nothing"): at `SUNDAY`, with no games and every
+   league's last answer on 2026-12-26 at 02:00 UTC, `nothingFound` has no `pickEm` when `due_at` is 2 minutes ahead (just claimed), nor when
+   it is 30 minutes ahead (the feed didn't answer). Both say `pickEm: true` today.
+2. Migration: `alter table public.tv_sports_refresh add column if not exists answered_at timestamptz;`. Nullable, no default, no
+   backfill. The table is server-only and keeps its grants. The live code names its columns, so it isn't affected. Apply it as CLAUDE.md
+   "Database changes" says; `feat/game-timing-and-graders` may have a migration waiting, which must not go with it.
+3. `refreshTvSportsIfDue`: set `answered_at` to the run's time only for leagues that answered (`result.ok`), and for none if the games write
+   failed. **Use two upserts**, one for the leagues that answered and one for the rest: in a single bulk upsert, supabase-js fills a key
+   missing from some rows with null, which would wipe the last good answer.
+4. `isTvSportsCopyCurrent`: keep the `due_at` test and also need `answered_at` within `TV_SPORTS_EMPTY_REFRESH_MS + COPY_OVERDUE_MS` (6 h 10 min, the
+   longest a healthy league waits). So a routine refresh never makes the message flicker, and one missed answer doesn't either.
+   A read that fails, such as before the migration, still means "unknown", which shows Auto.
+5. Tests in `tests/lib.tvSportsSnapshot.test.ts`: `answered_at` is written for a league that answered, and not for one that didn't or when the
+   write failed. Give the existing rows in `tests/lib.tvPickEm-data.test.ts` (`refreshedAt`) an `answered_at`.
+
+**Cost:** none to speak of: one more small write per refresh, no more reads or feed calls.
+
+**Done when:** the tests pass and the column exists on production.
+
 ### Phase 9 — Ship
 
 1. Check whether `feat/game-timing-and-graders` has merged. It changes `LiveTriviaRevealScreen.tsx`, `lib/liveTriviaShared.ts` and the
@@ -372,7 +450,8 @@ shown after a failed read.
 3. Ask Andrew for the peak number of connections in Supabase (Reports → Realtime). Each TV that is on adds one. Pro includes
    500 at peak, then $10 a month per 1,000 (supabase.com, 2027-01-02). Tell him if TVs could pass it.
 4. Push, one PR, `gh pr checks <n> --watch`, merge. **Merge only when no Live Trivia game is running.**
-5. On production, check a picture question's payload, the `fresh=1` headers and one `/question-media/` file. TVs already on need
+5. If CR1.3 is done, `supabase migration list` must show its migration applied before you merge.
+6. On production, check a picture question's payload, the `fresh=1` headers and one `/question-media/` file. TVs already on need
    **Reload** from the menu: tell Andrew.
 
 ### Phase 10 — Real-TV check (Andrew, about 20 minutes)
