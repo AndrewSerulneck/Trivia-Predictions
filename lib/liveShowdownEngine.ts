@@ -1128,6 +1128,17 @@ export function enumerateScheduleOccurrences(row: TriviaScheduleRow, nowMs: numb
   return occurrences;
 }
 
+/**
+ * The games around now or, for a weekly or daily game whose first night is further ahead than
+ * enumerateScheduleOccurrences looks, the games around that night. Only for what's next (the state, Remind me and Add to
+ * calendar): that window stays as it is, because prizes, results and seeding rely on it.
+ */
+const currentOrFirstOccurrences = (row: TriviaScheduleRow, nowMs: number): ScheduleOccurrence[] => {
+  const occurrences = enumerateScheduleOccurrences(row, nowMs);
+  const firstStartMs = Date.parse(String(row.start_time ?? ""));
+  return occurrences.length === 0 && firstStartMs > nowMs ? enumerateScheduleOccurrences(row, firstStartMs) : occurrences;
+};
+
 async function findRelevantSchedules(nowIso: string, venueIdRaw: string): Promise<{
   active: (TriviaScheduleRow & { occurrenceDate: string }) | null;
   upcoming: (TriviaScheduleRow & { occurrenceDate: string }) | null;
@@ -1144,7 +1155,7 @@ async function findRelevantSchedules(nowIso: string, venueIdRaw: string): Promis
   let upcomingCandidate: { row: TriviaScheduleRow; occurrence: ScheduleOccurrence } | null = null;
 
   for (const row of rows) {
-    for (const occurrence of enumerateScheduleOccurrences(row, nowMs)) {
+    for (const occurrence of currentOrFirstOccurrences(row, nowMs)) {
       if (nowMs >= occurrence.startMs && nowMs < occurrence.endMs) {
         // Most-recently-started active occurrence wins.
         if (!activeCandidate || occurrence.startMs > activeCandidate.occurrence.startMs) {
@@ -1793,7 +1804,7 @@ export async function findStartingOccurrences(
  * "Remind me" (away-mode plan, Phase C3): the game a player tapped, if it is really on. Finds the venue's
  * schedule `scheduleId` and its occurrence starting at `startMs` (±1 minute, the start Venue Home showed),
  * still in the future. Null when the schedule is gone, belongs to another venue, or has no such game.
- * One schedule read (the venue's rows), the same enumeration the sweep uses.
+ * One schedule read (the venue's rows), the same games Venue Home's state shows.
  */
 export const findUpcomingScheduleOccurrence = async (
   venueId: string,
@@ -1806,7 +1817,7 @@ export const findUpcomingScheduleOccurrence = async (
   const rows = await loadScheduleRows(safeVenueId);
   const row = rows.find((candidate) => candidate.id === scheduleId);
   if (!row || toSafeVenueId(String(row.venue_id ?? "")) !== safeVenueId) return null;
-  const occurrence = enumerateScheduleOccurrences(row, nowMs).find(
+  const occurrence = currentOrFirstOccurrences(row, nowMs).find(
     (candidate) => candidate.startMs > nowMs && Math.abs(candidate.startMs - startMs) < 60_000
   );
   if (!occurrence) return null;

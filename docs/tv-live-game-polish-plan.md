@@ -2,9 +2,9 @@
 
 **Status (2027-01-02):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects), 4
 (quieter screen), 5 (lighter effects, the other games), 6 (a QR on every game screen, m:ss), 7 ("nothing on" screens), 8
-(scheduled games show at once), CR1 (code review: 4 findings) and CR1.1 (the first screen animates) committed, not pushed. Handoff:
-`docs/tv-live-game-polish-plan_PHASE_CR1.1_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`,
-cut from `origin/main` at `b29468f9`. **Next: CR1.2 and CR1.3, awaiting Andrew's OK. Then Phase 9.**
+(scheduled games show at once), CR1 (code review: 4 findings), CR1.1 (the first screen animates) and CR1.2 (games over two weeks
+away) committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_CR1.2_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`,
+cut from `origin/main` at `b29468f9`. **Next: CR1.3, awaiting Andrew's OK. Then Phase 9.**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -129,7 +129,7 @@ Judged in Phase 10 on Andrew's stick with the on-screen readout.
 | 8 | Scheduled games show at once | Opus 5.6 / high | Live messages, shared cache and the poll loop together |
 | CR1 | Code review of Phases 1–8; findings become CR1.x | Opus 5.6 / high | Review of a renderer every TV uses |
 | CR1.1 | The first game screen animates again, and so does the Pick 'Em glow (findings 1, 2). **Done 2027-01-02** | Opus 5.6 / high | Small, tested fix, but in the swap every game screen uses |
-| CR1.2 | A weekly or daily game that starts over two weeks away counts as scheduled (finding 3). **Awaiting Andrew's OK** | Opus 5.6 / high | In the trivia engine, next to code that decides prizes |
+| CR1.2 | A weekly or daily game that starts over two weeks away counts as scheduled (finding 3). **Done 2027-01-02** | Opus 5.6 / high | In the trivia engine, next to code that decides prizes |
 | CR1.3 | "No games to pick right now." only when every league has answered (finding 4). Has a migration. **Awaiting Andrew's OK** | Opus 5.6 / high | Production database change |
 | 9 | Ship: one PR, CI, merge, check production | Sonnet 5.6 / medium | Runbook steps |
 | 10 | Real-TV check with Andrew, against the targets | Opus 5.6 / medium | Mostly a checklist, but it must diagnose anything still choppy |
@@ -401,7 +401,7 @@ CR1 tried steps 2–4 in a scratch copy: the script passed, and of the 146 relat
 
 ### Phase CR1.2 — Games that start over two weeks away
 
-**Awaiting Andrew's OK.** Finding 3. No migration.
+**Done 2027-01-02**, with one addition (step 5). Finding 3. No migration.
 
 1. **Failing test first**, in `tests/lib.live-trivia-occurrence-dates.test.ts`: with its `makeSchedule()` (weekly, first night
    2026-06-20 at 23:00 UTC) and now = 2026-06-01 12:00 UTC, `getLiveShowdownState(now, "venue-riverside").nextSchedule?.startTime` is
@@ -413,6 +413,9 @@ CR1 tried steps 2–4 in a scratch copy: the script passed, and of the 146 relat
    (`lib/liveTriviaRankedRewards.ts`, `lib/results/adapters/liveTrivia.ts`), and a wider window could change what they pay.
 4. The TV and phone already word a date over a week away as "Jun 20 · 7:00 PM" (`lib/venueScreenIdleLine.ts`). On Auto, the "Next Live
    Trivia" slide now also shows for these games, as it already does for one-time games.
+5. Added while checking it in the browser: Venue Home now offers Remind me and Add to calendar for these games, and both look the game
+   up with `findUpcomingScheduleOccurrence`, which also stopped at 14 days ("This game isn't scheduled any more."). It and
+   `findRelevantSchedules` now share `currentOrFirstOccurrences`. Test: `tests/lib.live-trivia-upcoming-occurrence.test.ts`.
 
 CR1 tried step 2 in a scratch copy: the new tests and the Live Trivia and prize tests passed.
 
@@ -499,6 +502,8 @@ any real difference to Andrew.
 - Countdowns follow the server's clock, never the TV's date. A screen reads the time left with `useTvSecondsLeft`
   (`components/venue-screen/useTvClock.ts`), in the smallest component that shows it: a passing second draws nothing else. No length
   of a question or a break is written into the TV. Snatchphrase keeps its own clock (`useTvSecondsUntil`), which follows the same rule.
+- What's next (the state, Remind me, Add to calendar) comes from `currentOrFirstOccurrences`, which also finds a first night over two
+  weeks away. Prizes, results and seeding use `enumerateScheduleOccurrences`, whose 14-day window must not change.
 - When the TV asks the server is decided only in `getVenueScreenPollIntervalMs` and `getVenueScreenRetryDelayMs`.
 - `AutoScaleToFit` measures when its `contentKey` changes, not on every render. Put everything that can change the content's size
   in the key, and never the countdown.
@@ -514,3 +519,9 @@ From Phase 5, doesn't block a phase:
 
 - **About 70 older maps** leave out a neighbouring country, which is drawn as sea (Cuba's map has no Florida). The
   highlighted place isn't affected. Redraw them with the corrected script?
+
+From CR1.2, doesn't block a phase:
+
+- **Venue Home gives no start date** for a weekly or daily game: "Live Trivia every Wednesday at 7:00 PM", even when the first one is weeks
+  away. The TV and the Live Trivia page say "Jan 27 · 7:00 PM". It already did this for a first night 1 to 14 days away. Show the
+  date there too when the next game is a week or more away (`formatRecurringScheduleLabel`, `components/venue/VenueGamesPanel.tsx`)?

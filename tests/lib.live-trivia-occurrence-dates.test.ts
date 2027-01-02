@@ -15,6 +15,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 import {
   enumerateScheduleOccurrences,
   findOccurrencesToSeed,
+  getLiveShowdownState,
   type TriviaScheduleRow,
 } from "@/lib/liveShowdownEngine";
 
@@ -51,6 +52,23 @@ function installScheduleRows(rows: TriviaScheduleRow[]) {
       return chain;
     }
     throw new Error(`Unexpected table: ${table}`);
+  });
+}
+
+// For getLiveShowdownState: the venue's schedules, and nothing in any other table.
+function installVenueSchedules(rows: TriviaScheduleRow[]) {
+  mocks.from.mockImplementation((table: string) => {
+    const result = Promise.resolve({ data: table === "trivia_schedules" ? rows : null, error: null });
+    const chain = {
+      select: vi.fn(() => chain),
+      eq: vi.fn(() => chain),
+      is: vi.fn(() => chain),
+      order: vi.fn(() => chain),
+      limit: vi.fn(() => chain),
+      maybeSingle: vi.fn(() => result),
+      then: result.then.bind(result),
+    };
+    return chain;
   });
 }
 
@@ -172,5 +190,39 @@ describe("findOccurrencesToSeed", () => {
 
     // Same occurrence is inside the 24h nightly window.
     expect(wideTargets.map((t) => t.occurrenceDate)).toContain("2026-06-28");
+  });
+});
+
+describe("getLiveShowdownState's next game", () => {
+  beforeEach(() => {
+    mocks.from.mockReset();
+  });
+
+  const nextStart = async (rows: TriviaScheduleRow[], now: string) => {
+    installVenueSchedules(rows);
+    const state = await getLiveShowdownState(Date.parse(now), "venue-riverside");
+    return state.isGameActive ? "a game is on" : (state.nextSchedule?.startTime ?? null);
+  };
+
+  // 19 days before the first night, past the 14 days enumerateScheduleOccurrences looks ahead.
+  const EARLY = "2026-06-01T12:00:00.000Z";
+  const FIRST_NIGHT = "2026-06-20T23:00:00.000Z";
+
+  it.each(["weekly", "daily", "none"] as const)("is the first night of a %s game that starts over two weeks away", async (recurring_type) => {
+    expect(await nextStart([makeSchedule({ recurring_type })], EARLY)).toBe(FIRST_NIGHT);
+  });
+
+  it("is the first night that falls on one of its days, when the start date doesn't", async () => {
+    // Starts on a Saturday, plays on Tuesdays: the first game is June 23.
+    expect(await nextStart([makeSchedule({ recurring_days: ["tue"] })], EARLY)).toBe("2026-06-23T23:00:00.000Z");
+  });
+
+  it("is still the sooner game when another one starts over two weeks away", async () => {
+    const sooner = makeSchedule({ id: "schedule-2", start_time: "2026-06-04T23:00:00.000Z", recurring_days: ["thu"] });
+    expect(await nextStart([makeSchedule(), sooner], EARLY)).toBe("2026-06-04T23:00:00.000Z");
+  });
+
+  it("is the next night once the game has started its run", async () => {
+    expect(await nextStart([makeSchedule()], "2026-06-24T12:00:00.000Z")).toBe("2026-06-27T23:00:00.000Z");
   });
 });
