@@ -67,9 +67,34 @@ Squares and Bracket screens. Out of scope: QR and m:ss (Phase 6), empty channels
 
 ### The lab
 
-**No valid result yet.** The one run was made with the laptop on battery at 1%, when macOS slows the processor. Almost every scene
-looked worse than Phase 3's, so the file was thrown away. Run it again on mains power and compare with
-`docs/tv-live-game-polish-lab-phase-3.json` before calling this phase done.
+Result: `docs/tv-live-game-polish-lab-phase-4.json`. Phase 3 (`ea80be8f`) was rebuilt and measured the same evening, in turn with
+Phase 4, on the same Mac at 60–80% idle (one Phase 4 run was busier, 40–70%). Slow frames, the median of 3 passes per run:
+
+| Scene | Phase 3 (3 runs) | Phase 4 (2 runs) |
+|---|---|---|
+| Go-live | 5, 7, 9 | 8, 5 |
+| Question, nothing changing | 0, 0, 0 | 0, 0 |
+| Answer reveal | 16, 17, 17 | 16, 14 |
+| Round break | 4, 1, 5 | 6, 1 |
+| Question appearing | 4, 4, 5 | 8, 2 |
+| Picture question appearing | 2, 2, 3 | 4, 1 |
+| Question, last seconds | 0, 0, 0 | 2, 1 |
+| Final standings | 14, 16, 15 | 20, 11 |
+| Category Blitz round | 33, 39, 45 | 39, 38 |
+| Category Blitz results | 5, 4, 7 | 16, 9 |
+
+On a still question, layouts fell from 10 to 5 and style recalculations from 25 to 5. Two scenes needed explaining:
+
+- **Question, last seconds: the same work, 0.2 s later.** Both versions have one burst of slow frames as the red edge lights up. The
+  clock is looked at every 250 ms, so Phase 4's burst starts about 2.23 s in instead of 2.03 s, and its tail crosses the 2.5 s mark
+  where the lab starts counting.
+- **Category Blitz results: a small real cost, left for Phase 5.** The screen that is leaving still has a live countdown. When the
+  results arrive its number changes once more and plays its 0.3 s "pop" during the fade: about 8 extra frames of 25–42 ms at the
+  lab's 6× slowdown, none later. This is read from the timing of the slow frames and page changes; no fix was tried. The lab shows
+  it at its worst, because it cuts a round off mid-count. In a real game it is the "0" that pops.
+
+The lab is also kinder to older versions in Category Blitz: its example round starts again with every request, so a version that
+asks every second never counts down there. With a fixed round end, the round scene gave 44, 41, 36 (Phase 3) and 41, 38, 37 (Phase 4).
 
 ### Run and test
 
@@ -84,9 +109,10 @@ npm run lint; npx tsc --noEmit
 
 ### Verified
 
-- Lint and typecheck clean; `npm run build` succeeds. The last full test run was also made at 1% battery and had failures in files not
-  touched here (Crowd Sourced phone game, selfie camera, Sports Bingo odds). The run before it passed except one test, since
-  fixed. **Run the full suite again on mains power.**
+- Lint and typecheck clean; `npm run build` succeeds.
+- Full test suite on mains power: 12,598 passed, 17 skipped, one file failed. That was
+  `lib.sportsBingo.win-rate-calibration`, whose setup ran past its 30 s limit while both halves ran at once; alone it passes in 10 s.
+  This phase doesn't touch that code.
 - In Chromium with a mocked server and 11 s questions: three questions played with the TV's clock right, 30 s fast, 30 s slow (reduced
   motion) and with the request at a change failing. Each change was asked for within 160 ms of its time and was on screen about
   0.8 s after it (0.5 s with reduced motion), most of that the cross-fade. The countdown was never off by more than 0.25 s. No page errors.
@@ -101,4 +127,8 @@ npm run lint; npx tsc --noEmit
 
 1. Read the plan's "Standing rules" and `tests/tv-light-effects-contract.test.ts`, whose exception list must end empty.
 2. Read `fx/enter.ts` and `fx/StillGlow.tsx`, then start with `TvLetterReveal.tsx` and `TvBlitzResults.tsx`.
-3. Run the lab before changing anything, so before and after come from the same day.
+3. In `TvLetterReveal.tsx`, rebuild `TimerRing` the way Phase 3 rebuilt `CountdownRing` in `TvQuestionReveal.tsx`: three flat
+   strokes instead of a `drop-shadow` on each of 48 ticks, and a number that beats only in the last 5 s and **never on 0**. That
+   also removes the pop described under "The lab". Check it with the "category blitz results" scene.
+4. Run the lab before changing anything, so before and after come from the same day. Keep the laptop on mains power and above about
+   20%: macOS slows the processor on a nearly empty battery, and both the lab and the timed tests become meaningless.

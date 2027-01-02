@@ -1,8 +1,8 @@
 # TV games: smooth on a Fire Stick, a QR code during play, and schedules that show at once
 
 **Status (2027-01-01):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects) and 4
-(quieter screen; its lab run and full test run must be repeated on mains power) committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_4_HANDOFF.md`. Branch
-`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: finish Phase 4's checks, then Phase 5.**
+(quieter screen) committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_4_HANDOFF.md`. Branch
+`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 5.**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
