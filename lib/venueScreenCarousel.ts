@@ -10,7 +10,8 @@ import "server-only";
 //   4. challenge_campaigns: the venue's active prizes (≤ 12 rows)
 //   5. lib/tvPickEmReads.ts: NFL weeks, the bar's pick settings, Pick 'Em prizes and spreads, kept 60 s or more
 // A player's name is attached to a pick only by rankTvSportsGames, only once the game has started.
-// A failed read is unknown, never zero: that part comes back null and its slide is skipped.
+// A failed read is unknown, never zero: that part comes back null and its slide is skipped. A slide that was read and had
+// nothing is also null, and only then named in `nothingFound`, so a TV on that channel can say so.
 
 import { pickEmFeedGameKey } from "@/lib/pickem";
 import type { ChallengeCampaign } from "@/types";
@@ -36,7 +37,8 @@ import {
   type TvSportsGameInput,
   type TvVenuePickCount,
 } from "@/lib/tvSportsRelevance";
-import { readTvSportsGames, scheduleTvSportsRefresh } from "@/lib/tvSportsSnapshot";
+import { isTvSportsCopyCurrent, readTvSportsGames, scheduleTvSportsRefresh } from "@/lib/tvSportsSnapshot";
+import type { TvNothingFound } from "@/lib/tvEmptyChannel";
 import { BRACKET_PRIZE_DEFINITION_ID } from "@/lib/bracketPrizes";
 import { SQUARES_PRIZE_DEFINITION_ID } from "@/lib/squaresPrizes";
 import { VENUE_SCREEN_RESERVED_GAMES_ENABLED } from "@/lib/venueScreenTiming";
@@ -50,6 +52,9 @@ import {
 
 export { EMPTY_CAROUSEL, type VenueScreenCarouselData };
 
+/** The slides, and which had nothing (docs/tv-live-game-polish-plan.md G8). Never sent: getVenueScreenState takes it off. */
+export type VenueScreenCarouselRead = VenueScreenCarouselData & { nothingFound?: TvNothingFound };
+
 /**
  * On since Phase 11 (2026-11-23), when the carousel screens shipped. Turning it off again makes an idle state request
  * do none of the reads above and never refresh the sports copy: the slides then skip themselves and the TV shows the
@@ -60,6 +65,7 @@ export const TV_CAROUSEL_DATA_ENABLED = true;
 const ALL_TIME_MIN_PLAYERS = 3;
 const ALL_TIME_SIZE = 10;
 const PRIZES_SHOWN = 3;
+const PRIZES_READ = 12;
 const HOUR_MS = 60 * 60 * 1000;
 
 const QUARTER_HOUR_MS = 15 * 60 * 1000;
@@ -114,6 +120,7 @@ async function readVenuePicks(venueId: string, fromMs: number, toMs: number): Pr
   return null;
 }
 
+/** The top players by points, however few; null when the read fails. */
 async function readAllTimeLeaderboard(venueId: string): Promise<TvAllTimeEntry[] | null> {
   if (!supabaseAdmin) return null;
   // The same users.points the players' all-time leaderboard reads (getLeaderboardForVenue), without its fallback rows.
@@ -126,7 +133,7 @@ async function readAllTimeLeaderboard(venueId: string): Promise<TvAllTimeEntry[]
     .order("username", { ascending: true })
     .limit(ALL_TIME_SIZE)
     .returns<Array<{ username: string | null; points: number | null }>>();
-  if (error || !data || data.length < ALL_TIME_MIN_PLAYERS) return null;
+  if (error || !data) return null;
   return data.map((row, index) => ({
     rank: index + 1,
     username: String(row.username ?? "").trim() || "Player",
@@ -169,7 +176,11 @@ export const tvPrizeHeadline = (row: Omit<PrizeRow, ScheduleColumns>): string | 
 
 const RESERVED_PRIZE_DEFINITIONS = new Set([SQUARES_PRIZE_DEFINITION_ID, BRACKET_PRIZE_DEFINITION_ID]);
 
-export async function readPrizes(venueId: string): Promise<TvPrize[] | null> {
+/**
+ * The prizes to show, and `none` when the bar has no open prize at all. An open prize the TV leaves out (a game it
+ * doesn't show, a prize it can't name, or one past the rows we read) isn't "none". Null when the read fails.
+ */
+export async function readPrizes(venueId: string): Promise<{ prizes: TvPrize[]; none: boolean } | null> {
   if (!supabaseAdmin) return null;
   // Read only: listChallengeCampaigns also finalizes closed cycles, which a TV poll must never do.
   const { data, error } = await supabaseAdmin
@@ -182,10 +193,11 @@ export async function readPrizes(venueId: string): Promise<TvPrize[] | null> {
     .or(`venue_ids.ov.{${venueId}},venue_ids.eq.{}`)
     .order("display_order", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
-    .limit(12)
+    .limit(PRIZES_READ)
     .returns<PrizeRow[]>();
   if (error || !data) return null;
   const prizes: TvPrize[] = [];
+  let none = data.length < PRIZES_READ;
   const nowMs = Date.now();
   for (const row of data) {
     if (
@@ -203,6 +215,7 @@ export async function readPrizes(venueId: string): Promise<TvPrize[] | null> {
     ) {
       continue;
     }
+    none = false;
     // A prize for a game the TV doesn't show yet (D21) isn't advertised on it either.
     if (!VENUE_SCREEN_RESERVED_GAMES_ENABLED && RESERVED_PRIZE_DEFINITIONS.has(String(row.reward_definition_id ?? ""))) continue;
     const prize = tvPrizeHeadline(row);
@@ -218,7 +231,7 @@ export async function readPrizes(venueId: string): Promise<TvPrize[] | null> {
     });
     if (prizes.length === PRIZES_SHOWN) break;
   }
-  return prizes;
+  return { prizes, none };
 }
 
 /**
@@ -267,7 +280,7 @@ export const gradedRightSides = (rows: readonly PickRow[]): Map<string, "home" |
 };
 
 /** Everything the carousel needs for one venue, or EMPTY_CAROUSEL while the carousel is off. */
-export async function getVenueScreenCarousel(venueId: string, nowMs: number): Promise<VenueScreenCarouselData> {
+export async function getVenueScreenCarousel(venueId: string, nowMs: number): Promise<VenueScreenCarouselRead> {
   if (!TV_CAROUSEL_DATA_ENABLED) return EMPTY_CAROUSEL;
 
   const [timeZone, nflWeeks] = await Promise.all([getVenueTimezone(venueId), readTvNflWeeks(nowMs)]);
@@ -278,7 +291,7 @@ export async function getVenueScreenCarousel(venueId: string, nowMs: number): Pr
   const nflWeekEndMs = openNflWeekEndMs(nflWeeks, nowMs);
   const untilMs = Math.max(today.endMs, nflWeekEndMs ?? 0);
   const settingsRead = readTvPickEmSettings(venueId, nowMs);
-  const [games, picks, allTimeLeaderboard, prizes, settings, pickEmPrizes, spreads] = await Promise.all([
+  const [games, picks, players, prizeRead, settings, pickEmPrizes, spreads] = await Promise.all([
     readTvSportsGames(nowMs, today.endMs, untilMs),
     readVenuePicks(venueId, fromMs, untilMs),
     readAllTimeLeaderboard(venueId),
@@ -293,28 +306,50 @@ export async function getVenueScreenCarousel(venueId: string, nowMs: number): Pr
   scheduleTvSportsRefresh(nowMs);
 
   const summary = picks ? summarizeVenuePicks(picks, today) : null;
+  const pickEm = games
+    ? await pickEmData({
+        venueId,
+        games,
+        pickCounts: summary?.counts ?? null,
+        rightSides: picks ? gradedRightSides(picks) : undefined,
+        leaders: summary ? rankTvPickEmLeaders(summary.todaysPicks) : null,
+        timeZone,
+        todayEndMs: today.endMs,
+        nowMs,
+        nflWeeks,
+        nflWeekEndMs,
+        settings,
+        pickEmPrizes,
+        spreads,
+      })
+    : null;
+  const noPicks = !pickEm && games !== null && (await nothingToPick(settings, nflWeeks, nowMs));
+  const fewPlayers = players !== null && players.length < ALL_TIME_MIN_PLAYERS;
   return {
-    pickEm: games
-      ? await pickEmData({
-          venueId,
-          games,
-          pickCounts: summary?.counts ?? null,
-          rightSides: picks ? gradedRightSides(picks) : undefined,
-          leaders: summary ? rankTvPickEmLeaders(summary.todaysPicks) : null,
-          timeZone,
-          todayEndMs: today.endMs,
-          nowMs,
-          nflWeeks,
-          nflWeekEndMs,
-          settings,
-          pickEmPrizes,
-          spreads,
-        })
-      : null,
-    allTimeLeaderboard,
-    prizes,
+    pickEm,
+    allTimeLeaderboard: fewPlayers ? null : players,
+    prizes: prizeRead?.prizes ?? null,
+    nothingFound: {
+      ...(noPicks ? { pickEm: true as const } : {}),
+      ...(fewPlayers ? { allTimeLeaderboard: players.length === 0 ? ("none" as const) : ("few-players" as const) } : {}),
+      ...(prizeRead?.none ? { prizes: true as const } : {}),
+    },
   };
 }
+
+/**
+ * With no game on the board: is there really nothing to pick? Not when something behind the board is unknown, nor at a
+ * bar with a pick window: its players may pick games on later days, which the board doesn't show (only the NFL's week).
+ */
+const nothingToPick = async (
+  settings: Awaited<ReturnType<typeof readTvPickEmSettings>>,
+  nflWeeks: Awaited<ReturnType<typeof readTvNflWeeks>>,
+  nowMs: number,
+): Promise<boolean> => {
+  if (!settings || !nflWeeks) return false;
+  if (Object.keys(settings.pickWindows ?? {}).some((sport) => sport !== "nfl")) return false;
+  return isTvSportsCopyCurrent(nowMs);
+};
 
 /** "Week 17" for the title: the week of the board's first NFL game to pick, else its first. Null: none stored (playoffs). */
 const nflWeekLabelOf = (

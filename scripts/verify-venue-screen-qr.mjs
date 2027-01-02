@@ -23,7 +23,7 @@ import venueScreenTiming from "../lib/venueScreenTiming.ts";
 const { APP_DOWNLOAD_URL } = appDownloadLink;
 const { toQuestionMedia } = questionMedia;
 const { applyVenueScreenDebugMode } = venueScreenDebug;
-const { CROWD_SOURCED_DEBUG_SCENES } = venueScreenTiming;
+const { CROWD_SOURCED_DEBUG_SCENES, TV_EMPTY_CHANNEL_DEBUG_MODES } = venueScreenTiming;
 
 const PORT = 3107;
 const ORIGIN = `http://localhost:${PORT}`;
@@ -156,6 +156,12 @@ const SCENES = [
   { name: "snatchphrase waiting", screen: plain("snatchphrase-waiting") },
   ...[...CROWD_SOURCED_DEBUG_SCENES, "night"].map((scene) => ({ name: `crowd sourced ${scene}`, screen: crowd(`crowd-sourced-${scene}`) })),
   { name: "crowd sourced turn", screen: crowd("crowd-sourced") },
+  ...TV_EMPTY_CHANNEL_DEBUG_MODES.map((mode) => ({
+    name: mode.replaceAll("-", " "),
+    query: `?mode=${mode}&intro=skip`,
+    screen: plain(mode),
+    settle: 2_500,
+  })),
   ...["next", "pick-em", "all-time", "prizes", "crowd-sourced", "app"].map((slide) => ({
     name: `slide ${slide}`,
     query: `?mode=carousel&slide=${slide}&intro=skip`,
@@ -294,15 +300,20 @@ let browser;
 let failures = 0;
 try {
   browser = await chromium.launch();
-  for (const scene of SCENES) {
-    const results = await Promise.all(SIZES.map((size) => check(browser, size, scene)));
-    results.forEach((problems, i) => {
-      if (!problems.length) return;
-      failures += 1;
-      console.log(`FAIL ${scene.name} at ${SIZES[i].width}×${SIZES[i].height}: ${problems.join("; ")}`);
-    });
-    if (results.every((problems) => !problems.length)) console.log(`ok   ${scene.name}`);
-  }
+  // Four screens at a time: each waits out its own entrance, so one by one it takes minutes.
+  const queue = [...SCENES];
+  const next = async () => {
+    for (let scene = queue.shift(); scene; scene = queue.shift()) {
+      const results = await Promise.all(SIZES.map((size) => check(browser, size, scene)));
+      results.forEach((problems, i) => {
+        if (!problems.length) return;
+        failures += 1;
+        console.log(`FAIL ${scene.name} at ${SIZES[i].width}×${SIZES[i].height}: ${problems.join("; ")}`);
+      });
+      if (results.every((problems) => !problems.length)) console.log(`ok   ${scene.name}`);
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, next));
 } finally {
   await browser?.close();
   server.kill();

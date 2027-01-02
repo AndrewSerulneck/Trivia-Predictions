@@ -73,6 +73,7 @@ import { nflWinnerCycleStart } from "@/lib/nflPickEmWinnerRewards";
 import { pickemPrizeCycleStart, pickemPrizePeriodForDate } from "@/lib/pickemPrizes";
 import { serializePickEmPrizeTiers } from "@/lib/pickemPrizeTiers";
 import { clearTvPickEmReads, TV_PICKEM_VENUE_CACHE_MS } from "@/lib/tvPickEmReads";
+import { TV_SPORT_KEYS } from "@/lib/tvSportsSnapshot";
 import { getVenueScreenCarousel } from "@/lib/venueScreenCarousel";
 
 const BAR = "bar-1";
@@ -859,5 +860,78 @@ describe("cost", () => {
     expect([count("venue_game_settings"), count("challenge_cycle_winners"), count("nfl_pickem_weeks")]).toEqual([1, 1, 1]);
     await getVenueScreenCarousel(BAR, SUNDAY + TV_PICKEM_VENUE_CACHE_MS);
     expect([count("venue_game_settings"), count("challenge_cycle_winners"), count("nfl_pickem_weeks")]).toEqual([2, 2, 1]);
+  });
+});
+
+describe("what was read and had nothing (docs/tv-live-game-polish-plan.md G8)", () => {
+  const nothingAt = async (nowMs = SUNDAY) => {
+    clearTvPickEmReads();
+    return (await getVenueScreenCarousel(BAR, nowMs)).nothingFound;
+  };
+  const player = (points: number): Row => ({ venue_id: BAR, username: `P${points}`, points });
+  const refreshedAt = (dueAt: string): Row[] => TV_SPORT_KEYS.map((sport_key) => ({ sport_key, due_at: dueAt }));
+
+  beforeEach(() => {
+    db.tv_sports_games = [];
+    db.tv_sports_refresh = refreshedAt("2026-12-27T20:00:00.000Z");
+  });
+
+  it("a bar with nothing at all", async () => {
+    expect(await nothingAt()).toEqual({ pickEm: true, allTimeLeaderboard: "none", prizes: true });
+  });
+
+  it("a failed read is never nothing", async () => {
+    failing.add("users");
+    failing.add("challenge_campaigns");
+    failing.add("tv_sports_games");
+    expect(await nothingAt()).toEqual({});
+  });
+
+  it("a slide with something isn't there", async () => {
+    db.tv_sports_games = [game(1, KICKOFF)];
+    db.users = [player(3), player(2), player(1)];
+    expect(await nothingAt()).toEqual({ prizes: true });
+  });
+
+  it("one or two players aren't a leaderboard, and aren't nobody", async () => {
+    for (const users of [[player(5)], [player(5), player(4)]]) {
+      db.users = users;
+      clearTvPickEmReads();
+      const answer = await getVenueScreenCarousel(BAR, SUNDAY);
+      expect(answer.allTimeLeaderboard).toBeNull();
+      expect(answer.nothingFound?.allTimeLeaderboard).toBe("few-players");
+    }
+  });
+
+  it("no games means none only when everything behind that is known", async () => {
+    expect((await nothingAt())?.pickEm).toBe(true);
+    for (const table of ["nfl_pickem_weeks", "venue_game_settings", "tv_sports_refresh"]) {
+      failing.add(table);
+      expect(await nothingAt(), table).not.toHaveProperty("pickEm");
+      failing.clear();
+    }
+  });
+
+  it("no games in a copy nobody refreshed lately isn't none: the TV has just been switched on", async () => {
+    db.tv_sports_refresh = refreshedAt("2026-12-27T15:55:00.000Z"); // due 5 minutes ago: the next poll gets it
+    expect((await nothingAt())?.pickEm).toBe(true);
+    db.tv_sports_refresh[3].due_at = "2026-12-27T09:00:00.000Z";
+    expect(await nothingAt()).not.toHaveProperty("pickEm");
+    db.tv_sports_refresh = [];
+    expect(await nothingAt()).not.toHaveProperty("pickEm");
+  });
+
+  it("a pick window on another sport may take picks for days the board doesn't show", async () => {
+    const window = { open_day: "tue", open_time: "12:00", close_day: "sat", close_time: "12:00" };
+    db.venue_game_settings = [settings({ pickem_pick_windows: { nfl: window } })];
+    expect((await nothingAt())?.pickEm).toBe(true);
+    db.venue_game_settings = [settings({ pickem_pick_windows: { ncaaf: window } })];
+    expect(await nothingAt()).not.toHaveProperty("pickEm");
+  });
+
+  it("asks when the copy was refreshed only with no game to show", async () => {
+    db.tv_sports_games = [game(1, KICKOFF)];
+    await nothingAt();
+    expect(reads).not.toContain("tv_sports_refresh");
   });
 });

@@ -18,6 +18,7 @@ import {
   tickerSegmentsOf,
   type TvCarouselSlideId,
 } from "@/lib/tvCarousel";
+import type { TvEmptyChannel } from "@/lib/tvEmptyChannel";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { debugCarousel, EMPTY_CAROUSEL } from "@/lib/venueScreenCarouselShared";
 import {
@@ -290,10 +291,38 @@ describe("a held slide (a picked screen)", () => {
     expect(html).not.toContain('data-testid="tv-app-dock"');
   });
 
-  it("rotates again when the held slide has nothing to show (D11)", () => {
+  it("rotates again when the held slide has nothing to show", () => {
     const html = render(null, holding("prizes", { ...sunday, prizes: [] }));
     expect(html).toContain('data-slide="next"');
     expect(html).toContain("tv-carousel-dots");
+  });
+});
+
+describe("a channel with nothing on (docs/tv-live-game-polish-plan.md Phase 7)", () => {
+  const empty = (emptyChannel: TvEmptyChannel, carousel = EMPTY_CAROUSEL): string => {
+    const state = idleState(carousel, null);
+    return render(null, { ...state, idle: { ...state.idle, emptyChannel } });
+  };
+
+  it.each<[TvEmptyChannel, string, string]>([
+    [{ view: "live-trivia" }, "Live Trivia", "No Live Trivia game scheduled."],
+    [{ view: "pickem" }, "Pick &#x27;Em", "No games to pick right now."],
+    [{ view: "leaderboard" }, "Leaderboard", "No scores yet."],
+    [{ view: "leaderboard", fewPlayers: true }, "Leaderboard", "Not enough players yet."],
+    [{ view: "prizes" }, "Prizes", "No prizes right now."],
+    [{ view: "crowd-sourced" }, "Crowd Sourced", "Not available here."],
+  ])("%j says its name and one line, with the corner QR", (channel, name, line) => {
+    const html = empty(channel);
+    expect(html).toContain(`data-slide="empty:${channel.view}"`);
+    expect(html).toContain(`>${name}<`);
+    expect(html).toContain(`>${line}<`);
+    expect(html).toContain("The Rusty Anchor");
+    expect(html.match(/data-testid="app-download-qr"/g)).toHaveLength(1);
+  });
+
+  it("has no dots, no ticker and no slide of Auto's, whatever else came with it", () => {
+    const html = empty({ view: "prizes" }, { ...sunday, prizes: [] });
+    expect(html).not.toMatch(/tv-carousel-dots|>LIVE<|>TODAY<|tv-pickem|tv-alltime/);
   });
 });
 

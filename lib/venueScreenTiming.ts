@@ -1,5 +1,6 @@
 import { tvPollMs } from "@/lib/crowdSourced/tv";
 import { isTvCarouselSlideId, type TvCarouselSlideId } from "@/lib/tvCarousel";
+import type { TvEmptyChannel } from "@/lib/tvEmptyChannel";
 import { tvMsLeft } from "@/lib/tvServerClock";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { TV_PICKEM_FRAMES, type TvPickEmFrame } from "@/lib/venueScreenCarouselShared";
@@ -10,6 +11,8 @@ import { TV_PICKEM_FRAMES, type TvPickEmFrame } from "@/lib/venueScreenCarouselS
  * - `carousel`: idle with every carousel slide filled (NFL Sunday board)
  * - `carousel-weeknight`: idle, an NBA + NHL weeknight board
  * - `carousel-empty`: idle with nothing to show but "Get the app"
+ * - `empty-<channel>`: a TV set to that channel with nothing on (docs/tv-live-game-polish-plan.md Phase 7);
+ *   `empty-leaderboard-few` is a leaderboard with one or two players
  * - `crowd-sourced-night`: a Crowd Sourced game night between rounds (`crowd-sourced` is a pick-up game's turn)
  * - `crowd-sourced-<scene>`: the same pick-up game at each of its TV screens (TV display plan Phase 4)
  * - `crowd-sourced-games`: the same game with two more groups at the bar, one still in its lobby (docs/tv-channels-plan.md)
@@ -41,6 +44,18 @@ export const CROWD_SOURCED_DEBUG_SCENES = [
 ] as const;
 export type CrowdSourcedDebugScene = (typeof CROWD_SOURCED_DEBUG_SCENES)[number];
 
+export const TV_EMPTY_CHANNEL_DEBUG_MODES = [
+  "empty-live-trivia",
+  "empty-crowd-sourced",
+  "empty-pickem",
+  "empty-leaderboard",
+  "empty-leaderboard-few",
+  "empty-prizes",
+  "empty-category-blitz",
+  "empty-snatchphrase",
+] as const satisfies readonly (`empty-${TvEmptyChannel["view"]}` | "empty-leaderboard-few")[];
+export type TvEmptyChannelDebugMode = (typeof TV_EMPTY_CHANNEL_DEBUG_MODES)[number];
+
 export type VenueScreenDebugMode =
   | Exclude<VenueScreenState["mode"], "waiting">
   | `crowd-sourced-${CrowdSourcedDebugScene}`
@@ -55,6 +70,7 @@ export type VenueScreenDebugMode =
   | "carousel"
   | "carousel-weeknight"
   | "carousel-empty"
+  | TvEmptyChannelDebugMode
   | `carousel-pickem-${TvPickEmFrame}`;
 
 /** `?slide=` with a `carousel*` debug mode pins one idle carousel slide (`lib/tvCarousel.ts`): preview and screenshots. */
@@ -88,6 +104,7 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "carousel",
   "carousel-weeknight",
   "carousel-empty",
+  ...TV_EMPTY_CHANNEL_DEBUG_MODES,
   // The Pick 'Em screen's states (docs/tv-pickem-channel-plan.md Phase 5); add &slide=pick-em to hold the screen.
   ...TV_PICKEM_FRAMES.map((frame) => `carousel-pickem-${frame}` as const),
 ];
@@ -228,7 +245,8 @@ export function getVenueScreenPollIntervalMs(
   }
   // Idle: wake up exactly when the pre-game hour opens, instead of up to one idle poll late. Only where the pre-game can
   // show: Auto, and the Live Trivia channel's "Next Live Trivia" slide. Every other channel stays put (docs/tv-channels-plan.md C2).
-  if (state.mode === "idle" && (!state.idle.heldSlide || state.idle.heldSlide === "next")) {
+  // A channel with nothing on stays put too.
+  if (state.mode === "idle" && !state.idle.emptyChannel && (!state.idle.heldSlide || state.idle.heldSlide === "next")) {
     const msToEdge = Date.parse(state.idle.nextLiveTrivia?.startsAt ?? "") - LIVE_TRIVIA_PREGAME_LEAD_MS - state.updatedAt;
     if (msToEdge > 0 && msToEdge < IDLE_POLL_MS) return Math.max(1_000, msToEdge);
   }

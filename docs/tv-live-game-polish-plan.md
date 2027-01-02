@@ -1,9 +1,9 @@
 # TV games: smooth on a Fire Stick, a QR code during play, and schedules that show at once
 
 **Status (2027-01-01):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects), 4
-(quieter screen), 5 (lighter effects, the other games) and 6 (a QR on every game screen, m:ss) committed, not pushed.
-Handoff: `docs/tv-live-game-polish-plan_PHASE_6_HANDOFF.md`. Branch
-`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 7.**
+(quieter screen), 5 (lighter effects, the other games), 6 (a QR on every game screen, m:ss) and 7 ("nothing on" screens)
+committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_7_HANDOFF.md`. Branch
+`feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 8.**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -320,6 +320,14 @@ banner were adjusted. The small ring beside a picture has no "Seconds" under its
 
 **Done when:** every view × (something, nothing, failed read) is covered by tests, and Live Trivia's empty screen changes
 to the "Next Live Trivia" slide when a game appears.
+
+**As built, where it differs:** `emptyChannel` is `{ view, fewPlayers? }`, so the Leaderboard has both its lines. The reads name
+the slides they *know* are empty (`nothingFound`), not the ones that failed, so anything forgotten counts as unknown. A channel
+known to be empty before the slide data (Live Trivia, or a game switched off here) doesn't read it: a TV on an older page shows
+"Get the app" there, not the full rotation, until it is reloaded. "No games to pick right now." also needs the shared sports
+copy to be fresh and no pick window on a sport other than the NFL, and "No prizes right now." needs no open prize the TV leaves
+out (Squares, Bracket). In those cases the channel is Auto, as before. The screen is drawn by `TvCarousel`, so it fades to and
+from the slides and the code stays still.
 
 ### Phase 8 — Scheduled games show at once
 

@@ -12,6 +12,7 @@ vi.mock("@/lib/supabaseAdmin", () => {
   return { supabaseAdmin: chain };
 });
 
+import { SQUARES_PRIZE_DEFINITION_ID } from "@/lib/squaresPrizes";
 import { readPrizes } from "@/lib/venueScreenCarousel";
 
 const prize = (over: Record<string, unknown>) => ({
@@ -49,11 +50,27 @@ describe("readPrizes (CR1.1)", () => {
       prize({ id: "c", points_required_to_win: 500 }),
     ];
     const out = await readPrizes("v1");
-    expect(out?.map((p) => p.pointsRequired)).toEqual([null, null, 500]);
+    expect(out?.prizes.map((p) => p.pointsRequired)).toEqual([null, null, 500]);
   });
   it("drops a one-time prize whose end date has passed", async () => {
     rows = [prize({ id: "old", schedule_type: "one_time", start_date: "2020-01-01", end_date: "2020-01-02" }), prize({ id: "ok" })];
     const out = await readPrizes("v1");
-    expect(out?.map((p) => p.id)).toEqual(["ok"]);
+    expect(out?.prizes.map((p) => p.id)).toEqual(["ok"]);
+  });
+  it("says there are none only when the bar has no open prize (docs/tv-live-game-polish-plan.md G8)", async () => {
+    expect(await readPrizes("v1")).toEqual({ prizes: [], none: true });
+    const closed = { schedule_type: "one_time", start_date: "2020-01-01", end_date: "2020-01-02" };
+    rows = [prize(closed)];
+    expect(await readPrizes("v1")).toEqual({ prizes: [], none: true });
+    rows = [prize({})];
+    expect((await readPrizes("v1"))?.none).toBe(false);
+    // Open, but not shown here: a Squares prize, and one with no prize to name.
+    rows = [prize({ reward_definition_id: SQUARES_PRIZE_DEFINITION_ID })];
+    expect(await readPrizes("v1")).toEqual({ prizes: [], none: false });
+    rows = [prize({ prize_kind: null, prize_menu_item: null })];
+    expect(await readPrizes("v1")).toEqual({ prizes: [], none: false });
+    // As many as one read brings: there may be more.
+    rows = Array.from({ length: 12 }, () => prize(closed));
+    expect(await readPrizes("v1")).toEqual({ prizes: [], none: false });
   });
 });

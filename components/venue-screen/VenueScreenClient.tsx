@@ -434,7 +434,9 @@ const groupGameOnScreen = (state: VenueScreenState): TvGameOnScreen | null => {
 function pickSwapKey(state: VenueScreenState): string {
   const gameId = groupGameOnScreen(state)?.id;
   if (gameId) return `game:${gameId}`;
-  return state.mode === "idle" ? `idle:${state.idle.heldSlide ?? "rotate"}` : getScreenTransitionKey(state);
+  if (state.mode !== "idle") return getScreenTransitionKey(state);
+  const { emptyChannel, heldSlide } = state.idle;
+  return emptyChannel ? `idle:empty:${emptyChannel.view}` : `idle:${heldSlide ?? "rotate"}`;
 }
 
 /** A picked screen's fade (docs/tv-app-smoothness-plan.md Phase 7): opacity only, both screens overlapping. */

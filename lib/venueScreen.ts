@@ -18,8 +18,14 @@ import { getBracketTvPayload } from "@/lib/bracketsTvRead";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { carouselSlidesOf, type TvCarouselSlideId } from "@/lib/tvCarousel";
 import { isTvGroupGameView, type TvGroupGames, type TvGroupGameView } from "@/lib/tvGroupGames";
+import { tvEmptySlideChannel, type TvEmptyChannel, type TvNothingFound } from "@/lib/tvEmptyChannel";
 import { DEFAULT_TV_VIEW, type TvView, type TvWaitingGame } from "@/lib/tvView";
-import { EMPTY_CAROUSEL, getVenueScreenCarousel, type VenueScreenCarouselData } from "@/lib/venueScreenCarousel";
+import {
+  EMPTY_CAROUSEL,
+  getVenueScreenCarousel,
+  type VenueScreenCarouselData,
+  type VenueScreenCarouselRead,
+} from "@/lib/venueScreenCarousel";
 import {
   getVenueScreenPollIntervalMs,
   LIVE_TRIVIA_PREGAME_LEAD_MS,
@@ -187,6 +193,8 @@ export type VenueScreenState = (
          * rotating. Absent on Auto.
          */
         heldSlide?: TvCarouselSlideId;
+        /** Set only when the TV's channel has nothing on: it says so instead of the carousel. Absent on Auto. */
+        emptyChannel?: TvEmptyChannel;
       } & VenueScreenCarouselData;
       updatedAt: number;
     }
@@ -237,6 +245,8 @@ export type VenueScreenSelectionInput = {
     sponsorSlots?: VenueScreenSponsorSlot[];
     /** Carousel slides 2–4 (Pick 'Em, All-Time Leaderboard, Prizes); absent = nothing to show. */
     carousel?: VenueScreenCarouselData;
+    /** Which of those slides were read and had nothing; a slide that is neither here nor there is unknown. */
+    nothingFound?: TvNothingFound;
   };
   /** Category Blitz on displays (D44); defaults to VENUE_SCREEN_CATEGORY_BLITZ_ENABLED (tests set it). */
   categoryBlitzEnabled?: boolean;
@@ -249,7 +259,7 @@ export type VenueScreenSelectionInput = {
   crowdSourced?: CrowdSourcedTv | null;
   /** Each group game's list, read only for its own channel. TypeScript asks a new team game for one. */
   groupGames?: Record<TvGroupGameView, TvGroupGames | null>;
-  /** Snatchphrase's switch; defaults to isSnatchphraseEnabled() (tests set it). Off: a Snatchphrase TV falls back to Auto. */
+  /** Snatchphrase's switch; defaults to isSnatchphraseEnabled() (tests set it). Off: a Snatchphrase TV says it isn't available. */
   snatchphraseEnabled?: boolean;
   /** The room as the TV sees it; null when Snatchphrase is off or wasn't read. Shown only while `live`. */
   snatchphrase?: SnatchphrasePublicState | null;
@@ -602,8 +612,9 @@ const getSnatchphraseScreenInput = async (venueId: string): Promise<Snatchphrase
 // that channel: no other game takes it over. Live Trivia: the game and its final standings > the pre-game hour > the
 // "Next Live Trivia" slide. Crowd Sourced: whatever is on there (a game night, a game, its result, a lobby) > the "Play
 // Crowd Sourced" slide. Pick 'Em, Leaderboard and Prizes hold their carousel slide; Category Blitz and Snatchphrase show
-// their game while it's in play and a waiting screen otherwise. A channel with nothing to show falls back to Auto (D11),
-// and so does a game whose switch is off.
+// their game while it's in play and a waiting screen otherwise. A channel with nothing on says so and stays itself, and so
+// does a game that is switched off here (`emptyChannel`, docs/tv-live-game-polish-plan.md G6). Only a channel we couldn't
+// read falls back to Auto: unknown is never "nothing" (G8).
 export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueScreenState {
   const view = input.view ?? DEFAULT_TV_VIEW;
   const state = selectScreen(input, false);
@@ -613,12 +624,13 @@ export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueS
 }
 
 /**
- * Whether this TV's screen will be the idle payload (carousel data, sponsors) before those reads happen: the picked
- * screen is assumed to have something to show, so its slide data gets read. The same rules as
- * selectVenueScreenState, so precedence stays in one place.
+ * Whether this TV's screen will need the idle payload (carousel data, sponsors) before those reads happen: the picked
+ * screen is assumed to have something to show, so its slide data gets read. A channel already known to have nothing on
+ * draws no slide and needs none. The same rules as selectVenueScreenState, so precedence stays in one place.
  */
 export const venueScreenWillBeIdle = (input: VenueScreenSelectionInput): boolean => {
-  return selectScreen(input, true).mode === "idle";
+  const state = selectScreen(input, true);
+  return state.mode === "idle" && !state.idle.emptyChannel;
 }
 
 /** Category Blitz as the TV sees it: switched off (D44), it is never in play. */
@@ -657,17 +669,20 @@ const selectScreen = (input: VenueScreenSelectionInput, assumeHeldSlides: boolea
     if (liveTrivia.isGameActive) return liveTriviaScreen(venue, liveTrivia, updatedAt);
     const pregame = getLiveTriviaPregame(liveTrivia, updatedAt);
     if (pregame) return pregameScreen(venue, pregame, updatedAt);
+    if (!liveTrivia.nextSchedule) return emptyScreen(input, { view });
   }
 
   // Here a lobby or a night shows whatever else is on: somebody set this TV to Crowd Sourced.
   if (view === "crowd-sourced" && input.crowdSourced) return crowdSourcedScreen(venue, input.crowdSourced, updatedAt);
+  // Not open at this bar. Known for sure: this channel's failed read fails the whole request (getVenueScreenState).
+  if (view === "crowd-sourced" && !input.idle?.carousel?.crowdSourced) return emptyScreen(input, { view });
 
   if (view === "category-blitz" || view === "snatchphrase") {
     const enabled =
       view === "category-blitz"
         ? (input.categoryBlitzEnabled ?? VENUE_SCREEN_CATEGORY_BLITZ_ENABLED)
         : (input.snatchphraseEnabled ?? isSnatchphraseEnabled());
-    if (!enabled) return selectAutoScreen(input);
+    if (!enabled) return emptyScreen(input, { view });
     const categoryBlitz = categoryBlitzInPlay(input);
     const snatchphrase = snatchphraseInPlay(input);
     if (view === "category-blitz" && categoryBlitz.session) return categoryBlitzScreen(venue, categoryBlitz, updatedAt);
@@ -693,9 +708,16 @@ const selectScreen = (input: VenueScreenSelectionInput, assumeHeldSlides: boolea
   const known = held === "next" || held === "crowd-sourced";
   const hasSomething =
     (assumeHeldSlides && !known) || carouselSlidesOf(input.idle?.carousel ?? EMPTY_CAROUSEL, nextAhead).includes(held);
-  // D11: nothing to show on the picked slide → Auto until there is.
-  return hasSomething ? idleScreen(input, held) : selectAutoScreen(input);
+  if (hasSomething) return idleScreen(input, held);
+  const empty = tvEmptySlideChannel(view, input.idle?.nothingFound);
+  return empty ? emptyScreen(input, empty) : selectAutoScreen(input);
 }
+
+/** A channel with nothing on (G6): the idle payload, which an older page still draws, plus the channel that says so. */
+const emptyScreen = (input: VenueScreenSelectionInput, emptyChannel: TvEmptyChannel): VenueScreenState => {
+  const state = idleScreen(input);
+  return state.mode === "idle" ? { ...state, idle: { ...state.idle, emptyChannel } } : state;
+};
 
 /** Live Trivia in play, through its final standings: the same screen on Auto and on its own channel. */
 const liveTriviaScreen = (
@@ -930,13 +952,13 @@ const selectAutoScreen = (input: VenueScreenSelectionInput): VenueScreenState =>
 
 /** As long as an idle answer is shared (the state route's `s-maxage`). */
 const LIVE_TRIVIA_CAROUSEL_SHARED_MS = 15_000;
-const liveTriviaCarousels = new Map<string, { atMs: number; read: Promise<VenueScreenCarouselData> }>();
+const liveTriviaCarousels = new Map<string, { atMs: number; read: Promise<VenueScreenCarouselRead> }>();
 
 /**
- * The slide data while Live Trivia has Auto's screen. A channel whose slide has nothing to show falls back to Auto (D11),
- * so that TV polls at Live Trivia's 1 s, uncached: without sharing the read, each poll would repeat all four.
+ * The slide data while Live Trivia has Auto's screen. A channel whose slide couldn't be read falls back to Auto, so that
+ * TV polls at Live Trivia's pace, uncached: without sharing the read, each poll would repeat all four.
  */
-const carouselDuringLiveTrivia = (venueId: string, nowMs: number): Promise<VenueScreenCarouselData> => {
+const carouselDuringLiveTrivia = (venueId: string, nowMs: number): Promise<VenueScreenCarouselRead> => {
   const kept = liveTriviaCarousels.get(venueId);
   if (kept && Math.abs(nowMs - kept.atMs) < LIVE_TRIVIA_CAROUSEL_SHARED_MS) return kept.read;
   const read = getVenueScreenCarousel(venueId, nowMs);
@@ -997,8 +1019,8 @@ export async function getVenueScreenState(
           : notRead,
     )
     .catch((error: unknown) => {
-      // A TV set to Crowd Sourced keeps the screen it has and asks again: "not open here" would hand it to Auto, and so to
-      // Live Trivia, in the middle of a game.
+      // A TV set to Crowd Sourced keeps the screen it has and asks again: "Not available here." in the middle of a game
+      // would be wrong.
       if (view === "crowd-sourced") throw error;
       return notRead;
     });
@@ -1035,7 +1057,9 @@ export async function getVenueScreenState(
   // only when no game is on. A TV that picked Pick 'Em, Leaderboard or Prizes reads them always, Live Trivia or not
   // (docs/tv-channels-plan.md C2), the same reads an Auto TV makes when idle.
   const wouldBeIdle = venueScreenWillBeIdle(selection);
-  const [sponsorSlots, squares, bracket, carousel] = await Promise.all([
+  const [sponsorSlots, squares, bracket, carousel]: [
+    VenueScreenSponsorSlot[], SquaresTvPayload | null, BracketTvPayload | null, VenueScreenCarouselRead,
+  ] = await Promise.all([
     screenConfig.screenSponsorRotationEnabled
       ? getActiveVenueScreenSponsors(safeVenueId, nowMs)
       : Promise.resolve<VenueScreenSponsorSlot[]>([]),
@@ -1047,9 +1071,11 @@ export async function getVenueScreenState(
         ? getVenueScreenCarousel(safeVenueId, nowMs)
         : carouselDuringLiveTrivia(safeVenueId, nowMs),
   ]);
+  // What was found empty only helps choose the screen; it never goes to a TV.
+  const { nothingFound, ...slides } = carousel;
   return selectVenueScreenState({
     ...selection,
-    idle: { sponsorSlots, carousel: crowdSourcedHere ? { ...carousel, crowdSourced: true } : carousel },
+    idle: { sponsorSlots, carousel: crowdSourcedHere ? { ...slides, crowdSourced: true } : slides, nothingFound },
     squares,
     bracket,
   });

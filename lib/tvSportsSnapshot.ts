@@ -156,6 +156,24 @@ export async function readTvSportsGames(
   }));
 }
 
+/** A league overdue by more than this hasn't been looked at: a TV that is on refreshes a due one within a minute or so. */
+const COPY_OVERDUE_MS = 10 * MINUTE_MS;
+
+/**
+ * Whether every league has been looked at lately, so "no games" means none. Until a TV has been on for a moment (nobody
+ * refreshes the copy while none is), or when this read fails, it is false. One small read, only with no game to show.
+ */
+export const isTvSportsCopyCurrent = async (nowMs: number): Promise<boolean> => {
+  if (!supabaseAdmin) return false;
+  const { data, error } = await supabaseAdmin
+    .from("tv_sports_refresh")
+    .select("sport_key")
+    .in("sport_key", [...TV_SPORT_KEYS])
+    .gte("due_at", new Date(nowMs - COPY_OVERDUE_MS).toISOString())
+    .returns<Array<{ sport_key: string }>>();
+  return !error && data?.length === TV_SPORT_KEYS.length;
+};
+
 export type TvSportsRefreshReport = { claimed: string[]; written: number; failed: string[] };
 
 /** Refreshes the leagues that are due. Never throws; returns what it did (logged once per run that did anything). */

@@ -465,6 +465,9 @@ None block the build. Before game nights are switched on:
 ## Standing rules (from Phase 3 on)
 
 - A TV on any channel except Auto never changes by itself (C2). Only Auto has an order of precedence between games.
+- A channel with nothing on says so (`emptyChannel`, `docs/tv-live-game-polish-plan.md` Phase 7, which replaced the fall back to
+  Auto). Only a channel whose read failed falls back to Auto: a failed read never says "nothing on". A new channel needs its
+  line in `lib/tvEmptyChannel.ts`.
 - The TV never announces another channel's game: no pop-up, corner countdown or title card (C4).
 - Any game where several groups can play at one bar at once goes in `TV_GROUP_GAME_VIEWS` (`lib/tvGroupGames.ts`) and gets
   the list and Left / Right from the shared code. Never build a second switcher (C6).

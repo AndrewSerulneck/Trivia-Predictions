@@ -18,7 +18,7 @@ import { VenueScreenClient } from "@/components/venue-screen/VenueScreenClient";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import { venueScreenCornerQr, type TvCornerQrPlace } from "@/lib/venueScreenQr";
-import { VENUE_SCREEN_DEBUG_MODES, type VenueScreenDebugMode } from "@/lib/venueScreenTiming";
+import { TV_EMPTY_CHANNEL_DEBUG_MODES, VENUE_SCREEN_DEBUG_MODES, type VenueScreenDebugMode } from "@/lib/venueScreenTiming";
 
 const NOW = 1_800_000_000_000;
 const idle = { ok: true, mode: "idle", venue: { id: "v", name: "Test Bar" }, idle: {}, updatedAt: NOW } as unknown as VenueScreenState;
@@ -74,6 +74,11 @@ describe("one QR on every game screen (G3)", () => {
       if (mode.startsWith("carousel") || mode === "idle") continue;
       expect(render(screen(mode)).match(QR), mode).toHaveLength(1);
     }
+  });
+
+  it("a channel with nothing on carries it too", () => {
+    expect(TV_EMPTY_CHANNEL_DEBUG_MODES).toHaveLength(8);
+    for (const mode of TV_EMPTY_CHANNEL_DEBUG_MODES) expect(render(screen(mode)), mode).toContain('data-testid="tv-app-dock"');
   });
 
   it("reads Scan to play, with App or browser under it", () => {

@@ -257,7 +257,7 @@ describe("picking", () => {
   });
 
   it("a pick that lands on the same screen updates in place, with no fade", async () => {
-    // Pick 'Em with nothing to show falls back to Auto (D11): the same rotating carousel.
+    // Pick 'Em whose games couldn't be read falls back to Auto: the same rotating carousel.
     reply = () => idle;
     await mount();
     await focusTile(PICK_EM);

@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { TvAllTimeLeaderboard } from "@/components/venue-screen/TvAllTimeLeaderboard";
 import { TvAppDock } from "@/components/venue-screen/TvAppDock";
 import { TvCrowdSourcedSlide } from "@/components/venue-screen/TvCrowdSourcedSlide";
+import { TvEmptyChannelSlide } from "@/components/venue-screen/TvEmptyChannelSlide";
 import { TvIdleAttract } from "@/components/venue-screen/TvIdleAttract";
 import { TvNextLiveTriviaSlide } from "@/components/venue-screen/TvNextLiveTriviaSlide";
 import { TvPickEmBoard } from "@/components/venue-screen/TvPickEmBoard";
@@ -35,7 +36,9 @@ import { TV_DEMO_VENUE_ID } from "@/lib/venueScreenCarouselShared";
  * clock: no timer of its own and no request per slide. The slide on screen keeps its whole 15 s when the set of slides
  * changes between polls (`nextCarouselSlide`); one that disappears goes at once.
  *
- * A picked screen (`idle.heldSlide`, docs/tv-remote-control-plan.md Phase 5) stays on its one slide.
+ * A picked screen (`idle.heldSlide`, docs/tv-remote-control-plan.md Phase 5) stays on its one slide. A channel with
+ * nothing on (`idle.emptyChannel`, docs/tv-live-game-polish-plan.md Phase 7) says so in the slide's place, with the corner
+ * QR and no dots or ticker; the slide fades in over it once there is one.
  *
  * It stays mounted across slides, so it owns what must outlive one: the Pick 'Em score flash (usePickEmScoreFlash, played
  * by the board through useFxMoment, so a poll tick that repeats a score never replays it), the dots, the ticker (D15) and
@@ -86,7 +89,7 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
   const hydrated = useHydrated();
   const [shown, setShown] = useState<{ slide: TvCarouselSlideId | null; atMs: number }>({ slide: null, atMs: nowMs });
   const venueName = state.venue.displayName ?? state.venue.name;
-  const { pickEm, allTimeLeaderboard, prizes, crowdSourced, nextLiveTrivia, heldSlide } = state.idle;
+  const { pickEm, allTimeLeaderboard, prizes, crowdSourced, nextLiveTrivia, heldSlide, emptyChannel } = state.idle;
 
   // Kept here, not in the board: this stays mounted while idle, so a score change is seen even when the board isn't up.
   const { flash: scoreFlash, done: scoreFlashDone } = usePickEmScoreFlash(pickEm?.games);
@@ -107,11 +110,13 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
 
   // While a slide with its own big QR (`carouselHasOwnQr`) fades out, that QR is still on screen, so the
   // corner QR waits for it to leave (D16: one QR).
-  const [lastActive, setLastActive] = useState(active);
+  const onScreen = emptyChannel ? (`empty:${emptyChannel.view}` as const) : active;
+  const ownQr = !emptyChannel && carouselHasOwnQr(active);
+  const [last, setLast] = useState({ onScreen, ownQr });
   const [appLeaving, setAppLeaving] = useState(false);
-  if (active !== lastActive) {
-    setLastActive(active);
-    if (carouselHasOwnQr(lastActive)) setAppLeaving(true);
+  if (onScreen !== last.onScreen) {
+    setLast({ onScreen, ownQr });
+    if (last.ownQr) setAppLeaving(true);
   }
   useEffect(() => {
     if (!appLeaving) return undefined;
@@ -122,23 +127,25 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
   // The ticker bar stays up for the whole rotation once there is anything for it to say (D15), even on the Pick 'Em
   // slide, where the board takes its games and the track is empty.
   const ticker = tickerSegmentsOf(pickEm, active === "pick-em");
-  const tickerBar = tickerSegmentsOf(pickEm, false).length > 0;
+  const tickerBar = !emptyChannel && tickerSegmentsOf(pickEm, false).length > 0;
   // A held slide keeps the corner QR even with nothing for the ticker to say.
-  const chrome = slides.length > 1 || tickerBar || held !== null;
+  const dots = !emptyChannel && slides.length > 1;
+  const chrome = dots || tickerBar || held !== null || emptyChannel !== undefined;
 
   return (
-    <div data-testid="tv-carousel" data-slide={active} className="relative h-full w-full overflow-hidden">
+    <div data-testid="tv-carousel" data-slide={onScreen} className="relative h-full w-full overflow-hidden">
       <AnimatePresence initial={false} mode="popLayout" onExitComplete={() => setAppLeaving(false)}>
         <motion.div
-          key={active}
+          key={onScreen}
           className="absolute inset-0"
           initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
           transition={{ duration: reduceMotion ? 0 : CROSSFADE_S, ease: "easeInOut" }}
         >
-          {active === "next" ? <TvNextLiveTriviaSlide venueName={venueName} next={next} nowMs={nowMs} /> : null}
-          {active === "pick-em" && pickEm ? (
+          {emptyChannel ? <TvEmptyChannelSlide channel={emptyChannel} venueName={venueName} /> : null}
+          {onScreen === "next" ? <TvNextLiveTriviaSlide venueName={venueName} next={next} nowMs={nowMs} /> : null}
+          {onScreen === "pick-em" && pickEm ? (
             <TvPickEmBoard
               venueName={venueName}
               venueId={state.venue.id === TV_DEMO_VENUE_ID ? null : state.venue.id}
@@ -153,12 +160,12 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
               onFlashEnd={scoreFlashDone}
             />
           ) : null}
-          {active === "all-time" && allTimeLeaderboard ? (
+          {onScreen === "all-time" && allTimeLeaderboard ? (
             <TvAllTimeLeaderboard venueName={venueName} entries={allTimeLeaderboard} />
           ) : null}
-          {active === "prizes" && prizes ? <TvPrizesSlide prizes={prizes} /> : null}
-          {active === "crowd-sourced" ? <TvCrowdSourcedSlide venueId={state.venue.id} /> : null}
-          {active === "app" ? (
+          {onScreen === "prizes" && prizes ? <TvPrizesSlide prizes={prizes} /> : null}
+          {onScreen === "crowd-sourced" ? <TvCrowdSourcedSlide venueId={state.venue.id} /> : null}
+          {onScreen === "app" ? (
             <TvIdleAttract venueName={venueName} nextLiveTrivia={next} tickerVisible={chrome} nowMs={nowMs} />
           ) : null}
         </motion.div>
@@ -166,8 +173,8 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
 
       {chrome ? (
         <TvDesignFrame className="pointer-events-none">
-          {slides.length > 1 ? <Dots count={slides.length} active={Math.max(0, slides.indexOf(active))} /> : null}
-          {carouselShowsCornerQr(active) && !appLeaving ? <TvAppDock /> : null}
+          {dots ? <Dots count={slides.length} active={Math.max(0, slides.indexOf(active))} /> : null}
+          {(emptyChannel || carouselShowsCornerQr(active)) && !appLeaving ? <TvAppDock /> : null}
           {tickerBar ? <TvTicker segments={ticker} nextLiveTriviaStartsAt={next?.startsAt ?? null} nowMs={nowMs} /> : null}
         </TvDesignFrame>
       ) : null}

@@ -1,5 +1,6 @@
 // The channel each TV is set to (docs/tv-channels-plan.md Phase 3: C1, C2, C13; docs/tv-remote-control-plan.md D1, D10,
-// D11, D18). Auto is pinned to the pre-Phase-4 output byte for byte; every other channel stays put over the same fixtures.
+// D18). Auto is pinned to the pre-Phase-4 output byte for byte; every other channel stays put over the same fixtures, and
+// says so when it has nothing on (docs/tv-live-game-polish-plan.md G6–G8).
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +26,7 @@ import { readCrowdSourcedChannel, readCrowdSourcedTv } from "@/lib/crowdSourced/
 import type { CrowdSourcedTv, CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import { getLiveShowdownState } from "@/lib/liveShowdownEngine";
 import { peekSnatchphrase } from "@/lib/snatchphrase";
+import { tvEmptyChannelLine } from "@/lib/tvEmptyChannel";
 import { NO_GROUP_GAMES } from "@/lib/tvGroupGames";
 import { DEFAULT_TV_VIEW, parseTvView, TV_VIEWS, type TvView } from "@/lib/tvView";
 import {
@@ -66,6 +68,7 @@ const golden = JSON.parse(readFileSync("tests/fixtures/venue-screen/auto-golden.
 
 /** One short word per screen, so the table below reads at a glance. */
 const shortOf = (state: VenueScreenState): string => {
+  if (state.mode === "idle" && state.idle.emptyChannel) return `empty:${state.idle.emptyChannel.view}`;
   if (state.mode === "idle") return state.idle.heldSlide ? `held:${state.idle.heldSlide}` : "idle";
   if (state.mode === "waiting") return `wait:${state.waiting.game}`;
   if (state.mode === "live-trivia-pregame") return "pregame";
@@ -114,15 +117,24 @@ describe("Auto is today's screen, byte for byte (Phase 4 step 2)", () => {
       if (state.mode === "idle") expect(state.idle).not.toHaveProperty("heldSlide");
     }
   });
+
+  it("never says a channel is empty, whatever was found empty (G7)", () => {
+    for (const [name, input] of venueScreenCases()) {
+      const nothingFound = { pickEm: true, allTimeLeaderboard: "none", prizes: true } as const;
+      const state = selectVenueScreenState({ ...input, snatchphraseEnabled: false, idle: { ...input.idle, nothingFound } });
+      expect(JSON.stringify(state), name).toBe(JSON.stringify(golden[name]));
+    }
+  });
 });
 
-describe("a set channel stays put (C2, D11, D18)", () => {
+describe("a set channel stays put (C2, D18, G6)", () => {
   // Columns: live-trivia, crowd-sourced, pickem, leaderboard, prizes, category-blitz, snatchphrase.
   type Row = [string, string, string, string, string, string, string];
   const slides = ["held:crowd-sourced", "held:pick-em", "held:all-time", "held:prizes"] as const;
   const waiting = ["wait:category-blitz", "wait:snatchphrase"] as const;
   const table: Record<string, Row> = {
-    "idle, nothing scheduled, empty carousel": ["idle", "held:crowd-sourced", "idle", "idle", "idle", ...waiting],
+    // Its slides weren't read, so nobody knows they are empty: those three are Auto (G8).
+    "idle, nothing scheduled, empty carousel": ["empty:live-trivia", "held:crowd-sourced", "idle", "idle", "idle", ...waiting],
     "idle, game in 3 h, full carousel": ["held:next", ...slides, ...waiting],
     "pre-game 59 min": ["pregame", ...slides, ...waiting],
     "pre-game 30 min": ["pregame", ...slides, ...waiting],
@@ -135,11 +147,9 @@ describe("a set channel stays put (C2, D11, D18)", () => {
     "Live Trivia reveal": ["live-trivia", ...slides, ...waiting],
     "Live Trivia round break": ["live-trivia", ...slides, ...waiting],
     "Live Trivia final standings": ["live-trivia", ...slides, ...waiting],
-    // No game scheduled: the Live Trivia channel has nothing to show, so Auto (which shows the round in play).
-    "Category Blitz round, no game": ["category-blitz", ...slides, "category-blitz", "wait:snatchphrase"],
+    "Category Blitz round, no game": ["empty:live-trivia", ...slides, "category-blitz", "wait:snatchphrase"],
     "Category Blitz results": ["held:next", ...slides, "category-blitz", "wait:snatchphrase"],
-    // Switched off (D44): the Category Blitz channel falls back to Auto, which shows idle.
-    "Category Blitz switched off": ["held:next", ...slides, "idle", "wait:snatchphrase"],
+    "Category Blitz switched off": ["held:next", ...slides, "empty:category-blitz", "wait:snatchphrase"],
     "Snatchphrase, game in 3 h": ["held:next", ...slides, "wait:category-blitz", "snatchphrase"],
     "Category Blitz + Snatchphrase": ["held:next", ...slides, "category-blitz", "snatchphrase"],
     "Squares (reserved on)": ["held:next", ...slides, ...waiting],
@@ -161,7 +171,7 @@ describe("a set channel stays put (C2, D11, D18)", () => {
     for (const [name, input] of venueScreenCases()) {
       views.forEach((view, column) => {
         const short = table[name][column];
-        if (short.startsWith("held:") || short.startsWith("wait:") || short === view) return; // its own screen
+        if (/^(held|wait|empty):/.test(short) || short === view) return; // its own screen
         if (view === "live-trivia" && short === "pregame") return; // its own hour, not a fallback
         const open = openHere(input);
         expect(pick(open, view), `${name} / ${view}`).toEqual(selectVenueScreenState(open));
@@ -175,8 +185,7 @@ describe("a set channel stays put (C2, D11, D18)", () => {
       expect(pick(withNight, "auto").mode, name).toBe("crowd-sourced");
       views.forEach((view, column) => {
         const short = table[name][column];
-        const fallsBack = short === "idle" || (short === "category-blitz" && view !== "category-blitz");
-        const expected = view === "crowd-sourced" || fallsBack ? "crowd-sourced" : short;
+        const expected = view === "crowd-sourced" || short === "idle" ? "crowd-sourced" : short;
         expect(shortOf(pick(withNight, view)), `${name} / ${view}`).toBe(expected);
       });
     }
@@ -193,18 +202,18 @@ describe("a set channel stays put (C2, D11, D18)", () => {
     },
   );
 
-  it("where Crowd Sourced isn't open, its channel is Auto (D11)", () => {
+  it("where Crowd Sourced isn't open, its channel says so", () => {
     for (const [name, input] of venueScreenCases()) {
       const closed = {
         ...input,
         idle: { ...input.idle, carousel: { ...(input.idle?.carousel ?? EMPTY_CAROUSEL), crowdSourced: false } },
       };
-      expect(pick(closed, "crowd-sourced"), name).toEqual(selectVenueScreenState(closed));
+      expect(shortOf(pick(closed, "crowd-sourced")), name).toBe("empty:crowd-sourced");
     }
   });
 });
 
-describe("a held slide with nothing to show falls back to Auto (D11)", () => {
+describe("a held slide whose read failed falls back to Auto (G8)", () => {
   const far = startMs - 180 * MIN;
   const base: VenueScreenSelectionInput = {
     venue,
@@ -224,14 +233,14 @@ describe("a held slide with nothing to show falls back to Auto (D11)", () => {
     ["prizes", { ...fullCarousel(far), prizes: null }],
     ["prizes", { ...fullCarousel(far), prizes: [] }],
   ];
-  it.each(cases)("%s with nothing on its slide", (view, carousel) => {
+  it.each(cases)("%s with no slide, and no word that it is empty", (view, carousel) => {
     const state = pick({ ...base, idle: { sponsorSlots: [], carousel } }, view);
     expect(shortOf(state)).toBe("idle");
     // …which is the whole rotation, so the slides that do have something still show.
     expect(state).toEqual(selectVenueScreenState({ ...base, idle: { sponsorSlots: [], carousel } }));
   });
 
-  it("shows the round in play while the picked slide has nothing (Auto's precedence)", () => {
+  it("shows the round in play while the picked slide is unknown (Auto's precedence)", () => {
     const state = pick({ ...base, categoryBlitz: blitzRound(far) }, "pickem");
     expect(state.mode).toBe("category-blitz");
   });
@@ -247,9 +256,89 @@ describe("a held slide with nothing to show falls back to Auto (D11)", () => {
     expect(state.idle.nextLiveTrivia?.startsAt).toBe(START_ISO);
   });
 
-  it("sends the Snatchphrase screen to Auto while Snatchphrase is switched off", () => {
-    const state = selectVenueScreenState({ ...base, view: "snatchphrase", snatchphraseEnabled: false });
-    expect(state.mode).toBe("idle");
+});
+
+describe("a channel with nothing on says so (docs/tv-live-game-polish-plan.md G6, G8)", () => {
+  const far = startMs - 180 * MIN;
+  const base: VenueScreenSelectionInput = {
+    venue,
+    liveTrivia: inactiveLive(),
+    categoryBlitz: noBlitz,
+    categoryBlitzEnabled: true,
+    snatchphraseEnabled: true,
+    reservedGamesEnabled: false,
+    updatedAt: far,
+  };
+  const full = { carousel: { ...fullCarousel(far), crowdSourced: true } };
+  const none = { pickEm: true, allTimeLeaderboard: "none", prizes: true } as const;
+  const emptyOf = (input: VenueScreenSelectionInput) => {
+    const state = selectVenueScreenState(input);
+    return state.mode === "idle" ? state.idle.emptyChannel : undefined;
+  };
+
+  // Every channel × something, nothing, a failed read. Live Trivia's and Crowd Sourced's failed reads fail the request, and
+  // the TV keeps its screen; the two games' switches aren't read.
+  type Case = Partial<VenueScreenSelectionInput>;
+  const nothing = { idle: { carousel: EMPTY_CAROUSEL, nothingFound: none } };
+  const table: Array<[Exclude<TvView, "auto">, something: [Case, string], nothing: [Case, string], failed: Case | null]> = [
+    ["live-trivia", [{}, "held:next"], [{ liveTrivia: inactiveLive(null) }, "No Live Trivia game scheduled."], null],
+    ["crowd-sourced", [{ idle: full }, "held:crowd-sourced"], [{ idle: { carousel: EMPTY_CAROUSEL } }, "Not available here."], null],
+    ["pickem", [{ idle: full }, "held:pick-em"], [nothing, "No games to pick right now."], {}],
+    ["leaderboard", [{ idle: full }, "held:all-time"], [nothing, "No scores yet."], {}],
+    ["prizes", [{ idle: full }, "held:prizes"], [nothing, "No prizes right now."], {}],
+    ["category-blitz", [{}, "wait:category-blitz"], [{ categoryBlitzEnabled: false }, "Not available here."], null],
+    ["snatchphrase", [{}, "wait:snatchphrase"], [{ snatchphraseEnabled: false }, "Not available here."], null],
+  ];
+
+  it("covers every channel but Auto", () => {
+    expect(table.map(([view]) => view)).toEqual(TV_VIEWS.slice(1));
+  });
+
+  it.each(table)("%s", (view, [something, shown], [empty, line], failed) => {
+    expect(shortOf(selectVenueScreenState({ ...base, ...something, view }))).toBe(shown);
+    // Whatever else is on: a game, or a Live Trivia game in play for the channels that aren't Live Trivia.
+    const others: Case[] = [{}, { categoryBlitz: view === "category-blitz" ? noBlitz : blitzRound(far) }];
+    if (view !== "live-trivia") others.push({ liveTrivia: activeLive() });
+    for (const other of others) {
+      const channel = emptyOf({ ...base, ...other, ...empty, view });
+      expect(channel?.view).toBe(view);
+      expect(channel && tvEmptyChannelLine(channel)).toBe(line);
+    }
+    if (failed) {
+      // One slide unread, the other two known to be empty: this one never says so.
+      const key = ({ pickem: "pickEm", leaderboard: "allTimeLeaderboard", prizes: "prizes" } as Record<string, keyof typeof none>)[view];
+      const nothingFound = { ...none, [key]: undefined };
+      const input = { ...base, ...failed, idle: { carousel: EMPTY_CAROUSEL, nothingFound } };
+      expect(selectVenueScreenState({ ...input, view })).toEqual(selectVenueScreenState(input));
+    }
+  });
+
+  it("the Leaderboard says so when there are one or two players", () => {
+    const idle = { carousel: EMPTY_CAROUSEL, nothingFound: { allTimeLeaderboard: "few-players" } } as const;
+    const channel = emptyOf({ ...base, idle, view: "leaderboard" });
+    expect(channel && tvEmptyChannelLine(channel)).toBe("Not enough players yet.");
+  });
+
+  it("is the idle mode with one more field, so a TV on an older page still has a screen", () => {
+    const { mode, idle } = selectVenueScreenState({ ...base, liveTrivia: inactiveLive(null), view: "live-trivia" });
+    expect(mode).toBe("idle");
+    expect(idle).toEqual({ nextLiveTrivia: null, sponsorSlots: [], ...EMPTY_CAROUSEL, emptyChannel: { view: "live-trivia" } });
+  });
+
+  it("the Live Trivia channel moves to the next game, its hour and the game as they come", () => {
+    const at = (nowMs: number, liveTrivia = inactiveLive()) =>
+      shortOf(selectVenueScreenState({ ...base, liveTrivia, updatedAt: nowMs, view: "live-trivia" }));
+    expect(at(far, inactiveLive(null))).toBe("empty:live-trivia");
+    expect(at(far)).toBe("held:next");
+    expect(at(startMs - 30 * MIN)).toBe("pregame");
+    expect(at(startMs + MIN, activeLive())).toBe("live-trivia");
+  });
+
+  it("polls like idle, and never wakes for a pre-game it doesn't show", () => {
+    const nearHour = startMs - LIVE_TRIVIA_PREGAME_LEAD_MS - 3_000;
+    const state = selectVenueScreenState({ ...base, ...nothing, updatedAt: nearHour, view: "prizes" });
+    expect(shortOf(state)).toBe("empty:prizes");
+    expect(getVenueScreenPollIntervalMs(state)).toBe(20_000);
   });
 });
 
@@ -486,11 +575,35 @@ describe("getVenueScreenState reads only what the picked screen needs", () => {
     expect(nobody && shortOf(nobody)).toBe("held:crowd-sourced");
   });
 
-  it("where Crowd Sourced isn't open, its channel is Auto and reads no slide data under Live Trivia", async () => {
+  it("where Crowd Sourced isn't open, its channel says so and reads no slide data", async () => {
     vi.mocked(getLiveShowdownState).mockResolvedValue(activeLive() as never);
     vi.mocked(readCrowdSourcedChannel).mockResolvedValue({ tv: null, openHere: false });
-    expect((await getVenueScreenState("cs-2", startMs + 10 * MIN, "crowd-sourced"))?.mode).toBe("live-trivia");
+    const state = await getVenueScreenState("cs-2", startMs + 10 * MIN, "crowd-sourced");
+    expect(state && shortOf(state)).toBe("empty:crowd-sourced");
     expect(getVenueScreenCarousel).not.toHaveBeenCalled();
+  });
+
+  it("the Live Trivia channel with nothing scheduled reads no slide data", async () => {
+    vi.mocked(getLiveShowdownState).mockResolvedValue(inactiveLive(null) as never);
+    const state = await getVenueScreenState("lt-1", far, "live-trivia");
+    expect(state && shortOf(state)).toBe("empty:live-trivia");
+    expect(getVenueScreenCarousel).not.toHaveBeenCalled();
+  });
+
+  it("a failed Live Trivia read fails the request: never \"No Live Trivia game scheduled.\"", async () => {
+    vi.mocked(getLiveShowdownState).mockRejectedValue(new Error("down"));
+    await expect(getVenueScreenState("lt-2", far, "live-trivia")).rejects.toThrow("down");
+  });
+
+  it("what was found empty reaches its own channel's screen, and no TV's answer", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SNATCHPHRASE_ENABLED", "true");
+    vi.mocked(getVenueScreenCarousel).mockResolvedValue({ ...EMPTY_CAROUSEL, nothingFound: { prizes: true } });
+    for (const view of TV_VIEWS) {
+      const state = await getVenueScreenState("none-1", far, view);
+      expect(JSON.stringify(state), view).not.toContain("nothingFound");
+      if (view === "prizes") expect(state && shortOf(state)).toBe("empty:prizes");
+      else expect(JSON.stringify(state), view).not.toContain("emptyChannel");
+    }
   });
 
   it("a failed Crowd Sourced read fails the request on its own channel, so the TV keeps its screen; never on another", async () => {
@@ -523,7 +636,7 @@ describe("getVenueScreenState reads only what the picked screen needs", () => {
     expect(vi.mocked(readCrowdSourcedTv).mock.calls.every((call) => call.length === 1)).toBe(true);
   });
 
-  it("a channel with nothing to show, polling at Live Trivia's pace, reads the slide data once per 15 s", async () => {
+  it("a channel whose slide is unknown, polling at Live Trivia's pace, reads the slide data once per 15 s", async () => {
     vi.mocked(getLiveShowdownState).mockResolvedValue(activeLive() as never);
     vi.mocked(getVenueScreenCarousel).mockResolvedValue(EMPTY_CAROUSEL);
     const from = startMs + 10 * MIN;
@@ -540,7 +653,9 @@ describe("getVenueScreenState reads only what the picked screen needs", () => {
       for (const view of TV_VIEWS) {
         const open = openHere(input);
         const probe = venueScreenWillBeIdle({ ...open, view, snatchphraseEnabled: true });
-        const real = pick(open, view).mode === "idle";
+        const state = pick(open, view);
+        // A channel that is known to be empty before the slide data needs none of it.
+        const real = state.mode === "idle" && !state.idle.emptyChannel;
         // A full carousel is what the probe assumes, so with one the two agree exactly.
         if (input.idle?.carousel?.pickEm) expect(probe, view).toBe(real);
         // And the probe never says "not idle" for a screen that ends up idle.
