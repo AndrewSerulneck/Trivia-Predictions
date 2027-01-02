@@ -1,11 +1,7 @@
 # TV games: smooth on a Fire Stick, a QR code during play, and schedules that show at once
 
-**Status (2027-01-02):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects), 4
-(quieter screen), 5 (lighter effects, the other games), 6 (a QR on every game screen, m:ss), 7 ("nothing on" screens), 8
-(scheduled games show at once), CR1 (code review: 4 findings), CR1.1 (the first screen animates), CR1.2 (games over two weeks
-away) and CR1.3 ("no games" only when every league answered; its migration is on production) committed, not pushed.
-Handoff: `docs/tv-live-game-polish-plan_PHASE_CR1.3_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`,
-cut from `origin/main` at `b29468f9`. **Next: Phase 9 (ship), once Andrew has read the Supabase peak (step 3).**
+**Status (2027-01-02):** Phases 1–9 and CR1 with CR1.1–CR1.3 done; Phase 9 shipped them in one PR from `feat/tv-game-polish`.
+Handoff: `docs/tv-live-game-polish-plan_PHASE_9_HANDOFF.md`. **Next: Phase 10 (real-TV check with Andrew).**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -132,7 +128,7 @@ Judged in Phase 10 on Andrew's stick with the on-screen readout.
 | CR1.1 | The first game screen animates again, and so does the Pick 'Em glow (findings 1, 2). **Done 2027-01-02** | Opus 5.6 / high | Small, tested fix, but in the swap every game screen uses |
 | CR1.2 | A weekly or daily game that starts over two weeks away counts as scheduled (finding 3). **Done 2027-01-02** | Opus 5.6 / high | In the trivia engine, next to code that decides prizes |
 | CR1.3 | "No games to pick right now." only when every league has answered (finding 4). Has a migration. **Done 2027-01-02** | Opus 5.6 / high | Production database change |
-| 9 | Ship: one PR, CI, merge, check production | Sonnet 5.6 / medium | Runbook steps |
+| 9 | Ship: one PR, CI, merge, check production. **Done 2027-01-02** | Sonnet 5.6 / medium | Runbook steps |
 | 10 | Real-TV check with Andrew, against the targets | Opus 5.6 / medium | Mostly a checklist, but it must diagnose anything still choppy |
 | 11 | Cost compare, 7 or more days after Ship | Haiku 5.5 / low | Reading numbers against estimates |
 
