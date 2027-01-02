@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useReducedMotionAfterHydration } from "@/components/venue-screen/fx/useReducedMotionAfterHydration";
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
+import { enterFrom } from "@/components/venue-screen/fx/enter";
+import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { pointIn, stageScale, useFx } from "@/components/venue-screen/fx/useFx";
 import { EmptyBoard } from "@/components/venue-screen/TvEmptyBoard";
 import { SCREEN_COLORS, SCREEN_EASE as EASE, getPodiumAccent, withAlpha } from "@/lib/venueScreenBrand";
@@ -13,17 +14,17 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE, getPodiumAccent, withAlpha } from "
  * The intermission between questions/rounds on the Live Trivia TV feed.
  *
  * Two animation scopes, deliberately separated:
- *   - The handoff + title + cascade play ONCE per round (keyed on round).
- *   - Leaderboard rows stay mounted across the 3s poll so framer-motion
- *     `layout` can slide them into new positions when ranks change.
+ *   - The title, clock and list fade and slide in ONCE per round (keyed on round).
+ *   - Leaderboard rows stay mounted across polls so framer-motion `layout`
+ *     can slide them to new places, and only when the order changes: without
+ *     `layoutDependency` it measures every row on every clock tick.
  *
  * Authored via Claude Web UI (Prompt B), integrated into the venue screen.
  * The countdown is derived PURELY from `nowMs`/`updatedAtMs` (both plain
  * numbers already ticking once a second in VenueScreenClient) rather than
- * calling `Date.now()` locally, and the late-mount guard is computed via
- * React's "adjust state during render" pattern rather than a mutated ref —
- * both required by this project's stricter hooks lint (see TvQuestionReveal
- * for the same fix applied to Prompt A).
+ * calling `Date.now()` locally, as this project's hooks lint requires (see
+ * TvQuestionReveal). Nothing loops: a TV stick holds this screen for minutes
+ * (docs/tv-live-game-polish-plan.md Phase 3).
  * ------------------------------------------------------------------ */
 
 export type LeaderboardEntry = {
@@ -43,10 +44,6 @@ export type TvRoundBreakProps = {
   /** Server timestamp the current state (incl. secondsRemaining) was computed at. */
   updatedAtMs: number;
   totalRounds?: number;
-  /** Full length of the break. Used to detect a late mount. */
-  totalSeconds?: number;
-  /** The question just closed out. Shown briefly during the handoff. */
-  outgoingQuestion?: string;
   /** Rows shown before the list is capped. */
   maxRows?: number;
   /** The game's stable id; scopes "who led last time" for the coin pop when a player takes 1st (plan §4 Phase 5). */
@@ -62,6 +59,9 @@ const GRADIENT = `linear-gradient(90deg, ${SCREEN_COLORS.cyan500} 0%, ${SCREEN_C
 // the Blitz fuchsia/violet family instead of literal metals).
 const PODIUM_WASH_ALPHA = [0.12, 0.09, 0.1];
 
+/** When a new leader's coins pop, after the panel appears: the list has settled by then. */
+const LEADER_POP_MS = 700;
+
 function urgency(seconds: number) {
   if (seconds <= 5) return { main: "#ef4444", glow: "#fca5a5" };
   if (seconds <= 10) return { main: SCREEN_COLORS.amber500, glow: SCREEN_COLORS.amber400 };
@@ -75,13 +75,11 @@ export function TvRoundBreak({
   nowMs,
   updatedAtMs,
   totalRounds,
-  totalSeconds,
-  outgoingQuestion,
   maxRows = 8,
   gameId,
 }: TvRoundBreakProps) {
   const reduceMotion = useReducedMotion();
-  const hideMotionOnly = useReducedMotionAfterHydration();
+  const still = Boolean(reduceMotion);
   const fx = useFx();
 
   /* Countdown interpolated purely from props (see file header). */
@@ -90,29 +88,11 @@ export function TvRoundBreak({
   const shown = Math.ceil(live - 0.001);
   const tone = urgency(live);
 
-  /* Late-mount guard. If we mount partway through the break — a refresh, a
-     crashed tab, a re-key from above — skip the handoff and land settled
-     instead of replaying a transition the room already watched. Computed
-     once when `roundNumber` changes (adjust-state-during-render), not on a
-     mutated ref, per this project's hooks lint. */
-  const span = totalSeconds ?? Math.max(1, secondsRemaining);
-  const [lateGuard, setLateGuard] = useState(() => ({
-    round: roundNumber,
-    late: secondsRemaining < span - 2.5,
-  }));
-  if (lateGuard.round !== roundNumber) {
-    setLateGuard({ round: roundNumber, late: secondsRemaining < span - 2.5 });
-  }
-  const skipHandoff = reduceMotion || lateGuard.late;
-  // Whether the handoff elements exist: hydration-safe (see useReducedMotionAfterHydration).
-  const showHandoff = !hideMotionOnly && !lateGuard.late;
-
-  const t0 = skipHandoff ? 0 : 0.85;
-
   const ranked = useMemo(
     () => [...leaderboard].sort((a, b) => b.score - a.score).slice(0, maxRows),
     [leaderboard, maxRows],
   );
+  const order = ranked.map((entry) => entry.id).join("|");
 
   // A player who moves into 1st since the last round break gets a coin pop on their row. The previous leader is
   // remembered by the fx engine for the page's life, so a reload (nothing remembered) never pops. If the panel goes
@@ -127,12 +107,12 @@ export function TvRoundBreak({
     const id = window.setTimeout(() => {
       popped = true;
       fx.burst({ key: `${gameId}:${roundNumber}:first:${leaderId}`, at: pointIn(leaderRowRef.current, 0.16), size: 300 * stageScale(), coins: 9, sparks: 14, gravity: false });
-    }, Math.round((t0 + 0.28 + 0.4) * 1000));
+    }, LEADER_POP_MS);
     return () => {
       window.clearTimeout(id);
       if (!popped) fx.remember(`leader:${gameId}`, previous);
     };
-  }, [fx, gameId, leaderId, roundNumber, t0]);
+  }, [fx, gameId, leaderId, roundNumber]);
 
   return (
     <div className="relative h-full min-h-0 w-full overflow-hidden" style={{ color: "#f8fafc" }}>
@@ -147,38 +127,6 @@ export function TvRoundBreak({
 
       <div className="absolute inset-x-0 top-0" style={{ height: 10, background: GRADIENT }} />
 
-      {/* ---- Handoff: the closing question lifts away, a gradient wipe passes ---- */}
-      {showHandoff && outgoingQuestion && (
-        <motion.div
-          key={`handoff-${roundNumber}`}
-          className="absolute inset-0 z-20 flex items-center"
-          style={{ padding: "0 120px", background: SCREEN_COLORS.canvas }}
-          initial={{ opacity: 1 }}
-          animate={{ opacity: 0 }}
-          transition={{ duration: 0.42, ease: "linear", delay: 0.5 }}
-        >
-          <motion.p
-            style={{ fontSize: 84, fontWeight: 900, lineHeight: 1.08, letterSpacing: "-0.02em" }}
-            initial={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-            animate={{ y: -70, opacity: 0, filter: "blur(14px)" }}
-            transition={{ duration: 0.7, ease: EASE }}
-          >
-            {outgoingQuestion}
-          </motion.p>
-        </motion.div>
-      )}
-
-      {showHandoff && (
-        <motion.div
-          key={`wipe-${roundNumber}`}
-          className="pointer-events-none absolute inset-x-0 z-30"
-          style={{ height: 6, background: GRADIENT, boxShadow: "0 0 90px 30px rgba(37,99,235,0.55)" }}
-          initial={{ top: "-6%" }}
-          animate={{ top: "106%" }}
-          transition={{ duration: 0.85, ease: [0.65, 0, 0.35, 1], delay: 0.25 }}
-        />
-      )}
-
       <AutoScaleToFit className="relative flex flex-col" style={{ padding: "40px 96px 36px" }}>
         {/* ---- Title + countdown ---- */}
         <div className="flex items-start justify-between" style={{ gap: 56 }}>
@@ -186,9 +134,8 @@ export function TvRoundBreak({
             <motion.div
               className="flex items-center"
               style={{ gap: 18 }}
-              initial={reduceMotion ? false : { opacity: 0, x: -40 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, ease: EASE, delay: t0 }}
+              {...enterFrom({ x: -40 }, still)}
+              transition={{ duration: 0.5, ease: EASE }}
             >
               <span style={{ width: 14, height: 14, borderRadius: 999, background: GRADIENT }} />
               <span
@@ -213,9 +160,8 @@ export function TvRoundBreak({
                 letterSpacing: "-0.035em",
                 marginTop: 10,
               }}
-              initial={reduceMotion ? false : { opacity: 0, scale: 1.14, filter: "blur(16px)" }}
-              animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-              transition={{ duration: 0.58, ease: EASE, delay: t0 + 0.06 }}
+              {...enterFrom({ x: -40 }, still)}
+              transition={{ duration: 0.5, ease: EASE, delay: 0.06 }}
             >
               Round break
             </motion.h1>
@@ -225,9 +171,8 @@ export function TvRoundBreak({
           <motion.div
             key={`clock-${roundNumber}`}
             className="flex shrink-0 flex-col items-end"
-            initial={reduceMotion ? false : { opacity: 0, y: -28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: EASE, delay: t0 + 0.1 }}
+            {...enterFrom({ y: -28 }, still)}
+            transition={{ duration: 0.5, ease: EASE, delay: 0.1 }}
           >
             <span
               style={{
@@ -240,33 +185,36 @@ export function TvRoundBreak({
             >
               Next round in
             </span>
-            <motion.div
-              className="flex items-baseline"
-              style={{ gap: 14, marginTop: 6 }}
-              animate={reduceMotion ? undefined : { scale: [1, 1.045, 1] }}
-              transition={reduceMotion ? undefined : { duration: 1, repeat: Infinity, ease: "easeInOut" }}
-            >
+            <div className="relative flex items-baseline" style={{ gap: 14, marginTop: 6 }}>
+              <StillGlow color={`${tone.glow}2e`} inset="-34px -50px" />
               <span
+                className="relative"
                 style={{
                   fontSize: 112,
                   fontWeight: 900,
                   lineHeight: 0.9,
                   color: tone.main,
                   fontVariantNumeric: "tabular-nums",
-                  textShadow: `0 0 52px ${tone.glow}55`,
                 }}
               >
                 {shown}
               </span>
               <span style={{ fontSize: 40, fontWeight: 800, color: "#94a3b8" }}>s</span>
-            </motion.div>
+            </div>
           </motion.div>
         </div>
 
         {/* ---- Leaderboard ----
-            Keyed on roundNumber only: the cascade replays once per round,
-            and rows survive the 3s poll so `layout` can animate reorders. */}
-        <div key={`board-${roundNumber}`} className="flex flex-1 flex-col" style={{ gap: 8, marginTop: 22 }}>
+            One fade and slide for the whole list, once per round; rows survive
+            polls so `layout` can slide them when places change. */}
+        <motion.div
+          key={`board-${roundNumber}`}
+          className="flex flex-1 flex-col"
+          style={{ gap: 8, marginTop: 22 }}
+          // Sideways, never down: an offset past the bottom edge makes AutoScaleToFit shrink the panel.
+          {...enterFrom({ x: -40 }, still)}
+          transition={{ duration: 0.55, ease: EASE, delay: 0.14 }}
+        >
           {ranked.length === 0 ? <EmptyBoard /> : null}
           <AnimatePresence initial={false}>
             {ranked.map((entry, i) => {
@@ -278,7 +226,8 @@ export function TvRoundBreak({
                 <motion.div
                   key={entry.id}
                   ref={i === 0 ? leaderRowRef : undefined}
-                  layout={!reduceMotion}
+                  layout={still ? false : "position"}
+                  layoutDependency={order}
                   className="flex items-center"
                   style={{
                     gap: 32,
@@ -289,15 +238,10 @@ export function TvRoundBreak({
                     border: `1px solid ${podium ? podium.ring : "rgba(148,163,184,0.14)"}`,
                     boxShadow: podium ? `inset 4px 0 0 0 ${podium.text}` : "none",
                   }}
-                  initial={reduceMotion ? false : { opacity: 0, x: -80, filter: "blur(8px)" }}
-                  animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                  exit={reduceMotion ? undefined : { opacity: 0, x: 60 }}
-                  transition={{
-                    duration: 0.5,
-                    ease: EASE,
-                    delay: reduceMotion ? 0 : t0 + 0.28 + i * 0.085,
-                    layout: { duration: 0.65, ease: EASE },
-                  }}
+                  initial={still ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={still ? undefined : { opacity: 0 }}
+                  transition={{ duration: 0.5, ease: EASE, layout: { duration: 0.65, ease: EASE } }}
                 >
                   <span
                     style={{
@@ -349,7 +293,7 @@ export function TvRoundBreak({
               );
             })}
           </AnimatePresence>
-        </div>
+        </motion.div>
       </AutoScaleToFit>
     </div>
   );

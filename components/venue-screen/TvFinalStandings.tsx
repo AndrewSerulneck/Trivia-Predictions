@@ -6,6 +6,8 @@ import { useReducedMotionAfterHydration } from "@/components/venue-screen/fx/use
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
 import { EmptyBoard } from "@/components/venue-screen/TvEmptyBoard";
 import { appDockClearArea } from "@/components/venue-screen/TvAppDock";
+import { enterFrom, move } from "@/components/venue-screen/fx/enter";
+import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
 import { SCREEN_COLORS, SCREEN_EASE as EASE, getPodiumAccent } from "@/lib/venueScreenBrand";
 
@@ -14,8 +16,7 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE, getPodiumAccent } from "@/lib/venue
  * End-of-game winner reveal for the Live Trivia TV feed.
  *
  * The whole screen is one reveal, keyed on gameId + champion. It plays
- * once, settles, and holds — nothing loops except a very slow ambient
- * drift on the background wash (deliberate burn-in mitigation, see below).
+ * once, settles, and holds: nothing loops.
  *
  * Authored via Claude Web UI (Prompt C), integrated into the venue screen.
  * ------------------------------------------------------------------ */
@@ -56,6 +57,7 @@ const PODIUM_BAR_STYLE = [
 
 export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp = 5 }: TvFinalStandingsProps) {
   const reduceMotion = useReducedMotion();
+  const still = Boolean(reduceMotion);
   const hideMotionOnly = useReducedMotionAfterHydration();
 
   const ranked = useMemo(() => [...leaderboard].sort((a, b) => b.score - a.score), [leaderboard]);
@@ -85,10 +87,8 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
 
   return (
     <div key={revealKey} className="relative h-full min-h-0 w-full overflow-hidden" style={{ color: "#f8fafc" }}>
-      {/* Ambient wash. Slow, low-amplitude drift — the one looping element,
-          deliberate: this screen can sit for 20 minutes while tabs settle,
-          and a fully static bright frame is the real burn-in risk here. */}
-      <motion.div
+      {/* Ambient wash. Still: the display nudges the whole screen against burn-in (VenueScreenClient). */}
+      <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
@@ -96,8 +96,6 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
             "radial-gradient(900px 620px at 6% -12%, rgba(6,182,212,0.14), transparent 60%)," +
             "radial-gradient(900px 620px at 96% -8%, rgba(124,58,237,0.18), transparent 60%)",
         }}
-        animate={reduceMotion ? undefined : { opacity: [0.86, 1, 0.86] }}
-        transition={reduceMotion ? undefined : { duration: 14, repeat: Infinity, ease: "easeInOut" }}
       />
 
       <div
@@ -112,8 +110,7 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
         {/* ---- Header ---- */}
         <div className="relative flex items-start justify-between" style={{ padding: "28px 96px 0" }}>
           <motion.div
-            initial={reduceMotion ? false : { opacity: 0, x: -40 }}
-            animate={{ opacity: 1, x: 0 }}
+            {...enterFrom({ x: -40 }, still)}
             transition={{ duration: 0.55, ease: EASE }}
           >
             <div className="flex items-center" style={{ gap: 16 }}>
@@ -137,8 +134,7 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
 
           <motion.div
             className="text-right"
-            initial={reduceMotion ? false : { opacity: 0, x: 40 }}
-            animate={{ opacity: 1, x: 0 }}
+            {...enterFrom({ x: 40 }, still)}
             transition={{ duration: 0.55, ease: EASE, delay: 0.08 }}
           >
             <div
@@ -158,23 +154,31 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
 
         {/* ---- Podium ---- */}
         <div className="relative flex items-end justify-center" style={{ gap: 40, marginTop: 24, height: 520 }}>
-          {/* Spotlight cone behind first place (none when nobody scored) */}
+          {/* Spotlight cone behind first place (none when nobody scored), and the light its bar stands in. Plain
+              gradients: the blurs they replace were redrawn while they faded in. */}
           {!hideMotionOnly && champion && (
             <motion.div
               className="pointer-events-none absolute"
-              style={{
-                bottom: 0,
-                width: 640,
-                height: 620,
-                background:
-                  "linear-gradient(to bottom, rgba(34,211,238,0) 0%, rgba(34,211,238,0.10) 45%, rgba(251,191,36,0.16) 100%)",
-                clipPath: "polygon(38% 0%, 62% 0%, 100% 100%, 0% 100%)",
-                filter: "blur(2px)",
-              }}
+              style={{ bottom: 0, width: 760, height: 620 }}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 1.1, ease: EASE, delay: t.crown - 0.2 }}
-            />
+            >
+              <div
+                className="absolute inset-y-0"
+                style={{
+                  left: 60,
+                  right: 60,
+                  background:
+                    "linear-gradient(to bottom, rgba(34,211,238,0) 0%, rgba(34,211,238,0.10) 45%, rgba(251,191,36,0.16) 100%)",
+                  clipPath: "polygon(38% 0%, 62% 0%, 100% 100%, 0% 100%)",
+                }}
+              />
+              <div
+                className="absolute inset-x-0 bottom-0"
+                style={{ height: 500, background: "radial-gradient(closest-side, rgba(37,99,235,0.55) 55%, transparent)" }}
+              />
+            </motion.div>
           )}
 
           {!champion ? (
@@ -194,11 +198,13 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
                 {first && (
                   <motion.div
                     ref={crownRef}
-                    initial={reduceMotion ? false : { opacity: 0, y: -50, scale: 0.6, rotate: -12 }}
-                    animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+                    initial={still ? false : { opacity: 0, transform: `${move({ y: -50, scale: 0.6 })} rotate(-12deg)` }}
+                    animate={{ opacity: 1, transform: `${move()} rotate(0deg)` }}
                     transition={{ duration: 0.7, ease: EASE, delay: t.crown }}
+                    className="relative"
                     style={{ marginBottom: 10 }}
                   >
+                    <StillGlow color={`${SCREEN_COLORS.amber400}66`} inset="-34px -44px" />
                     <Crown />
                   </motion.div>
                 )}
@@ -207,8 +213,7 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
                 <motion.div
                   className="text-center"
                   style={{ marginBottom: 18, padding: "0 12px" }}
-                  initial={reduceMotion ? false : { opacity: 0, y: 26 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  {...enterFrom({ y: 26 }, still)}
                   transition={{ duration: 0.55, ease: EASE, delay: delay + 0.3 }}
                 >
                   <div
@@ -218,7 +223,6 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
                       fontWeight: 900,
                       letterSpacing: "-0.02em",
                       color: first ? "#ffffff" : "#e2e8f0",
-                      textShadow: first ? `0 0 60px ${SCREEN_COLORS.amber400}44` : "none",
                     }}
                   >
                     {entry.name}
@@ -245,11 +249,10 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
                     background: s.bar,
                     border: `1px solid ${accent.ring}`,
                     borderBottom: "none",
-                    boxShadow: first ? "0 -20px 90px rgba(37,99,235,0.45)" : "none",
                     transformOrigin: "bottom",
                   }}
-                  initial={reduceMotion ? false : { scaleY: 0, opacity: 0.4 }}
-                  animate={{ scaleY: 1, opacity: 1 }}
+                  initial={still ? false : { transform: "scaleY(0)", opacity: 0.4 }}
+                  animate={{ transform: "scaleY(1)", opacity: 1 }}
                   transition={{ duration: 0.72, ease: EASE, delay }}
                 >
                   <span
@@ -295,7 +298,7 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
               variants={
                 reduceMotion
                   ? undefined
-                  : { hidden: { opacity: 0, y: 40 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } } }
+                  : { hidden: { opacity: 0, transform: move({ y: 40 }) }, show: { opacity: 1, transform: move(), transition: { duration: 0.5, ease: EASE } } }
               }
             >
               <span style={{ fontSize: 40, fontWeight: 900, color: "#94a3b8", fontVariantNumeric: "tabular-nums" }}>
@@ -326,7 +329,7 @@ export function TvFinalStandings({ leaderboard, venueName, gameId, maxRunnersUp 
 
 function Crown() {
   return (
-    <svg width={132} height={96} viewBox="0 0 132 96" fill="none">
+    <svg className="relative" width={132} height={96} viewBox="0 0 132 96" fill="none">
       <defs>
         <linearGradient id="crownFill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#fde68a" />
@@ -340,7 +343,6 @@ function Crown() {
         stroke="rgba(255,255,255,0.55)"
         strokeWidth={2}
         strokeLinejoin="round"
-        style={{ filter: `drop-shadow(0 0 26px ${SCREEN_COLORS.amber400}88)` }}
       />
       <rect x={10} y={80} width={112} height={12} rx={5} fill="url(#crownFill)" />
     </svg>

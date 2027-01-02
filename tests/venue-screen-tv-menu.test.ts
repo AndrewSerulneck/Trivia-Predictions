@@ -15,10 +15,11 @@ import {
 import { TV_VIEW_STORAGE_KEY } from "@/lib/tvApp";
 import { TV_VIEWS, type TvView } from "@/lib/tvView";
 import type { VenueScreenState } from "@/lib/venueScreen";
+import { GO_LIVE_PANEL_MOUNT_MS } from "@/lib/venueScreenTiming";
 import { tvMenuKeys } from "./helpers/tvMenuKeys";
 
 // A live game's panel needs a whole round; only whether the takeover mounts matters here.
-vi.mock("@/components/venue-screen/CategoryBlitzScreen", () => ({ CategoryBlitzScreen: () => null }));
+vi.mock("@/components/venue-screen/CategoryBlitzScreen", () => ({ CategoryBlitzScreen: () => "blitz round" }));
 vi.mock("@/components/venue-screen/TvGoLiveTakeover", () => ({ TvGoLiveTakeover: () => "takeover" }));
 
 const BROWSER_UA = "Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 Silk/130.0 Safari/537.36";
@@ -257,6 +258,21 @@ describe("moving and picking", () => {
     expect(document.body.textContent).toContain("takeover");
   });
 
+  // docs/tv-live-game-polish-plan.md Phase 3. The takeover here never says it's done: the screen doesn't wait on it.
+  it("the game's own panel mounts only as the takeover fades, and comes even if the takeover never ends", async () => {
+    reply = () => live;
+    await mount();
+    await advance(20_000);
+    expect(document.body.textContent).toContain("Category Blitz");
+    await advance(GO_LIVE_PANEL_MOUNT_MS - 100);
+    expect(document.body.textContent).not.toContain("blitz round");
+    await advance(100);
+    expect(document.body.textContent).toContain("blitz round");
+    // Later polls leave it in place.
+    await advance(5_000);
+    expect(document.body.textContent).toContain("blitz round");
+  });
+
   it("picking a screen that is already live doesn't", async () => {
     reply = () => live;
     await mount();
@@ -265,6 +281,7 @@ describe("moving and picking", () => {
     await press("Enter");
     expect(views()).toEqual(["category-blitz"]);
     expect(document.body.textContent).not.toContain("takeover");
+    expect(document.body.textContent).toContain("blitz round");
   });
 
   // Phase 7: Change venue opens its panel on the display (tests/venue-screen-tv-change-venue.test.ts), never the

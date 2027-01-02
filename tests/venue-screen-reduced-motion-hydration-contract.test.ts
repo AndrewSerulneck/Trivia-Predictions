@@ -9,10 +9,14 @@ import { describe, expect, it } from "vitest";
 const root = path.resolve(__dirname, "..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
-const SSR_PANELS = [
+/** Server-rendered panels whose elements are the same with and without reduced motion: nothing to gate. */
+const SSR_PANELS_WITHOUT_GATES = [
   "components/venue-screen/TvQuestionReveal.tsx",
-  "components/venue-screen/TvAnswerReveal.tsx",
   "components/venue-screen/TvRoundBreak.tsx",
+];
+
+const SSR_PANELS = [
+  "components/venue-screen/TvAnswerReveal.tsx",
   "components/venue-screen/TvFinalStandings.tsx",
   "components/venue-screen/TvBlitzResults.tsx",
   "components/venue-screen/TvLiveTriviaPregame.tsx",
@@ -20,12 +24,12 @@ const SSR_PANELS = [
 
 describe("venue display reduced motion is hydration-safe", () => {
   it("server-rendered panels never gate an element on framer's useReducedMotion()", () => {
-    for (const file of SSR_PANELS) {
+    for (const file of [...SSR_PANELS, ...SSR_PANELS_WITHOUT_GATES]) {
       const src = read(file);
       expect(src, file).not.toMatch(/\{!reduceMotion &&/);
       expect(src, file).not.toMatch(/\{!(skipHandoff|settled|settleImmediately) &&/);
-      expect(src, file).toMatch(/useReducedMotionAfterHydration\(\)/);
     }
+    for (const file of SSR_PANELS) expect(read(file), file).toMatch(/useReducedMotionAfterHydration\(\)/);
   });
 
   it("the hook renders 'no preference' on the server and while hydrating", () => {

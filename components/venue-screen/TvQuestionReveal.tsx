@@ -1,11 +1,12 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useMemo, useState } from "react";
+import { memo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useReducedMotionAfterHydration } from "@/components/venue-screen/fx/useReducedMotionAfterHydration";
+import { enterFrom } from "@/components/venue-screen/fx/enter";
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
 import { EdgeGlow, LightStreak } from "@/components/venue-screen/fx/MomentOverlays";
+import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { useFxMoment } from "@/components/venue-screen/fx/useFx";
 import { SCREEN_COLORS, SCREEN_EASE as ease } from "@/lib/venueScreenBrand";
 import { questionType } from "@/lib/tvType";
@@ -25,6 +26,10 @@ import type { QuestionMedia } from "@/lib/questionMedia";
  * calling `Date.now()` locally — this project's stricter hooks lint forbids
  * impure calls during render, so the interpolation reuses the parent's
  * existing clock instead of each panel running its own timer.
+ *
+ * Kept light for TV sticks (docs/tv-live-game-polish-plan.md Phase 3): the
+ * question arrives as one block, and once it has, only the ring's lit part
+ * and the number change, once a second.
  * ------------------------------------------------------------------ */
 
 export type TvQuestionRevealProps = {
@@ -72,7 +77,7 @@ export function TvQuestionReveal({
   media = null,
 }: TvQuestionRevealProps) {
   const reduceMotion = useReducedMotion();
-  const hideMotionOnly = useReducedMotionAfterHydration();
+  const still = Boolean(reduceMotion);
   const streak = useFxMoment(gameId ? `${gameId}:${roundNumber}` : null);
 
   /* Reveal identity. Changing this remounts the animated subtree, so the
@@ -104,9 +109,7 @@ export function TvQuestionReveal({
   const tone = urgency(live);
   const shown = Math.ceil(live - 0.001);
 
-  const words = useMemo(() => question.trim().split(/\s+/), [question]);
   const type = questionType(question.length, Boolean(media));
-  const perWord = Math.min(0.055, 1.5 / Math.max(words.length, 1));
 
   return (
     <div
@@ -127,23 +130,8 @@ export function TvQuestionReveal({
       {streak ? <LightStreak color="rgba(103,232,249,0.55)" /> : null}
       {live > 0 && live <= 5 ? <EdgeGlow color={tone.main} /> : null}
 
-      {/* Top accent bar + glow sweep */}
-      <div className="absolute inset-x-0 top-0" style={{ height: 10, background: GRADIENT }}>
-        {!hideMotionOnly && (
-          <motion.div
-            key={`sweep-${revealKey}`}
-            className="absolute bottom-0 top-0"
-            style={{
-              width: "34%",
-              background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.95), transparent)",
-              filter: "blur(1px)",
-            }}
-            initial={{ x: "-40%", opacity: 0 }}
-            animate={{ x: "300%", opacity: [0, 1, 1, 0] }}
-            transition={{ duration: 1.7, ease, delay: 0.1 }}
-          />
-        )}
-      </div>
+      {/* Top accent bar */}
+      <div className="absolute inset-x-0 top-0" style={{ height: 10, background: GRADIENT }} />
 
       <AutoScaleToFit key={revealKey} className="relative flex flex-col" style={{ padding: "78px 96px 64px" }}>
         {/* ---- Header: category chip, round counter, countdown ring ---- */}
@@ -157,11 +145,8 @@ export function TvQuestionReveal({
                 borderRadius: 999,
                 background: "rgba(15,23,42,0.72)",
                 border: "1px solid rgba(34,211,238,0.35)",
-                boxShadow: "0 0 60px rgba(6,182,212,0.18)",
-                backdropFilter: "blur(6px)",
               }}
-              initial={reduceMotion ? false : { opacity: 0, x: -70 }}
-              animate={{ opacity: 1, x: 0 }}
+              {...enterFrom({ x: -70 }, still)}
               transition={{ duration: 0.62, ease }}
             >
               <span style={{ width: 14, height: 14, borderRadius: 999, background: GRADIENT }} />
@@ -181,8 +166,7 @@ export function TvQuestionReveal({
             <motion.div
               className="flex items-baseline"
               style={{ gap: 18 }}
-              initial={reduceMotion ? false : { opacity: 0, x: -50 }}
-              animate={{ opacity: 1, x: 0 }}
+              {...enterFrom({ x: -50 }, still)}
               transition={{ duration: 0.62, ease, delay: 0.1 }}
             >
               <span
@@ -205,9 +189,7 @@ export function TvQuestionReveal({
             active={active}
             shown={shown}
             tone={tone}
-            reduceMotion={!!reduceMotion}
-            revealKey={revealKey}
-            ease={ease}
+            still={still}
           />
         </div>
 
@@ -222,33 +204,15 @@ export function TvQuestionReveal({
               letterSpacing: "-0.02em",
               textWrap: "balance" as CSSProperties["textWrap"],
             }}
-            initial={reduceMotion ? undefined : "hidden"}
-            animate={reduceMotion ? undefined : "show"}
-            variants={{ hidden: {}, show: { transition: { delayChildren: 0.34, staggerChildren: perWord } } }}
+            {...enterFrom({ y: 34 }, still)}
+            transition={{ duration: 0.6, ease, delay: 0.3 }}
           >
-            {words.map((w, i) => (
-              <motion.span
-                key={`${i}-${w}`}
-                className="inline-block"
-                style={{ marginRight: "0.32em" }}
-                variants={
-                  reduceMotion
-                    ? undefined
-                    : {
-                        hidden: { opacity: 0, y: 34, filter: "blur(10px)" },
-                        show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.5, ease } },
-                      }
-                }
-              >
-                {w}
-              </motion.span>
-            ))}
+            {question}
           </motion.h1>
           {media ? (
             <motion.div
               className="shrink-0"
-              initial={reduceMotion ? false : { opacity: 0, x: 48 }}
-              animate={{ opacity: 1, x: 0 }}
+              {...enterFrom({ x: 48 }, still)}
               transition={{ duration: 0.6, ease, delay: 0.22 }}
             >
               <TvQuestionMedia media={media} width={920} height={690} gap={72} />
@@ -260,8 +224,7 @@ export function TvQuestionReveal({
         <motion.div
           className="flex items-center"
           style={{ gap: 14 }}
-          initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
+          {...enterFrom({ y: 24 }, still)}
           transition={{ duration: 0.6, ease, delay: 0.5 }}
         >
           {Array.from({ length: totalRounds }).map((_, i) => (
@@ -288,69 +251,62 @@ export function TvQuestionReveal({
 
 /* ------------------------------ ring ------------------------------ */
 
+const RING_SIZE = 300;
+const RING_OUTER = 132;
+const RING_INNER = 108;
+
+/** The first `count` of the ring's ticks, clockwise from the top, as one SVG path. */
+const ringTicks = (count: number): string =>
+  Array.from({ length: count }, (_, i) => {
+    const angle = (-90 + i * (360 / SEGMENTS)) * (Math.PI / 180);
+    const at = (r: number) =>
+      `${(RING_SIZE / 2 + r * Math.cos(angle)).toFixed(2)} ${(RING_SIZE / 2 + r * Math.sin(angle)).toFixed(2)}`;
+    return `M${at(RING_INNER)}L${at(RING_OUTER)}`;
+  }).join("");
+
+const ALL_TICKS = ringTicks(SEGMENTS);
+
+/** Two layers: every tick, dim, and the lit ones over it. The glow is the lit path drawn wide and faint, never a filter. */
+const RingTicks = memo(function RingTicks({ active, color, glow }: { active: number; color: string; glow: string }) {
+  const lit = ringTicks(active);
+  return (
+    <svg className="absolute inset-0 overflow-visible" width={RING_SIZE} height={RING_SIZE} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} strokeLinecap="round">
+      <path d={ALL_TICKS} stroke="rgba(148,163,184,0.15)" strokeWidth={9} />
+      <path d={lit} stroke={glow} strokeWidth={30} opacity={0.12} />
+      <path d={lit} stroke={glow} strokeWidth={19} opacity={0.2} />
+      <path d={lit} stroke={color} strokeWidth={9} />
+    </svg>
+  );
+});
+
 function CountdownRing({
   active,
   shown,
   tone,
-  reduceMotion,
-  revealKey,
-  ease,
+  still,
 }: {
   active: number;
   shown: number;
   tone: { key: string; main: string; glow: string };
-  reduceMotion: boolean;
-  revealKey: string;
-  ease: readonly [number, number, number, number];
+  still: boolean;
 }) {
-  const size = 300;
-  const c = size / 2;
-  const rOuter = 132;
-  const rInner = 108;
-  // Last 5 s: the ring beats like a pulse (transform only; reduced motion holds still).
-  const critical = tone.key === "critical" && !reduceMotion && shown > 0;
+  // Last 5 s: the number beats once a second, and nothing else in the ring moves. Reduced motion holds still.
+  const beats = tone.key === "critical" && !still && shown > 0;
 
   return (
     <motion.div
       className="relative shrink-0"
-      style={{ width: size, height: size }}
-      initial={reduceMotion ? false : { opacity: 0, scale: 0.86 }}
-      animate={{ opacity: 1, scale: 1 }}
+      style={{ width: RING_SIZE, height: RING_SIZE }}
+      {...enterFrom({ scale: 0.86 }, still)}
       transition={{ duration: 0.66, ease, delay: 0.06 }}
     >
-      <motion.div
-        className="absolute inset-0"
-        animate={critical ? { scale: [1, 1.06, 1, 1.035, 1] } : { scale: 1 }}
-        transition={critical ? { duration: 1, repeat: Infinity, ease: "easeOut", times: [0, 0.12, 0.3, 0.42, 1] } : { duration: 0.2 }}
-      >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        {Array.from({ length: SEGMENTS }).map((_, i) => {
-          const a = (-90 + i * (360 / SEGMENTS)) * (Math.PI / 180);
-          const on = i < active;
-          return (
-            <line
-              key={i}
-              x1={c + rInner * Math.cos(a)}
-              y1={c + rInner * Math.sin(a)}
-              x2={c + rOuter * Math.cos(a)}
-              y2={c + rOuter * Math.sin(a)}
-              stroke={on ? tone.main : "rgba(148,163,184,0.15)"}
-              strokeWidth={9}
-              strokeLinecap="round"
-              style={{
-                filter: on ? `drop-shadow(0 0 10px ${tone.glow})` : "none",
-                transition: reduceMotion ? "none" : "stroke 320ms linear",
-              }}
-            />
-          );
-        })}
-      </svg>
-
+      <StillGlow color={`${tone.glow}2e`} inset="44px" />
+      <RingTicks active={active} color={tone.main} glow={tone.glow} />
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <motion.span
-          key={reduceMotion ? "static" : `${revealKey}-${shown}`}
-          initial={reduceMotion ? false : { scale: tone.key === "critical" ? 1.24 : 1.1, opacity: 0.75 }}
-          animate={{ scale: 1, opacity: 1 }}
+          key={beats ? shown : "steady"}
+          initial={beats ? { opacity: 0.75, transform: "scale(1.24)" } : false}
+          animate={{ opacity: 1, transform: "scale(1)" }}
           transition={{ duration: 0.32, ease }}
           style={{
             fontSize: 132,
@@ -358,7 +314,6 @@ function CountdownRing({
             lineHeight: 1,
             color: tone.main,
             fontVariantNumeric: "tabular-nums",
-            textShadow: `0 0 44px ${tone.glow}66`,
           }}
         >
           {shown}
@@ -376,7 +331,6 @@ function CountdownRing({
           Seconds
         </span>
       </div>
-      </motion.div>
     </motion.div>
   );
 }

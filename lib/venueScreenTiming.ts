@@ -119,6 +119,11 @@ export const LIVE_TRIVIA_PREGAME_PRIORITY_MS = 15 * 60_000;
 export const PREGAME_POLL_MS = 10_000;
 export const PREGAME_FINAL_STRETCH_MS = 60_000;
 export const PREGAME_FINAL_STRETCH_POLL_MS = 2_000;
+/**
+ * A game's own panel mounts this long into the "We're live" takeover (`TvGoLiveTakeover`, 1.85 s), as it fades away, so
+ * the two never animate together (docs/tv-live-game-polish-plan.md Phase 3).
+ */
+export const GO_LIVE_PANEL_MOUNT_MS = 1_600;
 const IDLE_POLL_MS = 20_000;
 /**
  * Snatchphrase on the TV (docs/snatchphrase-plan.md D16): broadcasts move the board, so a poll is only a safety net while

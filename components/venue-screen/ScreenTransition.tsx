@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
+import { move } from "@/components/venue-screen/fx/enter";
 import { tvPerfMark } from "@/lib/tvPerf";
 
 // Motion foundation for the venue TV screen (Phase 0).
@@ -32,9 +33,9 @@ export function ScreenTransition({ transitionKey, children, className }: ScreenT
       <motion.div
         key={transitionKey}
         className={className}
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 26, scale: 0.985 }}
-        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -18, scale: 0.99 }}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, transform: move({ y: 26, scale: 0.985 }) }}
+        animate={reduce ? { opacity: 1 } : { opacity: 1, transform: move() }}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, transform: move({ y: -18, scale: 0.99 }) }}
         transition={reduce ? { duration: 0.15 } : { duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
         onAnimationComplete={() => tvPerfMark("shown")}
         style={{ willChange: "transform, opacity" }}

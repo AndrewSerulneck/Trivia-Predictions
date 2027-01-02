@@ -6,7 +6,7 @@
 //   off  — no canvas effects at all (reduced motion, or a device too slow even for lite)
 //
 // The watchdog steps down; a drop it caused is retried one tier up later (fxTierRetryDelayMs), never above the
-// ceiling set by reduced motion / core count.
+// ceiling set by reduced motion / the TV app / core count.
 
 export type FxTier = "full" | "lite" | "off";
 
@@ -22,11 +22,15 @@ export const FX_MAX_CANVAS_LONG_SIDE = 2_880;
 export const initialFxTier = ({
   hardwareConcurrency,
   reducedMotion,
+  tvApp = false,
 }: {
   hardwareConcurrency?: number | null;
   reducedMotion: boolean;
+  /** Inside the TV app: these sticks report four cores but have a weak graphics chip, so `lite` is the most they get. */
+  tvApp?: boolean;
 }): FxTier => {
   if (reducedMotion) return "off";
+  if (tvApp) return "lite";
   if (typeof hardwareConcurrency === "number" && hardwareConcurrency > 0 && hardwareConcurrency <= 2) return "lite";
   return "full";
 };

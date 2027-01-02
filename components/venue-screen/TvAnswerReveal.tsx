@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useReducedMotionAfterHydration } from "@/components/venue-screen/fx/useReducedMotionAfterHydration";
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
+import { enterFrom, move } from "@/components/venue-screen/fx/enter";
 import { OneShotShine } from "@/components/venue-screen/fx/MomentOverlays";
+import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
 import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
 import { questionType } from "@/lib/tvType";
@@ -155,9 +157,9 @@ export function TvAnswerReveal({
             borderRadius: 999,
             background: "radial-gradient(closest-side, rgba(52,211,153,0.30), rgba(52,211,153,0) 72%)",
           }}
-          initial={{ scale: 0.55, opacity: 0 }}
-          animate={{ scale: [0.55, 1.06, 1], opacity: [0, 0.9, 0.42] }}
-          transition={{ duration: 1.15, times: [0, 0.45, 1], ease: EASE, delay: T.answer }}
+          initial={{ transform: "scale(0.55)", opacity: 0 }}
+          animate={{ transform: ["scale(0.55)", "scale(1.06)", "scale(1)"], opacity: [0, 0.9, 0.42] }}
+          transition={{ duration: 1.15, times: [0, 0.45, 1], ease: [EASE, EASE], delay: T.answer }}
         />
       )}
 
@@ -165,8 +167,7 @@ export function TvAnswerReveal({
         {/* ---- Header ---- */}
         <motion.div
           className="flex items-center justify-between"
-          initial={settled ? false : { opacity: 0, y: -18 }}
-          animate={{ opacity: 1, y: 0 }}
+          {...enterFrom({ y: -18 }, settled)}
           transition={{ duration: 0.45, ease: EASE }}
         >
           <div className="flex items-center" style={{ gap: 18 }}>
@@ -191,8 +192,8 @@ export function TvAnswerReveal({
                 wrap points never change mid-animation. */}
             <motion.div
               style={{ transformOrigin: "left top", marginTop: 40, maxWidth: 1500 }}
-              initial={settled ? { scale: 0.72, opacity: 0.5, y: 0 } : { scale: 1, opacity: 1, y: 46 }}
-              animate={{ scale: 0.72, opacity: 0.5, y: 0 }}
+              initial={settled ? { opacity: 0.5, transform: move({ scale: 0.72 }) } : { opacity: 1, transform: move({ y: 46 }) }}
+              animate={{ opacity: 0.5, transform: move({ scale: 0.72 }) }}
               transition={{ duration: settled ? 0 : 0.62, ease: EASE }}
             >
               <p style={{ fontSize: qType.size, lineHeight: qType.leading, fontWeight: 900, letterSpacing: "-0.02em", margin: 0 }}>
@@ -205,8 +206,7 @@ export function TvAnswerReveal({
               <motion.div
                 className="relative flex items-center"
                 style={{ gap: 20 }}
-                initial={settled ? false : { opacity: 0, x: -34 }}
-                animate={{ opacity: 1, x: 0 }}
+                {...enterFrom({ x: -34 }, settled)}
                 transition={{ duration: 0.45, ease: EASE, delay: T.eyebrow }}
               >
                 <CheckBadge settled={settled} delay={T.eyebrow + 0.08} badgeRef={badgeRef} />
@@ -224,11 +224,9 @@ export function TvAnswerReveal({
                   letterSpacing: "-0.03em",
                   marginTop: 22,
                   maxWidth: 1560,
-                  textShadow: `0 0 70px ${EMERALD.glow}3d`,
                   transformOrigin: "left center",
                 }}
-                initial={settled ? false : { opacity: 0, scale: 1.16, y: 26, filter: "blur(18px)" }}
-                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+                {...enterFrom({ y: 26, scale: 1.16 }, settled)}
                 transition={{ duration: 0.6, ease: EASE, delay: T.answer }}
               >
                 {correctAnswer}
@@ -248,8 +246,8 @@ export function TvAnswerReveal({
                   background: `linear-gradient(90deg, ${EMERALD.light}, ${SCREEN_COLORS.cyan400} 70%, rgba(34,211,238,0))`,
                   transformOrigin: "left center",
                 }}
-                initial={settled ? false : { scaleX: 0, opacity: 0 }}
-                animate={{ scaleX: 1, opacity: 1 }}
+                initial={settled ? false : { transform: "scaleX(0)", opacity: 0 }}
+                animate={{ transform: "scaleX(1)", opacity: 1 }}
                 transition={{ duration: 0.7, ease: EASE, delay: T.underline }}
               />
             </div>
@@ -257,8 +255,7 @@ export function TvAnswerReveal({
           {media ? (
             <motion.div
               className="shrink-0 self-center"
-              initial={settled ? false : { opacity: 0, scale: 0.94 }}
-              animate={{ opacity: 1, scale: 1 }}
+              {...enterFrom({ scale: 0.94 }, settled)}
               transition={{ duration: 0.5, ease: EASE, delay: 0.2 }}
             >
               <TvQuestionMedia media={media} width={720} height={540} gap={64} />
@@ -269,8 +266,7 @@ export function TvAnswerReveal({
         {/* ---- Depleting rail: deliberately not another ring (Prompt A
             already owns the segmented ring; Prompt B owns cascading rows) ---- */}
         <motion.div
-          initial={settled ? false : { opacity: 0, y: 22 }}
-          animate={{ opacity: 1, y: 0 }}
+          {...enterFrom({ y: 22 }, settled)}
           transition={{ duration: 0.5, ease: EASE, delay: 0.95 }}
         >
           <div className="flex items-baseline justify-between" style={{ marginBottom: 14 }}>
@@ -281,12 +277,12 @@ export function TvAnswerReveal({
           </div>
           <div className="relative overflow-hidden" style={{ height: 10, borderRadius: 999, background: "rgba(148,163,184,0.16)" }}>
             <div
-              className="absolute inset-y-0 left-0"
+              className="absolute inset-0 origin-left"
               style={{
-                width: `${fraction * 100}%`,
+                transform: `scaleX(${fraction})`,
                 borderRadius: 999,
                 background: `linear-gradient(90deg, ${railColor}, ${SCREEN_COLORS.cyan400})`,
-                transition: reduceMotion ? "none" : "width 120ms linear, background 400ms linear",
+                transition: reduceMotion ? "none" : "transform 120ms linear",
               }}
             />
           </div>
@@ -302,29 +298,25 @@ function CheckBadge({ settled, delay, badgeRef }: { settled: boolean; delay: num
   return (
     <motion.div
       ref={badgeRef}
-      className="flex shrink-0 items-center justify-center"
+      className="relative flex shrink-0 items-center justify-center"
       style={{
         width: 58,
         height: 58,
         borderRadius: 999,
         background: "rgba(16,185,129,0.16)",
         border: `2px solid ${EMERALD.base}`,
-        boxShadow: "0 0 34px rgba(16,185,129,0.4)",
       }}
-      initial={settled ? false : { scale: 0.5, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
+      {...enterFrom({ scale: 0.5 }, settled)}
       transition={{ duration: 0.45, ease: EASE, delay }}
     >
-      <svg width={32} height={32} viewBox="0 0 32 32" fill="none">
-        <motion.path
+      <StillGlow color="rgba(16,185,129,0.45)" inset="-30px" />
+      <svg className="relative" width={32} height={32} viewBox="0 0 32 32" fill="none">
+        <path
           d="M8 17 L13.5 22.5 L24 10"
           stroke={EMERALD.glow}
           strokeWidth={4.5}
           strokeLinecap="round"
           strokeLinejoin="round"
-          initial={settled ? false : { pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 0.34, ease: "easeOut", delay: delay + 0.14 }}
         />
       </svg>
     </motion.div>

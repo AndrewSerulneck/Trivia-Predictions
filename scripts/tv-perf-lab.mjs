@@ -16,9 +16,11 @@ import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
 // The project's TypeScript loads as CommonJS, so its exports arrive on the default import.
+import liveTriviaShared from "../lib/liveTriviaShared.ts";
 import questionMedia from "../lib/questionMedia.ts";
 import venueScreenDebug from "../lib/venueScreenDebug.ts";
 
+const { REVEAL_HOLD_SECONDS } = liveTriviaShared;
 const { toQuestionMedia } = questionMedia;
 const { applyVenueScreenDebugMode } = venueScreenDebug;
 
@@ -76,7 +78,7 @@ const liveTrivia = (patch) => (now, age) => ({
     questionsPerRound: 15,
     ...question(patch),
     secondsRemaining: Math.max(1, (patch.secondsRemaining ?? 45) - age),
-    revealEndsAt: patch.phase === "reveal" ? new Date(now + 12_000).toISOString() : null,
+    revealEndsAt: patch.phase === "reveal" ? new Date(now + (REVEAL_HOLD_SECONDS - age) * 1000).toISOString() : null,
   },
   categoryBlitz: null,
   idle: null,
@@ -103,6 +105,18 @@ const SCENES = [
     screen: liveTrivia({ roundNumber: 3, questionIndex: 2, media: toQuestionMedia(`/question-media/${PICTURE.file}`, PICTURE.credit, PICTURE.fit) }),
     settle: 0,
     measure: 3_000,
+  },
+  {
+    name: "question, last seconds",
+    screen: liveTrivia({ roundNumber: 4, questionIndex: 1, secondsRemaining: 7 }),
+    settle: 2_500,
+    measure: 4_000,
+  },
+  {
+    name: "final standings",
+    screen: liveTrivia({ phase: "final", question: null, leaderboard, secondsRemaining: 525 }),
+    settle: 0,
+    measure: 4_000,
   },
   { name: "category blitz round", screen: blitz("category-blitz"), settle: 0, measure: 4_000 },
   { name: "category blitz results", screen: blitz("category-blitz-results"), settle: 0, measure: 4_000 },

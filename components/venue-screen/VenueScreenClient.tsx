@@ -60,6 +60,7 @@ import { TvPerfReadout } from "@/components/venue-screen/TvPerfReadout";
 import { tvPerfMark } from "@/lib/tvPerf";
 import { useKeepScreenAwake } from "@/lib/useKeepScreenAwake";
 import {
+  GO_LIVE_PANEL_MOUNT_MS,
   getVenueScreenBurnInTransform,
   getVenueScreenPollIntervalMs,
   getVenueScreenRetryDelayMs,
@@ -158,6 +159,10 @@ function ViewportFitCanvas({ children }: { children: ReactNode }) {
   );
 }
 
+/** A game is on screen, its breaks and standings included: the stage and the header hold still behind it. */
+const gameInPlay = ({ mode }: VenueScreenState): boolean =>
+  mode === "live-trivia" || mode === "category-blitz" || mode === "snatchphrase" || mode === "crowd-sourced";
+
 // `compact` (Category Blitz): the board owns the screen, so the header shrinks to a slim strip. Memoized: the 1 s
 // clock re-renders the screen below it, never the header (docs/tv-app-smoothness-plan.md Phase 6).
 const VenueTitle = memo(function VenueTitle({
@@ -171,6 +176,8 @@ const VenueTitle = memo(function VenueTitle({
 }) {
   const reduceMotion = useReducedMotion();
   const { accent, accentSoft } = theme;
+  // Nothing in the header moves while a game is on screen (docs/tv-live-game-polish-plan.md Phase 3).
+  const still = gameInPlay(state);
   const modeLabel =
     state.mode === "live-trivia" || state.mode === "live-trivia-pregame"
       ? "Live Trivia"
@@ -191,7 +198,7 @@ const VenueTitle = memo(function VenueTitle({
         <div className="flex min-w-0 items-center gap-6">
           <div className={`relative shrink-0 overflow-hidden rounded-2xl ${compact ? "size-14" : "size-24"}`}>
             <img src="/brand/web/htc-logo-192.webp" alt="" className="size-full object-contain" />
-            <ShineSweep periodMs={45_000} delayMs={6_000} />
+            {still ? null : <ShineSweep periodMs={45_000} delayMs={6_000} />}
           </div>
           <div className="min-w-0">
             <p
@@ -209,12 +216,10 @@ const VenueTitle = memo(function VenueTitle({
           </div>
         </div>
         <div className="relative shrink-0">
-          <motion.div
+          <div
             aria-hidden
-            className="absolute -inset-2 rounded-3xl"
+            className="absolute -inset-2 rounded-3xl opacity-60"
             style={{ background: `radial-gradient(closest-side, ${accent}66, transparent)` }}
-            animate={reduceMotion ? undefined : { opacity: [0.35, 0.85, 0.35] }}
-            transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
           />
           <div
             className="relative rounded-2xl p-[3px]"
@@ -232,12 +237,14 @@ const VenueTitle = memo(function VenueTitle({
           style={{ backgroundImage: `linear-gradient(90deg, transparent, ${accent}, ${accentSoft}, transparent)` }}
         />
         {/* Same markup under reduced motion (parked off the left edge) so hydration matches. */}
-        <motion.div
-          className="absolute inset-y-0 left-0 w-1/6 will-change-transform"
-          style={{ backgroundImage: `linear-gradient(90deg, transparent, ${accent}, transparent)`, x: "-100%" }}
-          animate={reduceMotion ? undefined : { x: ["-100%", "600%"] }}
-          transition={{ duration: 3.2, repeat: Infinity, repeatDelay: 9, ease: "easeInOut" }}
-        />
+        {still ? null : (
+          <motion.div
+            className="absolute inset-y-0 left-0 w-1/6 will-change-transform"
+            style={{ backgroundImage: `linear-gradient(90deg, transparent, ${accent}, transparent)`, x: "-100%" }}
+            animate={reduceMotion ? undefined : { x: ["-100%", "600%"] }}
+            transition={{ duration: 3.2, repeat: Infinity, repeatDelay: 9, ease: "easeInOut" }}
+          />
+        )}
       </div>
     </>
   );
@@ -332,6 +339,8 @@ type ScreenBodyProps = {
   state: VenueScreenState;
   nowMs: number;
   introPlaying: boolean;
+  /** The go-live takeover covers the screen: a game's panel waits, so its entrance isn't played where nobody sees it. */
+  covered: boolean;
   previewSlide: VenueScreenPreviewSlide | null;
   thumbnail: boolean;
 };
@@ -339,7 +348,7 @@ type ScreenBodyProps = {
 // The game screen itself, memoized (docs/tv-app-smoothness-plan.md Phase 6): it re-renders when the state or the 1 s
 // clock changes, never for the TV's menu, the hint or a poll's loading flags. Every prop is a primitive or
 // the polled state object, so nothing here changes identity on a menu press.
-const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, previewSlide, thumbnail }: ScreenBodyProps) {
+const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, covered, previewSlide, thumbnail }: ScreenBodyProps) {
   const theme = useVenueScreenTheme(state);
   const transitionKey = getScreenTransitionKey(state);
   const showsCornerQr = venueScreenShowsCornerQr(state);
@@ -350,7 +359,8 @@ const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, previe
     state.mode === "squares" ||
     state.mode === "bracket" ||
     state.mode === "live-trivia-pregame" ||
-    state.mode === "waiting"
+    state.mode === "waiting" ||
+    (state.mode === "live-trivia" && state.liveTrivia.phase === "final")
       ? getVenueScreenBurnInTransform(nowMs) : "translate3d(0, 0, 0)";
   return (
     <>
@@ -369,7 +379,7 @@ const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, previe
         style={{ transform: screenTransform }}
       >
         {state.mode !== "idle" && !wholeScreen ? <VenueTitle state={state} theme={theme} compact={state.mode === "category-blitz"} /> : null}
-        {state.mode === "live-trivia" ||
+        {covered ? null : state.mode === "live-trivia" ||
         state.mode === "live-trivia-pregame" ||
         state.mode === "category-blitz" ||
         state.mode === "waiting" ? (
@@ -388,7 +398,7 @@ const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, previe
             <CrowdSourcedTvScreen state={state} nowMs={nowMs} sound={!thumbnail && state.venue.screenSound === true} />
           </ScreenTransition>
         ) : null}
-        {state.mode === "snatchphrase" ? (
+        {state.mode === "snatchphrase" && !covered ? (
           <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
             <SnatchphraseScreen state={state} />
           </ScreenTransition>
@@ -551,7 +561,17 @@ export function VenueScreenClient({
   // detection logic in the polling effect below and the comment atop
   // TvGoLiveTakeover for why that fully replaces the original design's
   // Date.now()-based staleness guard).
-  const [liveTakeover, setLiveTakeover] = useState<{ key: number; gameLabel: GameLabel } | null>(null);
+  const [liveTakeover, setLiveTakeover] = useState<{ key: number; gameLabel: GameLabel; uncovered?: boolean } | null>(null);
+  // The game's panel mounts as the takeover fades. Timed here, not by the takeover: the screen never waits on an effect.
+  const takeoverCovers = liveTakeover && !liveTakeover.uncovered && !introPlaying ? liveTakeover.key : null;
+  useEffect(() => {
+    if (takeoverCovers === null) return undefined;
+    const id = window.setTimeout(
+      () => setLiveTakeover((current) => (current?.key === takeoverCovers ? { ...current, uncovered: true } : current)),
+      GO_LIVE_PANEL_MOUNT_MS,
+    );
+    return () => window.clearTimeout(id);
+  }, [takeoverCovers]);
   // Snatchphrase: listen to the room while it's on screen (never on a fixture or the Try demo). The TV never kicks.
   const onSnatchphraseEvent = useCallback((event: SnatchphraseEvent, payload: unknown) => {
     setState((prev) => applyVenueScreenSnatchphraseEvent(prev, event, payload));
@@ -777,7 +797,7 @@ export function VenueScreenClient({
             AutoScaleToFit needs to see. */}
         <main className="h-full w-full overflow-hidden bg-slate-950 text-white">
           <div className="relative flex h-full flex-col" style={{ background: theme.stageGradient }}>
-            <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} paused={coveredByMenu} />
+            <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} paused={coveredByMenu || gameInPlay(state)} />
             {/* The screens shrink together to make room for the bar over groups' games. */}
             <TvGameBarStage moment={barMoment} content={barContent}>
               {/* One keyed list, so the screen on show keeps its instance when a picked one fades in after it. */}
@@ -790,6 +810,7 @@ export function VenueScreenClient({
                     state={layer.state}
                     nowMs={nowMs}
                     introPlaying={introPlaying}
+                    covered={liveTakeover !== null && !liveTakeover.uncovered}
                     previewSlide={previewSlide}
                     thumbnail={thumbnail}
                   />

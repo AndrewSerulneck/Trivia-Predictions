@@ -33,11 +33,14 @@ describe("moment gate (engine)", () => {
 
 describe("question appears", () => {
   const q = read("TvQuestionReveal.tsx");
-  it("streaks once per game round and breathes the edge in the last 5 s", () => {
+  it("streaks once per game round and lights the edge in the last 5 s", () => {
     expect(q).toContain("useFxMoment(gameId ? `${gameId}:${roundNumber}` : null)");
     expect(q).toContain("<LightStreak");
     expect(q).toContain("live > 0 && live <= 5 ? <EdgeGlow");
-    expect(q).toContain("critical ? { scale: [1, 1.06, 1, 1.035, 1] }");
+  });
+  it("in the last 5 s only the number beats, not the ring (docs/tv-live-game-polish-plan.md Phase 3)", () => {
+    expect(q).toContain('const beats = tone.key === "critical" && !still && shown > 0;');
+    expect(q).not.toContain("repeat: Infinity");
   });
   it("gets the game id from the screen wrapper", () => {
     expect(read("LiveTriviaScreen.tsx")).toContain("gameId={live.gameId}");

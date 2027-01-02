@@ -1,8 +1,8 @@
 # TV games: smooth on a Fire Stick, a QR code during play, and schedules that show at once
 
-**Status (2027-01-01):** Phases 1 (speed readout, lab check) and 2 (small question pictures) done, committed, not pushed.
-Handoff: `docs/tv-live-game-polish-plan_PHASE_2_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree
-`.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 3.**
+**Status (2027-01-01):** Phases 1 (speed readout, lab check), 2 (small question pictures) and 3 (lighter Live Trivia effects)
+done, committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_3_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree
+`.claude/worktrees/tv-game-polish`, cut from `origin/main` at `b29468f9`. **Next: Phase 4.**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -209,6 +209,12 @@ they're drawn once and don't sit inside something that animates or re-renders ea
 
 **Done when:** the lab shows a clear gain on every Live Trivia scene, and before/after screenshots show the same look.
 
+**As built, where it differs:** the red edge in the last 5 s fades in once and holds, on Category Blitz too (pulsing it cost
+64 slow frames in 4 s). The stage and header hold still for the whole game, breaks and standings included. "We're live" now stays
+up for its full 1.6 s: it used to fade out after about 0.7 s by mistake. The round break's list arrives with its title, not
+before it. The final standings' slow background pulse is gone; the screen is nudged against burn-in like the idle screens.
+The pre-game countdown's glow became a still gradient too. The twinkles stay until Phase 6 puts a QR on these screens.
+
 ### Phase 4 — A quieter screen
 
 1. **Ask at the right moments.** In `getVenueScreenPollIntervalMs`, a Live Trivia question or reveal is asked about when it is
@@ -355,7 +361,10 @@ any real difference to Andrew.
 
 ## Standing rules (from this plan)
 
-- On the TV, only `transform` and `opacity` animate. No moving `filter`, no `backdropFilter`, no `drop-shadow` on SVG parts.
+- On the TV, only `transform` and `opacity` animate. No moving `filter`, no `backdropFilter`, no `drop-shadow` on SVG parts
+  (`tests/tv-light-effects-contract.test.ts`). Entrances use `enterFrom` (`components/venue-screen/fx/enter.ts`); a glow behind
+  something that moves or changes each second is a `StillGlow`. Keyframes with `times` need one easing per step.
+- The stage and the header hold still while a game is on screen.
 - Question pictures are served small, from our own site, under names that don't give away the answer, and keep their credit.
   After adding or changing one, run `npm run live-trivia:pictures` and commit what it writes (a test fails otherwise). Unsplash
   photos stay linked, never copied. The manifest (`data/live-trivia/question-media.json`) names the answers: server only.

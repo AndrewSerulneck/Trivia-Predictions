@@ -22,6 +22,7 @@ import {
   raiseFxTier,
   type FxTier,
 } from "@/components/venue-screen/fx/fxQuality";
+import { isTvApp } from "@/lib/tvApp";
 
 /** `off`: quality tier is off (reduced motion / slow device); the key is still claimed. */
 export type FxFireResult = FxGateDecision | "off" | "error";
@@ -326,7 +327,7 @@ export const createFxEngine = (): FxEngine => {
       const motionQuery =
         typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
       const pickTier = () =>
-        initialFxTier({ hardwareConcurrency: navigator.hardwareConcurrency, reducedMotion: Boolean(motionQuery?.matches) });
+        initialFxTier({ hardwareConcurrency: navigator.hardwareConcurrency, reducedMotion: Boolean(motionQuery?.matches), tvApp: isTvApp() });
       ceiling = ctx ? pickTier() : "off";
       if (tier !== ceiling) {
         tier = ceiling;
