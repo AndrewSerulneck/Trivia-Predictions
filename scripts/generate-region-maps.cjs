@@ -67,6 +67,9 @@ const countryByName = new Map(
 );
 const stateByName = new Map(stateFeatures.map((f) => [f.properties.name, f]));
 
+/** Drawn beside the states, so a border state doesn't look like it has a coast. */
+const stateNeighbors = ["Canada", "Mexico"].map((name) => countryByName.get(name));
+
 function atlasName(answer) {
   return COUNTRY_NAME_ALIASES[answer] ?? answer;
 }
@@ -102,7 +105,9 @@ function renderMap({ features, targetName, bbox, answer }) {
   const pad = 8;
   const inBox = (f) => {
     const [[bw, bs], [be, bn]] = geoBounds(f);
-    return be >= w - pad && bw <= e + pad && bn >= s - pad && bs <= n + pad;
+    // A country across the date line (the United States, Russia) starts east of where it ends.
+    const beside = be < bw ? bw <= e + pad || be >= w - pad : be >= w - pad && bw <= e + pad;
+    return beside && bn >= s - pad && bs <= n + pad;
   };
 
   const others = [];
@@ -147,7 +152,7 @@ function resolve(answer) {
     const feature = stateByName.get(answer);
     if (!feature) throw new Error(`State not in atlas: ${answer}`);
     return {
-      features: stateFeatures,
+      features: [...stateNeighbors, ...stateFeatures],
       targetName: answer,
       bbox: FRAME_OVERRIDES[answer] ?? region.bbox,
       answer,

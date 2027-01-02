@@ -31,6 +31,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 }));
 
 import { GET } from "@/app/api/trivia/live/state/route";
+import manifest from "@/data/live-trivia/question-media.json";
 
 const START = Date.parse("2027-01-12T23:00:00Z");
 const SLUG = "quote-oscar-wilde-themselves";
@@ -75,5 +76,27 @@ describe("the question a phone receives", () => {
     expect(JSON.parse(text).state.revealedAnswer).toBe("Oscar Wilde");
     expect(question).not.toHaveProperty("options");
     expect(text).not.toContain("O. Wilde");
+  });
+
+  it("a picture: the small copy, under a name that doesn't give the answer away, with its credit and fit", async () => {
+    const link = "/maps/geography-map-texas.png";
+    Object.assign(db.tables.trivia_questions[0], { image_url: link });
+    for (const seconds of [30, 65]) {
+      const { text, question } = await responseAt(seconds);
+      expect(question).toMatchObject({
+        imageUrl: `/question-media/${manifest[link].file}`,
+        imageCredit: "Wikimedia Commons",
+        imageFit: "contain",
+      });
+      expect(text).not.toMatch(/\/maps\/|texas/i);
+    }
+  });
+
+  it("a picture added since the last conversion still shows, from its own link", async () => {
+    const link = "https://images.unsplash.com/photo-not-converted-yet?w=800&fit=crop";
+    Object.assign(db.tables.trivia_questions[0], { image_url: link });
+    const { question } = await responseAt(30);
+    expect(question.imageUrl).toBe(link);
+    expect(question).not.toHaveProperty("imageFit");
   });
 });

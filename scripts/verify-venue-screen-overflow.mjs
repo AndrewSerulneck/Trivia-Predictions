@@ -224,7 +224,7 @@ const FIXTURES = [
   {
     name: "idle",
     debugMode: "idle",
-    marker: "ThursdayLiveTrivia",
+    marker: "HightopPubTV",
     state: {
       ok: true,
       mode: "idle",
@@ -347,7 +347,7 @@ const FIXTURES = [
   {
     name: "category-blitz:intermission",
     debugMode: "category-blitz",
-    marker: "Startingin",
+    marker: "morgan24",
     state: categoryBlitzState({
       phase: "intermission",
       letter: "M",
@@ -489,8 +489,8 @@ async function run() {
           return text.includes(marker.toLowerCase());
         },
         fixture.marker,
-        // Idle polls every 20s (see getVenueScreenPollIntervalMs) — everything
-        // else polls every 1-4s.
+        // Idle asks 20 s after opening; every other screen asks within 1 s of opening
+        // (see getVenueScreenPollIntervalMs).
         { timeout: fixture.debugMode === "idle" ? 30_000 : 10_000 }
       );
     } catch {

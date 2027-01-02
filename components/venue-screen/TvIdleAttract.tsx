@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, PresenceContext, useReducedMotion } from "framer-motion";
 import { AppDownloadQr, appDownloadQrPlatePx } from "@/components/venue-screen/AppDownloadQr";
+import { move } from "@/components/venue-screen/fx/enter";
 import { ShineSweep } from "@/components/venue-screen/fx/ShineSweep";
 import { useFx, useFxTier } from "@/components/venue-screen/fx/useFx";
 import { useHydrated } from "@/components/venue-screen/fx/useHydrated";
@@ -15,7 +16,7 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  *
  * Slide 5 of the idle carousel (docs/fire-tv-app-plan.md D20, Phase 11), and the whole idle screen when nothing else
  * has anything to show. One focal point, a still high-contrast QR to hightopchallenge.com/app (AppDownloadQr). Everything that
- * moves does so around it: the ambient wash, the breathing halo and rings behind the plate, the wordmark
+ * moves does so around it: the ring behind the plate, the wordmark and its
  * shine, and the slow burn-in drift. The QR plate itself never animates and nothing is layered over it.
  * (Andrew 2026-11-14, D12: idle is an animated app-download screen; no game card, no tagline.)
  *
@@ -52,6 +53,13 @@ const BRAND = {
 const DRIFT_X_MS = 227_000;
 const DRIFT_Y_MS = 149_000;
 
+/** The loops, as whole transform strings (fx/enter.ts). One easing a step. */
+const BREATH = {
+  wordmark: [1, 1.014, 1].map((scale) => move({ scale })),
+  ring: [1, 1.26].map((scale) => move({ scale })),
+};
+const IN_OUT: ["easeInOut", "easeInOut"] = ["easeInOut", "easeInOut"];
+
 const QR_SIZE = 520;
 const PLATE_PX = appDownloadQrPlatePx(QR_SIZE);
 
@@ -63,7 +71,7 @@ export function TvIdleAttract({
   driftPx = 26,
 }: TvIdleAttractProps) {
   const reduceMotion = useReducedMotion();
-  // Tier `off` (the frame watchdog found the TV too slow): the QR halo and rings stop, like BrandStage.
+  // Tier `off` (the frame watchdog found the TV too slow): the QR's ring stops, like BrandStage.
   const tier = useFxTier();
   const qrStill = Boolean(reduceMotion) || tier === "off";
   const fx = useFx();
@@ -81,144 +89,143 @@ export function TvIdleAttract({
 
   /* Burn-in: shift the whole composition along a slow open curve. */
   // Wall-clock positions differ between the server's render and the TV's first one, so it starts after hydration.
+  // Whole pixels, one at a time and no glide between them: gliding redrew the whole screen on every frame, all night.
   const drift = reduceMotion || !hydrated
     ? { x: 0, y: 0 }
     : {
-        x: Math.sin((nowMs / DRIFT_X_MS) * Math.PI * 2) * driftPx,
-        y: Math.cos((nowMs / DRIFT_Y_MS) * Math.PI * 2) * driftPx * 0.7,
+        x: Math.round(Math.sin((nowMs / DRIFT_X_MS) * Math.PI * 2) * driftPx),
+        y: Math.round(Math.cos((nowMs / DRIFT_Y_MS) * Math.PI * 2) * driftPx * 0.7),
       };
 
   const nextLine = hydrated ? formatNextLiveTriviaSentence(formatNextLiveTriviaWhen(nextLiveTrivia, nowMs)) : null;
 
+  // The first screen a TV shows doesn't fade in (`initial={false}` in ScreenTransition and TvCarousel), and framer passes
+  // that on to everything inside: the loops here would sit at their last frame all night. So they start afresh.
   return (
-    <div className="relative h-full w-full overflow-hidden" style={{ color: "#f8fafc" }}>
-      {/* Ambient wash, breathing slowly. Largest bright area on screen, so
-          it never sits at a fixed luminance. */}
-      <motion.div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(1200px 780px at 22% 12%, rgba(6,182,212,0.13), transparent 62%)," +
-            "radial-gradient(1000px 700px at 88% 92%, rgba(245,158,11,0.10), transparent 62%)",
-        }}
-        animate={reduceMotion ? undefined : { opacity: [0.78, 1, 0.78] }}
-        transition={reduceMotion ? undefined : { duration: 22, repeat: Infinity, ease: "easeInOut" }}
-      />
-
-      {/* Everything inside drifts together. */}
-      <div
-        className="relative h-full w-full"
-        style={{ transform: `translate3d(${drift.x}px, ${drift.y}px, 0)`, transition: "transform 900ms linear" }}
-      >
-        {/* Accent bar sits inside the drift and stays dim — a full-width
-            bright rule pinned to row 0 for six hours is a burn line. */}
+    <PresenceContext.Provider value={null}>
+      <div className="relative h-full w-full overflow-hidden" style={{ color: "#f8fafc" }}>
+        {/* Ambient wash: dim, and still. */}
         <div
-          className="absolute inset-x-0"
-          style={{ top: 0, height: 6, opacity: 0.5, background: `linear-gradient(90deg, ${BRAND.cyan}, ${BRAND.amber} 85%)` }}
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(1200px 780px at 22% 12%, rgba(6,182,212,0.13), transparent 62%)," +
+              "radial-gradient(1000px 700px at 88% 92%, rgba(245,158,11,0.10), transparent 62%)",
+          }}
         />
 
-        <div className="flex h-full items-center" style={{ padding: `96px 130px ${tickerVisible ? 200 : 96}px` }}>
-          {/* ---- Left: wordmark, venue, next game ---- */}
-          <div className="flex flex-1 flex-col justify-center" style={{ minWidth: 0 }}>
-            <motion.div
-              ref={wordmarkRef}
-              className="relative -mb-8 -ml-4 -mt-4 self-start overflow-hidden pb-10 pl-4 pr-14 pt-4"
-              animate={reduceMotion ? undefined : { scale: [1, 1.014, 1], opacity: [0.94, 1, 0.94] }}
-              transition={reduceMotion ? undefined : { duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
-              style={{ transformOrigin: "left center" }}
-            >
-              <ShineSweep periodMs={IDLE_MOMENT_MS} delayMs={0} durationMs={1_400} tint="rgba(255,255,255,0.35)" />
+        {/* Everything inside drifts together. */}
+        <div
+          className="relative h-full w-full will-change-transform"
+          style={{ transform: move(drift) }}
+        >
+          {/* Accent bar sits inside the drift and stays dim — a full-width
+              bright rule pinned to row 0 for six hours is a burn line. */}
+          <div
+            className="absolute inset-x-0"
+            style={{ top: 0, height: 6, opacity: 0.5, background: `linear-gradient(90deg, ${BRAND.cyan}, ${BRAND.amber} 85%)` }}
+          />
+
+          <div className="flex h-full items-center" style={{ padding: `96px 130px ${tickerVisible ? 200 : 96}px` }}>
+            {/* ---- Left: wordmark, venue, next game ---- */}
+            <div className="flex flex-1 flex-col justify-center" style={{ minWidth: 0 }}>
               <motion.div
-                key={reduceMotion ? momentKey : "wordmark"}
-                initial={reduceMotion && momentKey !== firstMomentKey ? { opacity: 0.6 } : false}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1.2, ease: EASE }}
-                style={{
-                  fontSize: 200,
-                  fontWeight: 900,
-                  lineHeight: 0.94,
-                  // Gradient text paints only inside its own box: pad it so g and p keep their tails.
-                  paddingBottom: 32,
-                  marginBottom: -32,
-                  letterSpacing: "-0.055em",
-                  backgroundImage: `linear-gradient(100deg, #ffffff 0%, ${BRAND.cyanLight} 46%, ${BRAND.amberLight} 100%)`,
-                  WebkitBackgroundClip: "text",
-                  backgroundClip: "text",
-                  color: "transparent",
-                }}
+                ref={wordmarkRef}
+                className="relative -mb-8 -ml-4 -mt-4 self-start overflow-hidden pb-10 pl-4 pr-14 pt-4"
+                animate={reduceMotion ? undefined : { transform: BREATH.wordmark, opacity: [0.94, 1, 0.94] }}
+                transition={reduceMotion ? undefined : { duration: 7.5, repeat: Infinity, ease: IN_OUT }}
+                style={{ transformOrigin: "left center" }}
               >
-                Hightop
-                <br />
-                Challenge
+                <ShineSweep periodMs={IDLE_MOMENT_MS} delayMs={0} durationMs={1_400} tint="rgba(255,255,255,0.35)" />
+                <motion.div
+                  key={reduceMotion ? momentKey : "wordmark"}
+                  initial={reduceMotion && momentKey !== firstMomentKey ? { opacity: 0.6 } : false}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 1.2, ease: EASE }}
+                  style={{
+                    fontSize: 200,
+                    fontWeight: 900,
+                    lineHeight: 0.94,
+                    // Gradient text paints only inside its own box: pad it so g and p keep their tails, and the last e its edge.
+                    paddingRight: 24,
+                    paddingBottom: 32,
+                    marginBottom: -32,
+                    letterSpacing: "-0.055em",
+                    backgroundImage: `linear-gradient(100deg, #ffffff 0%, ${BRAND.cyanLight} 46%, ${BRAND.amberLight} 100%)`,
+                    WebkitBackgroundClip: "text",
+                    backgroundClip: "text",
+                    color: "transparent",
+                  }}
+                >
+                  Hightop
+                  <br />
+                  Challenge
+                </motion.div>
               </motion.div>
-            </motion.div>
 
-            <div style={{ marginTop: 54, fontSize: 60, fontWeight: 800, letterSpacing: "-0.02em", color: "#e2e8f0" }}>
-              {venueName}
-            </div>
-
-            {nextLine ? (
-              <div
-                data-testid="idle-next-live-trivia"
-                style={{ marginTop: 22, fontSize: 36, fontWeight: 700, letterSpacing: "0.02em", color: BRAND.slate }}
-              >
-                {nextLine}
+              <div style={{ marginTop: 54, fontSize: 60, fontWeight: 800, letterSpacing: "-0.02em", color: "#e2e8f0" }}>
+                {venueName}
               </div>
-            ) : null}
-          </div>
 
-          {/* ---- Right: the QR. Halo and rings sit behind the plate and never over it. ---- */}
-          <div className="flex flex-col items-center" style={{ width: PLATE_PX + 160 }}>
-            <div
-              className="relative font-black text-white"
-              style={{ fontSize: 76, letterSpacing: "-0.02em", marginBottom: 44 }}
-            >
-              Get the app
+              {nextLine ? (
+                <div
+                  data-testid="idle-next-live-trivia"
+                  style={{ marginTop: 22, fontSize: 36, fontWeight: 700, letterSpacing: "0.02em", color: BRAND.slate }}
+                >
+                  {nextLine}
+                </div>
+              ) : null}
             </div>
-            <div className="relative flex items-center justify-center" style={{ width: PLATE_PX, height: PLATE_PX }}>
-              <motion.div
-                aria-hidden
-                data-testid="idle-qr-halo"
-                className="pointer-events-none absolute will-change-transform"
-                style={{
-                  inset: -120,
-                  background: `radial-gradient(closest-side, rgba(34,211,238,0.30), rgba(245,158,11,0.12) 62%, transparent 76%)`,
-                }}
-                animate={qrStill ? undefined : { opacity: [0.55, 1, 0.55], scale: [0.97, 1.03, 0.97] }}
-                transition={qrStill ? undefined : { duration: 9, repeat: Infinity, ease: "easeInOut" }}
-              />
-              {[0, 1].map((i) => (
+
+            {/* ---- Right: the QR. Halo and ring sit behind the plate and never over it. ---- */}
+            <div className="flex flex-col items-center" style={{ width: PLATE_PX + 160 }}>
+              <div
+                className="relative font-black text-white"
+                style={{ fontSize: 76, letterSpacing: "-0.02em", marginBottom: 44 }}
+              >
+                Get the app
+              </div>
+              <div className="relative flex items-center justify-center" style={{ width: PLATE_PX, height: PLATE_PX }}>
+                {/* The halo is lit and still, and one ring goes out from it: breathing it, with two rings, was most of
+                    what this screen cost a TV. */}
+                <div
+                  aria-hidden
+                  data-testid="idle-qr-halo"
+                  className="pointer-events-none absolute"
+                  style={{
+                    inset: -120,
+                    opacity: 0.8,
+                    background: `radial-gradient(closest-side, rgba(34,211,238,0.30), rgba(245,158,11,0.12) 62%, transparent 76%)`,
+                  }}
+                />
                 <motion.span
-                  key={i}
                   aria-hidden
                   data-testid="idle-qr-ring"
                   className="pointer-events-none absolute inset-0 will-change-transform"
                   style={{ borderRadius: 40, border: `3px solid ${BRAND.cyanLight}`, opacity: 0 }}
-                  animate={qrStill ? undefined : { scale: [1, 1.26], opacity: [0.5, 0] }}
-                  transition={
-                    qrStill ? undefined : { duration: 8, repeat: Infinity, ease: "easeOut", delay: i * 4 }
-                  }
+                  animate={qrStill ? undefined : { transform: BREATH.ring, opacity: [0.5, 0] }}
+                  transition={qrStill ? undefined : { duration: 8, repeat: Infinity, ease: "easeOut" }}
                 />
-              ))}
-              <div className="relative">
-                <AppDownloadQr size={QR_SIZE} caption={false} />
+                <div className="relative">
+                  <AppDownloadQr size={QR_SIZE} caption={false} />
+                </div>
               </div>
+              <p className="relative font-extrabold tracking-wide text-slate-200" style={{ fontSize: 40, marginTop: 30 }}>
+                {APP_DOWNLOAD_DISPLAY_URL}
+              </p>
             </div>
-            <p className="relative font-extrabold tracking-wide text-slate-200" style={{ fontSize: 40, marginTop: 30 }}>
-              {APP_DOWNLOAD_DISPLAY_URL}
-            </p>
           </div>
-        </div>
 
-        {tickerVisible ? null : (
-          <footer
-            className="absolute inset-x-0 bottom-0 text-center"
-            style={{ paddingBottom: 24, fontSize: 22, fontWeight: 800, color: "#475569" }}
-          >
-            Brought to you by Hightop Challenge&trade;
-          </footer>
-        )}
+          {tickerVisible ? null : (
+            <footer
+              className="absolute inset-x-0 bottom-0 text-center"
+              style={{ paddingBottom: 24, fontSize: 22, fontWeight: 800, color: "#475569" }}
+            >
+              Brought to you by Hightop Challenge&trade;
+            </footer>
+          )}
+        </div>
       </div>
-    </div>
+    </PresenceContext.Provider>
   );
 }

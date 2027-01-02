@@ -1,0 +1,1377 @@
+{
+  "/maps/geography-map-afghanistan.svg": {
+    "file": "023e4f83f600265e7842.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-alabama.svg": {
+    "file": "fed1b0f4070386d4800b.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-alaska.png": {
+    "file": "385638fc8924ebfc35a2.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-albania.svg": {
+    "file": "d88fce7e8462637a11f0.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-algeria.png": {
+    "file": "e1bdf393ffe08862ea51.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-angola.png": {
+    "file": "2bc998fc9595cdd17e4b.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-argentina.svg": {
+    "file": "9eed15fab49f0448c209.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-arizona.png": {
+    "file": "1154aad1d29100acd40c.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-arkansas.png": {
+    "file": "c4b261cc5473b44d121d.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-australia.png": {
+    "file": "b50e351fc2b05d25b985.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-austria.svg": {
+    "file": "f59ef8edd7e185561f2a.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-azerbaijan.png": {
+    "file": "e685285acf6d13c867ea.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-bangladesh.svg": {
+    "file": "52bd7940993ed4ffc051.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-belarus.png": {
+    "file": "2fc6b813f875292383ec.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-belgium.svg": {
+    "file": "973757c3fc71f5dc3b3b.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-bolivia.svg": {
+    "file": "47f823f41eacefbc7ce7.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-bosnia-and-herzegovina.svg": {
+    "file": "f2cb31da97ee60831d13.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-brazil.svg": {
+    "file": "930fdd8ebcc75790b0fa.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-bulgaria.svg": {
+    "file": "c4fa836169e50c4d3f6b.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-california.png": {
+    "file": "8bed4257926cdf4ea780.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-cambodia.svg": {
+    "file": "debac8c4951b0569fae4.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-cameroon.svg": {
+    "file": "5a1afd87845370c0f5c6.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-canada.png": {
+    "file": "bff2554e286d39251e3f.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-chile.svg": {
+    "file": "acacf751cb0ae796afe4.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-china.png": {
+    "file": "3e6a4b40818673cecb24.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-colombia.svg": {
+    "file": "321b942392a875fdbd1c.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-colorado.png": {
+    "file": "e3d3b242b106c3058c9a.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-connecticut.svg": {
+    "file": "5e0b69ced01ccf4ef1cd.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-costa-rica.svg": {
+    "file": "b546fc436df244d5cf3a.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-croatia.svg": {
+    "file": "1a79f09cd3108feb80bf.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-cuba.svg": {
+    "file": "1a4d2908870c9e5e6bad.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-czech-republic.png": {
+    "file": "9243b7becb2a2906dff3.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-delaware.svg": {
+    "file": "bb9da615d30332a34ee1.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-dem-rep-of-the-congo.png": {
+    "file": "42816268fa9c8c531b6e.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-denmark.svg": {
+    "file": "d3ce453e01f2d55fe153.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-dominican-republic.svg": {
+    "file": "9d3c7ab9967c6d2ca714.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-ecuador.svg": {
+    "file": "05638c0f405449299d15.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-egypt.png": {
+    "file": "3a90e9ca8a46763882f1.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-el-salvador.svg": {
+    "file": "248c7610dfd869276da1.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-estonia.svg": {
+    "file": "796798cb02bdac96061c.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-ethiopia.png": {
+    "file": "47bd63e9bb3e5ccc4b97.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-finland.svg": {
+    "file": "b9a205dfba549d7f000e.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-florida.svg": {
+    "file": "e9cfbed516e706fb91d5.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-france.svg": {
+    "file": "d8172d811bb27a990928.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-georgia.svg": {
+    "file": "999f63dbe5ec3d538550.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-germany.svg": {
+    "file": "2de02508abc4c4972aa3.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-ghana.svg": {
+    "file": "8a97f5d6926d3cb3bff6.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-greece.svg": {
+    "file": "32d55d84dd28ef4fa9b6.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-guatemala.svg": {
+    "file": "797179f76befb2720e3c.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-haiti.svg": {
+    "file": "e55ad6a19f7da9658a75.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-hawaii.png": {
+    "file": "6e95a458b99b604c22d8.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-honduras.svg": {
+    "file": "b8a912cb0867ac1973fd.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-hungary.svg": {
+    "file": "85caadf332406ffed761.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-idaho.png": {
+    "file": "d3dd32346f49ec8b143b.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-illinois.png": {
+    "file": "6d1232eb9a7107ef955d.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-india.png": {
+    "file": "c30d39b31515608eedfc.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-indiana.png": {
+    "file": "3220e2ac71313e877427.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-indonesia.svg": {
+    "file": "3ad1a8eb241ac49b2938.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-iowa.png": {
+    "file": "926ed394093643254e23.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-iran.svg": {
+    "file": "f98c54ca8701d0852907.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-iraq.svg": {
+    "file": "6cfec4f9548d8f26cdd5.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-ireland.svg": {
+    "file": "20641a0e2c5a75850b60.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-italy.svg": {
+    "file": "5dc54bef758913e4ebc5.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-jamaica.svg": {
+    "file": "62440811447e51da88fd.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-japan.png": {
+    "file": "315c3f6c852d859a5a91.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-jordan.svg": {
+    "file": "7b5311cc5bd56737227c.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-kansas.svg": {
+    "file": "68ad8e0de8337453307e.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-kazakhstan.png": {
+    "file": "ad27be89b951a18c7e46.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-kentucky.png": {
+    "file": "79765a30c5315f0e4acc.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-kenya.png": {
+    "file": "2c4d2596db8f3fdc13a3.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-laos.svg": {
+    "file": "23226d2191206fe5e67b.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-latvia.svg": {
+    "file": "a8e44226209699aa610e.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-libya.svg": {
+    "file": "3c20d20b0da2ac27d75b.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-lithuania.svg": {
+    "file": "bd430377c906ecf03780.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-louisiana.png": {
+    "file": "4d08549e52a8cd8139aa.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-luxembourg.png": {
+    "file": "da5bb4e1ec4ea1fa7246.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-madagascar.png": {
+    "file": "7c4b7dd7b8efe60d83c2.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-maine.svg": {
+    "file": "32410a0ad5962d2a4711.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-malaysia.svg": {
+    "file": "65f7767cf8af685582f5.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-mali.png": {
+    "file": "587964f1111a0c961bfe.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-maryland.png": {
+    "file": "9065bf9383bbebc93c66.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-massachusetts.svg": {
+    "file": "a02d5fee36887d4c5a48.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-michigan.png": {
+    "file": "fe9ed5d290765490399d.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-minnesota.png": {
+    "file": "2e117013a9e24b985d9c.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-mississippi.png": {
+    "file": "6ccaa4ab25c5effa9c83.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-missouri.svg": {
+    "file": "e4c760b68d94284ea819.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-mongolia.png": {
+    "file": "31eceeb3a64466bd9f00.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-montana.png": {
+    "file": "2561810d9793f9ddbf72.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-montenegro.svg": {
+    "file": "ad3e3ada71b76153390c.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-morocco.svg": {
+    "file": "1da689af7ae4e6481e9e.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-mozambique.png": {
+    "file": "713298700b9302227753.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-myanmar.svg": {
+    "file": "3186aaf6e86f6d8bc205.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-nebraska.png": {
+    "file": "b35a3e7003501e2fcf9c.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-nepal.svg": {
+    "file": "e23a052fe1e80c9731ec.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-netherlands.svg": {
+    "file": "f5d4e5aebac53a53cb81.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-nevada.png": {
+    "file": "d969adba32dc863d5fe4.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-new-hampshire.svg": {
+    "file": "1c3bcc053aa2ea75d675.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-new-jersey.svg": {
+    "file": "628bdc8fc363522da05c.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-new-mexico.png": {
+    "file": "88e135396fae9a96543a.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-new-york.png": {
+    "file": "4369e85e637e940b26c3.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-new-zealand.png": {
+    "file": "01c6fd2d93319e7a7582.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-nicaragua.svg": {
+    "file": "4195dfb781439b304faf.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-nigeria.png": {
+    "file": "f5d8ee8f713997dab373.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-north-carolina.png": {
+    "file": "0112a5352d4b05ab04ed.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-north-dakota.png": {
+    "file": "2982ea43ef5309a58880.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-north-macedonia.svg": {
+    "file": "86497ff6c5f45e9b8ab8.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-norway.png": {
+    "file": "3c90ab0bb7d5523ab151.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-ohio.svg": {
+    "file": "af4297b7c4c92403a2fc.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-oklahoma.png": {
+    "file": "e3d67ff7ff1c2335b979.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-oregon.png": {
+    "file": "2f7bf81fe7926d9b7f0c.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-pakistan.svg": {
+    "file": "8f8205756ee11f286e02.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-panama.svg": {
+    "file": "a08bac02590647dc7c99.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-paraguay.svg": {
+    "file": "45d29a00bb332b577b5c.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-pennsylvania.png": {
+    "file": "288cb7a544e8a28d91b6.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-peru.svg": {
+    "file": "17ad677574a2e352e233.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-philippines.svg": {
+    "file": "50ac350698e391b51196.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-poland.png": {
+    "file": "75c4256ef3e9b57330f9.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-portugal.svg": {
+    "file": "8ee69df63a36efd7f888.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-rhode-island.svg": {
+    "file": "d5495a63e9af2cb09259.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-romania.png": {
+    "file": "5970415a3cbd79810686.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-russia.png": {
+    "file": "671e3213c95e3d7b219e.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-saudi-arabia.png": {
+    "file": "363956cfdc1da5c9fdf9.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-senegal.svg": {
+    "file": "631fc1fe2bf8b35dab56.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-serbia.svg": {
+    "file": "b4ec7ea8e266fff07cb4.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-slovakia.svg": {
+    "file": "db713646c0dfc2588751.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-slovenia.svg": {
+    "file": "861b9954dcc565cafd3a.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-somalia.png": {
+    "file": "2c53bd7bce77a066202a.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-south-africa.png": {
+    "file": "71dc23814c2f65e06de6.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-south-carolina.png": {
+    "file": "3860717b817bd754d711.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-south-dakota.svg": {
+    "file": "89956c8cf51837d24167.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-south-korea.svg": {
+    "file": "801c85027189bd3fdf57.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-spain.svg": {
+    "file": "8deebbd25876b6d25013.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-sri-lanka.svg": {
+    "file": "301899b853de468e0a54.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-sweden.png": {
+    "file": "02ffdabd7a8a4dcb907e.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-switzerland.svg": {
+    "file": "0231a538cd79ae445364.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-syria.svg": {
+    "file": "7fe9becd1d987f32a804.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-taiwan.svg": {
+    "file": "a57dea681ff32259eeaf.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-tanzania.png": {
+    "file": "210b096a5d31f315cfc9.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-tennessee.png": {
+    "file": "5994d9375dc28db73a4c.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-texas.png": {
+    "file": "3173c17b35caa163daea.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-thailand.svg": {
+    "file": "45f623e269130d09ee2a.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-tunisia.svg": {
+    "file": "2c7d63abead92e739de9.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-turkey.png": {
+    "file": "51a38fe3145f6f20790f.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-uganda.png": {
+    "file": "9574182f9cb4f5cccecb.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-ukraine.png": {
+    "file": "ea6c6985ea7a6814026a.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-united-arab-emirates.svg": {
+    "file": "08b2f7648ff27dade55b.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-united-kingdom.svg": {
+    "file": "22be7a9826bf5f9ab194.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-uruguay.svg": {
+    "file": "4e8fa2a520d754a78297.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-utah.svg": {
+    "file": "f66da238a42d24b6900d.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-uzbekistan.png": {
+    "file": "98888a037cec6d5585c5.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-venezuela.svg": {
+    "file": "726aa1ad9f3802400d58.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-vermont.svg": {
+    "file": "27db093529cba0e7ec56.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-vietnam.svg": {
+    "file": "7a68ce6bb3f4ded8a570.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-virginia.png": {
+    "file": "15a1708a74a6560d2bfc.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-washington.png": {
+    "file": "af553c28fc86b0c23e50.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-west-virginia.png": {
+    "file": "0059e43631123f215fec.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-wisconsin.png": {
+    "file": "ebd261ab5994d28cbdc0.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-wyoming.png": {
+    "file": "d732a078f4d7cb4914c9.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-yemen.svg": {
+    "file": "d20140fb721fbe98a717.webp",
+    "credit": "Map: Natural Earth / U.S. Census",
+    "fit": "contain"
+  },
+  "/maps/geography-map-zambia.png": {
+    "file": "69b90efe41c96ce8402e.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "/maps/geography-map-zimbabwe.png": {
+    "file": "f41d8c2a597e9ca77b04.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://images.metmuseum.org/CRDImages/ad/web-large/DT62.jpg": {
+    "file": "4f9f1c170b3d0ecedff3.webp",
+    "credit": null,
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1431274172761-fca41d930114?w=800&fit=crop": {
+    "credit": "Photo: Anthony DELANOIX / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1443632864897-14973fa006cf?w=800&fit=crop": {
+    "credit": "Photo: Jamie Hagan / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1467521335787-2f0fc0f0e9a0?w=800&fit=crop": {
+    "credit": "Photo: Alexander Rotker / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1476681227192-05dedd2b6709?w=800&fit=crop": {
+    "credit": "Photo: Jeff Hopper / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1485394595691-5411947d63a4?w=800&fit=crop": {
+    "credit": "Photo: David Everett Strickler / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1485738422979-f5c462d49f74?w=800&fit=crop": {
+    "credit": "Photo: Fernando Strabuli / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1486299267070-83823f5448dd?w=800&fit=crop": {
+    "credit": "Photo: Marcin Nowak / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1500380804539-4e1e8c1e7118?w=800&fit=crop": {
+    "credit": "Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=800&fit=crop": {
+    "credit": "Photo: Maarten van den Heuvel / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1501641466388-c67e34ec767e?w=800&fit=crop": {
+    "credit": "Photo: Emily Campbell / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800&fit=crop": {
+    "credit": "Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1509023464722-18d996393ca8?w=800&fit=crop": {
+    "credit": "Photo: Clay Banks / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1513407030348-c983a97b98d8?w=800&fit=crop": {
+    "credit": "Photo: Louie Martinez / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1513997759259-48cbd481c69c?w=800&fit=crop": {
+    "credit": "Photo: Tim Golder / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1517154868524-c6b5fbd62a1c?w=800&fit=crop": {
+    "credit": "Photo: Angel Silva / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1517976487492-5750f3195933?w=800&fit=crop": {
+    "credit": "Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1523059623039-a9ed027e7fad?w=800&fit=crop": {
+    "credit": "Photo: Photoholgic / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1523980145253-50327d891e0e?w=800&fit=crop": {
+    "credit": "Photo: Annie Spratt / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1527922891260-918d42a4efc8?w=800&fit=crop": {
+    "credit": "Photo: Aaron Greenwood / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1529439322271-42931c09bce1?w=800&fit=crop": {
+    "credit": "Photo: Nicolasintravel / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1540448051910-09cfadd5df61?w=800&fit=crop": {
+    "credit": "Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1542223616-740d5dff7f56?w=800&fit=crop": {
+    "credit": "Photo: Andrea Leopardi / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1542401886-65d6c61db217?w=800&fit=crop": {
+    "credit": "Photo: Wolfgang Hasselmann / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1543429776-2782fc8e1acd?w=800&fit=crop": {
+    "credit": "Photo: Heidi Kaden / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=800&fit=crop": {
+    "credit": "Photo: David Köhler / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1552931549-06dc73ec0d25?w=800&fit=crop": {
+    "credit": "Photo: Laurent Gence / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1555109307-f7d9da25c244?w=800&fit=crop": {
+    "credit": "Photo: Kit Suman / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1555425748-f780612e5634?w=800&fit=crop": {
+    "credit": "Photo: Hannah Reding / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1555993539-1732b0258235?w=800&fit=crop": {
+    "credit": "Photo: Spencer Davis / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1559424092-88b61cb7a6c2?w=800&fit=crop": {
+    "credit": "Photo: Asa Rodger / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1561577101-aa749bffbb70?w=800&fit=crop": {
+    "credit": "Photo: Christina Abken / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1563166796-befbbd534d1b?w=800&fit=crop": {
+    "credit": "Photo: Jaunt and Joy / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1564507592333-c60657eea523?w=800&fit=crop": {
+    "credit": "Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1576016770956-debb63d92058?w=800&fit=crop": {
+    "credit": "Photo: Calvin Craig / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1577706881850-bf7c7d8906a5?w=800&fit=crop": {
+    "credit": "Photo: __ drz __ / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1579606032821-4e6161c81bd3?w=800&fit=crop": {
+    "credit": "Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1583759604327-f9dcd23499d5?w=800&fit=crop": {
+    "credit": "Photo: Nick Fewings / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1584719763904-2799b453ba8d?w=800&fit=crop": {
+    "credit": "Photo: Mo Gabrail / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1587330979470-3595ac045ab0?w=800&fit=crop": {
+    "credit": "Photo: Florian Wehde / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1587595431973-160d0d94add1?w=800&fit=crop": {
+    "credit": "Photo: Eddie Kiszka / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1587634552378-199c247a85c5?w=800&fit=crop": {
+    "credit": "Photo: samuel hanna / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1587648415693-4a5362b2ce41?w=800&fit=crop": {
+    "credit": "Photo: Michael Fousert / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1588952917149-7ac721bbc1e0?w=800&fit=crop": {
+    "credit": "Photo: Jarek Skowron / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1589053739346-ed32227546a4?w=800&fit=crop": {
+    "credit": "Photo: De'Andre Bush / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1591081658714-f576fb7ea3ed?w=800&fit=crop": {
+    "credit": "Photo: Ivars Utināns / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1591828353335-197466da2a4e?w=800&fit=crop": {
+    "credit": "Photo: Mathias Reding / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1595538853083-dc3160ca6881?w=800&fit=crop": {
+    "credit": "Photo: Sean Kuriyan / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1595540089942-545def48cf3e?w=800&fit=crop": {
+    "credit": "Photo: ian kelsall / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1596627116790-af6f46dddbda?w=800&fit=crop": {
+    "credit": "Photo: Michele Bitetto / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1599283787923-51b965a58b05?w=800&fit=crop": {
+    "credit": "Photo: allPhoto Bangkok / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1599833975787-5c143f373c30?w=800&fit=crop": {
+    "credit": "Photo: K. Mitch Hodge / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1600478750228-8b894da7bc48?w=800&fit=crop": {
+    "credit": "Photo: Daniel Lloyd Blunk-Fernández / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1604506341132-5b3f43009c3e?w=800&fit=crop": {
+    "credit": "Photo: Eduardo Rodriguez / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1610655769765-be8a0dd9627a?w=800&fit=crop": {
+    "credit": "Photo: Fabio Fistarol / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1612698093158-e07ac200d44e?w=800&fit=crop": {
+    "credit": "Photo: Tom Podmore / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1614484564972-e37b65b5a573?w=800&fit=crop": {
+    "credit": "Photo: Ken Cheung / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1615811648503-479d06197ff3?w=800&fit=crop": {
+    "credit": "Photo: Brian Kairuz / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1617835594990-7cd5a9b5d153?w=800&fit=crop": {
+    "credit": "Photo: Daria Gordova / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1620417396507-9a57523d16a6?w=800&fit=crop": {
+    "credit": "Photo: WILLIAN REIS / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1623107061821-ee462b5c7ea5?w=800&fit=crop": {
+    "credit": "Photo: Wallace Bentt / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1624138784614-87fd1b6528f8?w=800&fit=crop": {
+    "credit": "Photo: Caleb / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1631646109206-4b5616964f84?w=800&fit=crop": {
+    "credit": "Photo: Stephan Bechert / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1632857997897-9418428d7368?w=800&fit=crop": {
+    "credit": "Photo: adriana macias / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1632938103263-4bf16652911d?w=800&fit=crop": {
+    "credit": "Photo: Alexey Fedotov / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1634600338568-670890ddae09?w=800&fit=crop": {
+    "credit": "Photo: Jeffrey Eisen / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1644761674961-90f3daefe74b?w=800&fit=crop": {
+    "credit": "Photo: Stephen Walker / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1650900426337-0f7c0e0f86ea?w=800&fit=crop": {
+    "credit": "Photo: Alex Pagliuca / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1650964827770-421afa7960ac?w=800&fit=crop": {
+    "credit": "Photo: Colin + Meg / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1669301038557-f84309ac1269?w=800&fit=crop": {
+    "credit": "Photo: Hongbin / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1671010496251-22eab06e3292?w=800&fit=crop": {
+    "credit": "Photo: Customerly / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1672391509386-a73ada294e32?w=800&fit=crop": {
+    "credit": "Photo: Kaydn Ito / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1677648729841-775fd81c1455?w=800&fit=crop": {
+    "credit": "Photo: Gabriel Tovar / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1683874350903-8151d987fef4?w=800&fit=crop": {
+    "credit": "Photo: Nabil Adham / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1684710160359-6fa6a38f71f9?w=800&fit=crop": {
+    "credit": "Photo: Heather Wang / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1695781857590-9c1ee8847a8a?w=800&fit=crop": {
+    "credit": "Photo: JR Ross / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1700126335966-c52858c476d7?w=800&fit=crop": {
+    "credit": "Photo: Tomasz Zielonka / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1700677866588-95226be09b39?w=800&fit=crop": {
+    "credit": "Photo: gustavo nacht / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1706957614198-8d2e5f0ed6ea?w=800&fit=crop": {
+    "credit": "Photo: Heidi Bruce / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1707826765406-73897936d4c9?w=800&fit=crop": {
+    "credit": "Photo: Tjerk van der Heijden / Unsplash",
+    "fit": "cover"
+  },
+  "https://images.unsplash.com/photo-1741628423337-7d84748b25de?w=800&fit=crop": {
+    "credit": "Photo: Meg von Haartman / Unsplash",
+    "fit": "cover"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/1/11/Norman_Rockwell_-_No_Swimming_-_Google_Art_Project.jpg": {
+    "file": "7271d9605714084f2f4c.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/1/14/Claude_Monet_-_Water_Lilies_-_Google_Art_Project.jpg": {
+    "file": "9a3c88c5d37b4e7d23d8.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/1/1b/GreatBarrierReef-EO.JPG": {
+    "file": "5be443e26559058b89a0.webp",
+    "credit": "Photo: NASA / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/2/25/Mark_Twain%2C_Brady-Handy_photo_portrait%2C_Feb_7%2C_1871%2C_cropped.jpg": {
+    "file": "824d99f700b9fd1648d4.webp",
+    "credit": "Photo: Mathew Brady / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/2/2b/Andy_Warhol_by_Jack_Mitchell.jpg": {
+    "file": "eeafb80a0d387e28c0cb.webp",
+    "credit": "Photo: Jack Mitchell / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/3/38/Norman_Rockwell_-_Boy_with_Baby_Carriage_-_Google_Art_Project.jpg": {
+    "file": "7360dd75de8b10dcedd9.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/3/38/Norman_Rockwell_-_Cousin_Reginald_Spells_Peloponnesus_%28Spelling_Bee%29_-_Google_Art_Project.jpg": {
+    "file": "9c78489d80d72b384e7b.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/3/3b/Niagara_watervallen_canada.jpg": {
+    "file": "1dc49857214aaba3bced.webp",
+    "credit": "Photo: Quistnix / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/4/49/%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg": {
+    "file": "81d50e174aac1148cd90.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/4/4c/Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project_%28454045%29.jpg": {
+    "file": "c123cf1b1864efc7bd56.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/4/4d/Napoleon_at_the_Great_St._Bernard_-_Jacques-Louis_David_-_Google_Cultural_Institute.jpg": {
+    "file": "fbd3488a5eb2f937cc81.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/5/59/Monet_-_Impression%2C_Sunrise.jpg": {
+    "file": "51c1de34838fe69c413a.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/5/5b/Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg": {
+    "file": "4a22aa012929b0cce3e7.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/5/5e/Michelangelo%27s_Piet%C3%A0_Saint_Peter%27s_Basilica_Vatican_City.jpg": {
+    "file": "b150c91e1dd2ba6c21af.webp",
+    "credit": "Photo: Jebulon / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/6/66/VanGogh-starry_night_ballance1.jpg": {
+    "file": "849682fc78b7ade52c6a.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/7/73/Norman_Rockwell_-_Hey_Fellers%2C_Come_On_In%21_-_Google_Art_Project.jpg": {
+    "file": "f5b649f82f80c9de27fc.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/9/94/The_Nightwatch_by_Rembrandt_-_Rijksmuseum.jpg": {
+    "file": "93e4d384c2490523fedd.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/9/98/Pablo_picasso_1.jpg": {
+    "file": "1da775b7fa11a1ff6b99.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/a/a2/Shakespeare.jpg": {
+    "file": "9a8d30c0f9aac0fb0f0f.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/a/a7/Eug%C3%A8ne_Delacroix_-_La_libert%C3%A9_guidant_le_peuple.jpg": {
+    "file": "bbf54730c390384d10ec.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/a/a9/Michelangelo%27s_David_-_right_view.jpg": {
+    "file": "a0779ddc33c4d7f7ac70.webp",
+    "credit": "Photo: Commonists / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/b/bb/Leonardo_da_Vinci_-_The_Last_Supper_high_res.jpg": {
+    "file": "0fb0277a0809e410beab.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/c/cc/Grant_Wood_-_American_Gothic_-_Google_Art_Project.jpg": {
+    "file": "f7a295412dad83411287.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/d/dd/Marcel_Duchamp%2C_1917%2C_Fountain%2C_photograph_by_Alfred_Stieglitz.jpg": {
+    "file": "dff41ad67445849dba7f.webp",
+    "credit": "Photo: Alfred Stieglitz / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg": {
+    "file": "2b9249e55ebb3dee5e64.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/e/ed/The_Roman_theatre_of_Guelma_02.jpg": {
+    "file": "59e3a02ff2ffa9663f1f.webp",
+    "credit": "Photo: Zahra Fetouhi / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/f/f2/Sandro_Botticelli_046.jpg": {
+    "file": "32ada58f2e4ced81f6ed.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/f/f4/The_Scream.jpg": {
+    "file": "9510eea21200a66affef.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Central_Park_New_York_City_New_York_23_cropped.jpg/960px-Central_Park_New_York_City_New_York_23_cropped.jpg": {
+    "file": "26f43ad8c96aded67557.webp",
+    "credit": "Photo: Jet Lowe / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/The_Pentagon_January_2008.jpg/960px-The_Pentagon_January_2008.jpg": {
+    "file": "651df69a1a62d0721337.webp",
+    "credit": "Photo: David B. Gleason / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Las_Vegas_Strip_panorama.jpg/960px-Las_Vegas_Strip_panorama.jpg": {
+    "file": "3f3716121b3e67dcdba7.webp",
+    "credit": "Photo: Matthew Field / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Dead_Sea_by_David_Shankbone.jpg/960px-Dead_Sea_by_David_Shankbone.jpg": {
+    "file": "fedb4a141f048a5a40ee.webp",
+    "credit": "Photo: David Shankbone / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Mont_Blanc_and_Dome_du_Gouter.jpg/960px-Mont_Blanc_and_Dome_du_Gouter.jpg": {
+    "file": "f49d5d42cc442978016e.webp",
+    "credit": "Photo: Tinelot Wittermans / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Alcatraz_Cellhouse.jpg/960px-Alcatraz_Cellhouse.jpg": {
+    "file": "fe53390b3693429cc3b6.webp",
+    "credit": "Photo: David Corby / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Tower_Bridge_London_Feb_2006.jpg/960px-Tower_Bridge_London_Feb_2006.jpg": {
+    "file": "b7d07337ea01201628c1.webp",
+    "credit": "Photo: Diliff / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/New_york_times_square-terabass.jpg/960px-New_york_times_square-terabass.jpg": {
+    "file": "ed7339758631916bd9fa.webp",
+    "credit": "Photo: Terabass / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Everest_kalapatthar_crop.jpg/960px-Everest_kalapatthar_crop.jpg": {
+    "file": "4011962840b70bc0393b.webp",
+    "credit": "Photo: Pavel Novak / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Berlinermauer.jpg/960px-Berlinermauer.jpg": {
+    "file": "5a4a28f02d4ec0a6320d.webp",
+    "credit": "Photo: Noir / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/GreatWall6.jpg/960px-GreatWall6.jpg": {
+    "file": "ba0dc58fa61ff3b871f3.webp",
+    "credit": "Photo: Craig Nagy / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/All_Gizah_Pyramids.jpg/960px-All_Gizah_Pyramids.jpg": {
+    "file": "63f14fda1fbaa6cd79d4.webp",
+    "credit": "Photo: Ricardo Liberato / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Vesuvius_from_plane.jpg/960px-Vesuvius_from_plane.jpg": {
+    "file": "b29fd51c4bf53abd6c92.webp",
+    "credit": "Photo: Pastorius / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Buckingham_Palace%2C_London_-_April_2009.jpg/960px-Buckingham_Palace%2C_London_-_April_2009.jpg": {
+    "file": "c303087a278e0476c631.webp",
+    "credit": "Photo: Diliff / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/London_Eye_Twilight_April_2006.jpg/960px-London_Eye_Twilight_April_2006.jpg": {
+    "file": "a7e801e8be64bc0c49d9.webp",
+    "credit": "Photo: Diliff / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Victoria_falls%2C_zambia.jpg/960px-Victoria_falls%2C_zambia.jpg": {
+    "file": "db6799b192c066510f1a.webp",
+    "credit": "Photo: Someone35 / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/St_Peter%27s_Square%2C_Vatican_City_-_April_2007.jpg/960px-St_Peter%27s_Square%2C_Vatican_City_-_April_2007.jpg": {
+    "file": "61b722ef64638099d5d4.webp",
+    "credit": "Photo: Diliff / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/USA_09847_Grand_Canyon_Luca_Galuzzi_2007.jpg/960px-USA_09847_Grand_Canyon_Luca_Galuzzi_2007.jpg": {
+    "file": "a2f7e9f6740fd72c9729.webp",
+    "credit": "Photo: Luca Galuzzi / Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/en/4/4c/Les_Demoiselles_d%27Avignon.jpg": {
+    "file": "cb073cb1587c74b05dce.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/en/6/6a/Pablo_Picasso%2C_1921%2C_Nous_autres_musiciens_%28Three_Musicians%29%2C_oil_on_canvas%2C_204.5_x_188.3_cm%2C_Philadelphia_Museum_of_Art.jpg": {
+    "file": "b26efe90986e6db2b95e.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  },
+  "https://upload.wikimedia.org/wikipedia/en/b/bc/Old_guitarist_chicago.jpg": {
+    "file": "7d36fd9a99a72777b9ca.webp",
+    "credit": "Wikimedia Commons",
+    "fit": "contain"
+  }
+}

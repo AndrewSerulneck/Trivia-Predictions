@@ -8,6 +8,7 @@ import {
   withTvDebugParams,
   withTvIntroSkipped,
 } from "@/lib/tvPerf";
+import { tvAppSystem } from "@/lib/tvApp";
 
 // docs/tv-app-smoothness-plan.md Phase 1: the perf readout and sound switch are diagnostics only.
 
@@ -85,5 +86,14 @@ describe("intro only when the TV app is opened (D4)", () => {
     expect(fireOs.match(/webView\.loadUrl\(/g)).toHaveLength(1);
     expect(fireOs).toContain("webView.loadUrl(target)");
     expect(fireOs).toContain("load(url)"); // reload() reopens the page instead of replaying it
+  });
+});
+
+// docs/tv-live-game-polish-plan.md Phase 1. The shortcut itself is driven in venue-screen-tv-menu.test.ts.
+describe("the readout's rows", () => {
+  it("say which system the TV app is on", () => {
+    expect(tvAppSystem("Mozilla/5.0 (Linux; Android 9; AFTMM; wv) Safari HightopChallengeTV/1.2.0")).toBe("Fire OS");
+    expect(tvAppSystem("Mozilla/5.0 (Linux; Kepler 2.0; AQVV01P; wv) Safari HightopChallengeTV/1.2.0")).toBe("Vega");
+    expect(tvAppSystem("Mozilla/5.0 (Linux; Android 9; AFTMM) Silk/130.0 Safari")).toBeNull();
   });
 });

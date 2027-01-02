@@ -70,6 +70,13 @@ it("shows the picked game on the Crowd Sourced channel only; anything that isn't
   expect(await ask("crowd-sourced", second.id, "v2")).toMatchObject({ shown: "idle" });
 });
 
+it("an answer asked for right after the schedule changed is never shared (docs/tv-live-game-polish-plan.md Phase 8)", async () => {
+  const cacheOf = async (query: string) =>
+    (await GET(new Request(`http://test/api/venue-screen/state?venueId=v1&view=auto${query}`))).headers.get("Cache-Control");
+  expect(await cacheOf("")).toBe("s-maxage=15, stale-while-revalidate=15");
+  expect(await cacheOf("&fresh=1")).toBe("no-store");
+});
+
 it("a failed read answers in plain words, never with the name of what failed, which the TV would show", async () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
   world.rpcOverride = (name) => (name === "crowd_sourced_tv_pick" ? { data: null, error: { message: "boom" } } : null);

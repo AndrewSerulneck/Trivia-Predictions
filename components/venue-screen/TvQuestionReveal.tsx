@@ -1,15 +1,19 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useMemo, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { useReducedMotionAfterHydration } from "@/components/venue-screen/fx/useReducedMotionAfterHydration";
+import { memo, useCallback, useState } from "react";
+import { motion, PresenceContext, useReducedMotion } from "framer-motion";
+import { enterFrom } from "@/components/venue-screen/fx/enter";
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
-import { EdgeGlow, LightStreak } from "@/components/venue-screen/fx/MomentOverlays";
+import { LightStreak } from "@/components/venue-screen/fx/MomentOverlays";
+import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { useFxMoment } from "@/components/venue-screen/fx/useFx";
+import { TvLastSecondsEdge } from "@/components/venue-screen/TvLastSecondsEdge";
+import { useTvSecondsLeft, type TvCountdown } from "@/components/venue-screen/useTvClock";
 import { SCREEN_COLORS, SCREEN_EASE as ease } from "@/lib/venueScreenBrand";
 import { questionType } from "@/lib/tvType";
 import { TvQuestionMedia } from "@/components/venue-screen/TvQuestionMedia";
+import { TV_APP_DOCK_STAGE } from "@/components/venue-screen/TvAppDock";
 import type { QuestionMedia } from "@/lib/questionMedia";
 
 /* ------------------------------------------------------------------ *
@@ -20,11 +24,12 @@ import type { QuestionMedia } from "@/lib/questionMedia";
  * reveal identity (question + round) changes, never on a same-question poll.
  * Authored via Claude Web UI (Prompt A), integrated into the venue screen.
  *
- * The countdown is derived PURELY from `nowMs`/`updatedAtMs` (both plain
- * numbers already ticking once a second in VenueScreenClient) rather than
- * calling `Date.now()` locally — this project's stricter hooks lint forbids
- * impure calls during render, so the interpolation reuses the parent's
- * existing clock instead of each panel running its own timer.
+ * Only the ring and the edge glow read the clock (`useTvSecondsLeft`), so a
+ * passing second never draws the question again.
+ *
+ * Kept light for TV sticks (docs/tv-live-game-polish-plan.md Phase 3): the
+ * question arrives as one block, and once it has, only the ring's lit part
+ * and the number change, once a second.
  * ------------------------------------------------------------------ */
 
 export type TvQuestionRevealProps = {
@@ -33,8 +38,6 @@ export type TvQuestionRevealProps = {
   roundNumber: number;
   totalRounds: number;
   secondsRemaining: number;
-  /** The parent's ticking clock (VenueScreenClient's `nowMs`). */
-  nowMs: number;
   /** Server timestamp the current state (incl. secondsRemaining) was computed at. */
   updatedAtMs: number;
   /** Stable id for the question. Falls back to the question text. */
@@ -64,7 +67,6 @@ export function TvQuestionReveal({
   roundNumber,
   totalRounds,
   secondsRemaining,
-  nowMs,
   updatedAtMs,
   questionId,
   totalSeconds,
@@ -72,7 +74,7 @@ export function TvQuestionReveal({
   media = null,
 }: TvQuestionRevealProps) {
   const reduceMotion = useReducedMotion();
-  const hideMotionOnly = useReducedMotionAfterHydration();
+  const still = Boolean(reduceMotion);
   const streak = useFxMoment(gameId ? `${gameId}:${roundNumber}` : null);
 
   /* Reveal identity. Changing this remounts the animated subtree, so the
@@ -80,33 +82,53 @@ export function TvQuestionReveal({
      identically to a prop change. No lifecycle assumptions anywhere. */
   const revealKey = `${questionId ?? question}::${roundNumber}::${media?.url ?? ""}`;
 
-  /* Countdown interpolated purely from props: how much wall-clock time has
-     passed since the server computed `secondsRemaining`, per the parent's
-     own ticking clock. No local timer, no impure calls during render. */
-  const elapsedSinceUpdate = Math.max(0, (nowMs - updatedAtMs) / 1000);
-  const live = Math.max(0, secondsRemaining - elapsedSinceUpdate);
+  // A picture that fails to load gives its room back to the text.
+  const [failedMedia, setFailedMedia] = useState<string | null>(null);
+  const onMediaFailed = useCallback(() => setFailedMedia(media?.url ?? null), [media?.url]);
+  const picture = media && failedMedia !== media.url ? media : null;
 
-  /* Timer length: explicit prop, else the first value seen for this reveal.
-     Adjusted during render (React's blessed pattern for "reset derived state
-     when a key changes") rather than a mutated ref, which this project's
-     stricter hooks lint forbids reading/writing during render. */
-  const [span, setSpan] = useState(() => ({
-    key: revealKey,
-    total: totalSeconds ?? Math.max(1, secondsRemaining),
-  }));
-  if (span.key !== revealKey) {
-    setSpan({ key: revealKey, total: totalSeconds ?? Math.max(1, secondsRemaining) });
-  }
-  const total = Math.max(totalSeconds ?? span.total, live, 1);
+  // Timer length: explicit prop, else the first value seen for this question. Kept here, not in the ring, which moves
+  // if the picture fails.
+  const [span, setSpan] = useState(() => ({ key: revealKey, total: Math.ceil(secondsRemaining) }));
+  if (span.key !== revealKey) setSpan({ key: revealKey, total: Math.ceil(secondsRemaining) });
 
-  const fraction = Math.min(1, live / total);
-  const active = Math.ceil(fraction * SEGMENTS);
-  const tone = urgency(live);
-  const shown = Math.ceil(live - 0.001);
+  const type = questionType(question.length, Boolean(picture));
 
-  const words = useMemo(() => question.trim().split(/\s+/), [question]);
-  const type = questionType(question.length, Boolean(media));
-  const perWord = Math.min(0.055, 1.5 / Math.max(words.length, 1));
+  const ring = (size: number) => (
+    <CountdownRing
+      size={size}
+      secondsRemaining={secondsRemaining}
+      updatedAtMs={updatedAtMs}
+      totalSeconds={totalSeconds ?? span.total}
+      still={still}
+    />
+  );
+
+  const pips = (
+    <motion.div
+      className="flex items-center"
+      style={{ gap: 14 }}
+      {...enterFrom({ y: 24 }, still)}
+      transition={{ duration: 0.6, ease, delay: 0.5 }}
+    >
+      {Array.from({ length: totalRounds }).map((_, i) => (
+        <span
+          key={i}
+          style={{
+            height: 8,
+            width: i + 1 === roundNumber ? 96 : 44,
+            borderRadius: 999,
+            background:
+              i + 1 === roundNumber
+                ? GRADIENT
+                : i + 1 < roundNumber
+                ? "rgba(34,211,238,0.42)"
+                : "rgba(148,163,184,0.18)",
+          }}
+        />
+      ))}
+    </motion.div>
+  );
 
   return (
     <div
@@ -123,260 +145,216 @@ export function TvQuestionReveal({
         }}
       />
 
-      {/* Moments: a light streak when the question appears; the stage edge breathes in the last 5 s. */}
+      {/* Moments: a light streak when the question appears; the stage edge lights up for the last 5 s. */}
       {streak ? <LightStreak color="rgba(103,232,249,0.55)" /> : null}
-      {live > 0 && live <= 5 ? <EdgeGlow color={tone.main} /> : null}
+      <TvLastSecondsEdge secondsRemaining={secondsRemaining} updatedAtMs={updatedAtMs} color={urgency(1).main} />
 
-      {/* Top accent bar + glow sweep */}
-      <div className="absolute inset-x-0 top-0" style={{ height: 10, background: GRADIENT }}>
-        {!hideMotionOnly && (
-          <motion.div
-            key={`sweep-${revealKey}`}
-            className="absolute bottom-0 top-0"
-            style={{
-              width: "34%",
-              background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.95), transparent)",
-              filter: "blur(1px)",
-            }}
-            initial={{ x: "-40%", opacity: 0 }}
-            animate={{ x: "300%", opacity: [0, 1, 1, 0] }}
-            transition={{ duration: 1.7, ease, delay: 0.1 }}
-          />
-        )}
-      </div>
+      {/* Top accent bar */}
+      <div className="absolute inset-x-0 top-0" style={{ height: 10, background: GRADIENT }} />
 
-      <AutoScaleToFit key={revealKey} className="relative flex flex-col" style={{ padding: "78px 96px 64px" }}>
-        {/* ---- Header: category chip, round counter, countdown ring ---- */}
-        <div className="flex items-start justify-between" style={{ gap: 64 }}>
-          <div className="flex flex-col" style={{ gap: 28 }}>
-            <motion.div
-              className="inline-flex items-center self-start"
-              style={{
-                gap: 20,
-                padding: "18px 40px 18px 30px",
-                borderRadius: 999,
-                background: "rgba(15,23,42,0.72)",
-                border: "1px solid rgba(34,211,238,0.35)",
-                boxShadow: "0 0 60px rgba(6,182,212,0.18)",
-                backdropFilter: "blur(6px)",
-              }}
-              initial={reduceMotion ? false : { opacity: 0, x: -70 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.62, ease }}
+      {/* Two columns with a picture: the words on the left; the ring, the picture and the corner QR on the right. The
+          bottom-right corner is the QR's (docs/tv-live-game-polish-plan.md G2), so nothing measured or scaled reaches it. */}
+      <div key={revealKey} className="flex h-full w-full">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1">
+            <AutoScaleToFit
+              contentKey={`${category}:${totalRounds}:${picture?.url ?? ""}`}
+              className="flex flex-col"
+              style={{ padding: picture ? `78px ${MEDIA_GAP}px 64px 96px` : "78px 96px 0" }}
             >
-              <span style={{ width: 14, height: 14, borderRadius: 999, background: GRADIENT }} />
-              <span
-                style={{
-                  fontSize: 34,
-                  fontWeight: 800,
-                  letterSpacing: "0.22em",
-                  textTransform: "uppercase",
-                  color: SCREEN_COLORS.cyan300,
-                }}
-              >
-                {category}
-              </span>
-            </motion.div>
+              {/* ---- Header: category chip, round counter, countdown ring ---- */}
+              <div className="flex items-start justify-between" style={{ gap: 64 }}>
+              <div className="flex flex-col" style={{ gap: 28 }}>
+                <motion.div
+                  className="inline-flex items-center self-start"
+                  style={{
+                    gap: 20,
+                    padding: "18px 40px 18px 30px",
+                    borderRadius: 999,
+                    background: "rgba(15,23,42,0.72)",
+                    border: "1px solid rgba(34,211,238,0.35)",
+                  }}
+                  {...enterFrom({ x: -70 }, still)}
+                  transition={{ duration: 0.62, ease }}
+                >
+                  <span style={{ width: 14, height: 14, borderRadius: 999, background: GRADIENT }} />
+                  <span
+                    style={{
+                      fontSize: 34,
+                      fontWeight: 800,
+                      letterSpacing: "0.22em",
+                      textTransform: "uppercase",
+                      color: SCREEN_COLORS.cyan300,
+                    }}
+                  >
+                    {category}
+                  </span>
+                </motion.div>
 
-            <motion.div
-              className="flex items-baseline"
-              style={{ gap: 18 }}
-              initial={reduceMotion ? false : { opacity: 0, x: -50 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.62, ease, delay: 0.1 }}
-            >
-              <span
-                style={{
-                  fontSize: 30,
-                  fontWeight: 700,
-                  letterSpacing: "0.3em",
-                  textTransform: "uppercase",
-                  color: "#94a3b8",
-                }}
-              >
-                Round
-              </span>
-              <span style={{ fontSize: 48, fontWeight: 900, lineHeight: 1 }}>{roundNumber}</span>
-              <span style={{ fontSize: 30, fontWeight: 700, color: "#94a3b8" }}>of {totalRounds}</span>
-            </motion.div>
+                <motion.div
+                  className="flex items-baseline"
+                  style={{ gap: 18 }}
+                  {...enterFrom({ x: -50 }, still)}
+                  transition={{ duration: 0.62, ease, delay: 0.1 }}
+                >
+                  <span
+                    style={{
+                      fontSize: 30,
+                      fontWeight: 700,
+                      letterSpacing: "0.3em",
+                      textTransform: "uppercase",
+                      color: "#94a3b8",
+                    }}
+                  >
+                    Round
+                  </span>
+                  <span style={{ fontSize: 48, fontWeight: 900, lineHeight: 1 }}>{roundNumber}</span>
+                  <span style={{ fontSize: 30, fontWeight: 700, color: "#94a3b8" }}>of {totalRounds}</span>
+                </motion.div>
+              </div>
+
+                {picture ? null : ring(RING_SIZE)}
+              </div>
+
+              {/* ---- Question ---- */}
+              <div className="mt-6 flex min-h-0 flex-1 items-center">
+                <motion.h1
+                  className="min-w-0 flex-1"
+                  style={{
+                    fontSize: type.size,
+                    lineHeight: type.leading,
+                    fontWeight: 900,
+                    letterSpacing: "-0.02em",
+                    textWrap: "balance" as CSSProperties["textWrap"],
+                  }}
+                  {...enterFrom({ y: 34 }, still)}
+                  transition={{ duration: 0.6, ease, delay: 0.3 }}
+                >
+                  {question}
+                </motion.h1>
+              </div>
+
+              {picture ? pips : null}
+            </AutoScaleToFit>
           </div>
-
-          <CountdownRing
-            active={active}
-            shown={shown}
-            tone={tone}
-            reduceMotion={!!reduceMotion}
-            revealKey={revealKey}
-            ease={ease}
-          />
+          {picture ? null : (
+            <div className="flex shrink-0 items-end" style={{ height: TV_APP_DOCK_STAGE.reach, padding: "0 96px 64px" }}>
+              {pips}
+            </div>
+          )}
         </div>
-
-        {/* ---- Question ---- */}
-        <div className="mt-6 flex min-h-0 flex-1 items-center" style={{ paddingRight: media ? 0 : 120 }}>
-          <motion.h1
-            className="min-w-0 flex-1"
-            style={{
-              fontSize: type.size,
-              lineHeight: type.leading,
-              fontWeight: 900,
-              letterSpacing: "-0.02em",
-              textWrap: "balance" as CSSProperties["textWrap"],
-            }}
-            initial={reduceMotion ? undefined : "hidden"}
-            animate={reduceMotion ? undefined : "show"}
-            variants={{ hidden: {}, show: { transition: { delayChildren: 0.34, staggerChildren: perWord } } }}
+        {picture ? (
+          <div
+            className="flex shrink-0 flex-col items-center"
+            style={{ width: PICTURE.width + TV_APP_DOCK_STAGE.right, paddingTop: 40, paddingRight: TV_APP_DOCK_STAGE.right, gap: 24 }}
           >
-            {words.map((w, i) => (
-              <motion.span
-                key={`${i}-${w}`}
-                className="inline-block"
-                style={{ marginRight: "0.32em" }}
-                variants={
-                  reduceMotion
-                    ? undefined
-                    : {
-                        hidden: { opacity: 0, y: 34, filter: "blur(10px)" },
-                        show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.5, ease } },
-                      }
-                }
-              >
-                {w}
-              </motion.span>
-            ))}
-          </motion.h1>
-          {media ? (
+            {ring(RING_SIZE_BESIDE_PICTURE)}
             <motion.div
-              className="shrink-0"
-              initial={reduceMotion ? false : { opacity: 0, x: 48 }}
-              animate={{ opacity: 1, x: 0 }}
+              {...enterFrom({ x: 48 }, still)}
               transition={{ duration: 0.6, ease, delay: 0.22 }}
             >
-              <TvQuestionMedia media={media} width={920} height={690} gap={72} />
+              <TvQuestionMedia media={picture} width={PICTURE.width} height={PICTURE.height} gap={0} onFailed={onMediaFailed} />
             </motion.div>
-          ) : null}
-        </div>
-
-        {/* ---- Round pips ---- */}
-        <motion.div
-          className="flex items-center"
-          style={{ gap: 14 }}
-          initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease, delay: 0.5 }}
-        >
-          {Array.from({ length: totalRounds }).map((_, i) => (
-            <span
-              key={i}
-              style={{
-                height: 8,
-                width: i + 1 === roundNumber ? 96 : 44,
-                borderRadius: 999,
-                background:
-                  i + 1 === roundNumber
-                    ? GRADIENT
-                    : i + 1 < roundNumber
-                    ? "rgba(34,211,238,0.42)"
-                    : "rgba(148,163,184,0.18)",
-              }}
-            />
-          ))}
-        </motion.div>
-      </AutoScaleToFit>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
 
 /* ------------------------------ ring ------------------------------ */
 
+const RING_SIZE = 300;
+const RING_SIZE_BESIDE_PICTURE = 200;
+/** The picture's frame, sized to sit between the ring and the corner QR. */
+const PICTURE = { width: 640, height: 480 } as const;
+/** Between the words and the picture. */
+const MEDIA_GAP = 72;
+const RING_OUTER = 132;
+const RING_INNER = 108;
+
+/** The first `count` of the ring's ticks, clockwise from the top, as one SVG path. */
+const ringTicks = (count: number): string =>
+  Array.from({ length: count }, (_, i) => {
+    const angle = (-90 + i * (360 / SEGMENTS)) * (Math.PI / 180);
+    const at = (r: number) =>
+      `${(RING_SIZE / 2 + r * Math.cos(angle)).toFixed(2)} ${(RING_SIZE / 2 + r * Math.sin(angle)).toFixed(2)}`;
+    return `M${at(RING_INNER)}L${at(RING_OUTER)}`;
+  }).join("");
+
+const ALL_TICKS = ringTicks(SEGMENTS);
+
+/** Two layers: every tick, dim, and the lit ones over it. The glow is the lit path drawn wide and faint, never a filter. */
+const RingTicks = memo(function RingTicks({ size, active, color, glow }: { size: number; active: number; color: string; glow: string }) {
+  const lit = ringTicks(active);
+  return (
+    <svg className="absolute inset-0 overflow-visible" width={size} height={size} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} strokeLinecap="round">
+      <path d={ALL_TICKS} stroke="rgba(148,163,184,0.15)" strokeWidth={9} />
+      <path d={lit} stroke={glow} strokeWidth={30} opacity={0.12} />
+      <path d={lit} stroke={glow} strokeWidth={19} opacity={0.2} />
+      <path d={lit} stroke={color} strokeWidth={9} />
+    </svg>
+  );
+});
+
 function CountdownRing({
-  active,
-  shown,
-  tone,
-  reduceMotion,
-  revealKey,
-  ease,
-}: {
-  active: number;
-  shown: number;
-  tone: { key: string; main: string; glow: string };
-  reduceMotion: boolean;
-  revealKey: string;
-  ease: readonly [number, number, number, number];
-}) {
-  const size = 300;
-  const c = size / 2;
-  const rOuter = 132;
-  const rInner = 108;
-  // Last 5 s: the ring beats like a pulse (transform only; reduced motion holds still).
-  const critical = tone.key === "critical" && !reduceMotion && shown > 0;
+  size,
+  secondsRemaining,
+  updatedAtMs,
+  totalSeconds,
+  still,
+}: TvCountdown & { size: number; totalSeconds: number; still: boolean }) {
+  const shown = useTvSecondsLeft({ secondsRemaining, updatedAtMs });
+  const active = Math.ceil(Math.min(1, shown / Math.max(totalSeconds, shown, 1)) * SEGMENTS);
+  const scale = size / RING_SIZE;
+  const tone = urgency(shown);
+  // Last 5 s: the number beats once a second, and nothing else in the ring moves. Reduced motion holds still.
+  const beats = tone.key === "critical" && !still && shown > 0;
 
   return (
     <motion.div
       className="relative shrink-0"
       style={{ width: size, height: size }}
-      initial={reduceMotion ? false : { opacity: 0, scale: 0.86 }}
-      animate={{ opacity: 1, scale: 1 }}
+      {...enterFrom({ scale: 0.86 }, still)}
       transition={{ duration: 0.66, ease, delay: 0.06 }}
     >
-      <motion.div
-        className="absolute inset-0"
-        animate={critical ? { scale: [1, 1.06, 1, 1.035, 1] } : { scale: 1 }}
-        transition={critical ? { duration: 1, repeat: Infinity, ease: "easeOut", times: [0, 0.12, 0.3, 0.42, 1] } : { duration: 0.2 }}
-      >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        {Array.from({ length: SEGMENTS }).map((_, i) => {
-          const a = (-90 + i * (360 / SEGMENTS)) * (Math.PI / 180);
-          const on = i < active;
-          return (
-            <line
-              key={i}
-              x1={c + rInner * Math.cos(a)}
-              y1={c + rInner * Math.sin(a)}
-              x2={c + rOuter * Math.cos(a)}
-              y2={c + rOuter * Math.sin(a)}
-              stroke={on ? tone.main : "rgba(148,163,184,0.15)"}
-              strokeWidth={9}
-              strokeLinecap="round"
-              style={{
-                filter: on ? `drop-shadow(0 0 10px ${tone.glow})` : "none",
-                transition: reduceMotion ? "none" : "stroke 320ms linear",
-              }}
-            />
-          );
-        })}
-      </svg>
-
+      <StillGlow color={`${tone.glow}2e`} inset={`${Math.round(44 * scale)}px`} />
+      <RingTicks size={size} active={active} color={tone.main} glow={tone.glow} />
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <motion.span
-          key={reduceMotion ? "static" : `${revealKey}-${shown}`}
-          initial={reduceMotion ? false : { scale: tone.key === "critical" ? 1.24 : 1.1, opacity: 0.75 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.32, ease }}
-          style={{
-            fontSize: 132,
-            fontWeight: 900,
-            lineHeight: 1,
-            color: tone.main,
-            fontVariantNumeric: "tabular-nums",
-            textShadow: `0 0 44px ${tone.glow}66`,
-          }}
-        >
-          {shown}
-        </motion.span>
-        <span
-          style={{
-            fontSize: 22,
-            fontWeight: 800,
-            letterSpacing: "0.34em",
-            textTransform: "uppercase",
-            color: "#94a3b8",
-            marginTop: 6,
-          }}
-        >
-          Seconds
-        </span>
+        {/* So the seconds beat on a TV opened in the middle of a question too (ScreenTransition's `initial={false}`). */}
+        <PresenceContext.Provider value={null}>
+          <motion.span
+            key={beats ? shown : "steady"}
+            initial={beats ? { opacity: 0.75, transform: "scale(1.24)" } : false}
+            animate={{ opacity: 1, transform: "scale(1)" }}
+            transition={{ duration: 0.32, ease }}
+            style={{
+              fontSize: Math.round(132 * scale),
+              fontWeight: 900,
+              lineHeight: 1,
+              color: tone.main,
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {shown}
+          </motion.span>
+        </PresenceContext.Provider>
+        {/* The small ring has no room for the word inside its ticks. */}
+        {size === RING_SIZE ? (
+          <span
+            style={{
+              fontSize: 22,
+              fontWeight: 800,
+              letterSpacing: "0.34em",
+              textTransform: "uppercase",
+              color: "#94a3b8",
+              marginTop: 6,
+            }}
+          >
+            Seconds
+          </span>
+        ) : null}
       </div>
-      </motion.div>
     </motion.div>
   );
 }

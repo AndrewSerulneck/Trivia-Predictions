@@ -129,6 +129,8 @@ const COUNTRY_REGIONS = {
 // region frame. Uses a tighter bbox while keeping recognizable context.
 const FRAME_OVERRIDES = {
   Luxembourg: [2.5, 47.4, 9.5, 51.6], // Belgium / E. France / W. Germany context
+  Canada: [-170, 22, -48, 76], // all of Canada, over the United States
+  Arizona: [-125, 25, -95, 43], // the whole Southwest, California to Texas
 };
 
 // US Census-style regions. bbox in lon/lat; members are state names.

@@ -1,0 +1,280 @@
+{
+  "date": "2027-01-02T03:31:58.290Z",
+  "runs": 3,
+  "cpuSlowdown": 6,
+  "viewport": "1920x1080",
+  "chromium": "149.0.7827.55",
+  "computer": "Apple M2 Max, 12 cores",
+  "scenes": {
+    "go-live": {
+      "measuredMs": 4000,
+      "fps": 109.1,
+      "slowFrames": 5,
+      "worstFrameMs": 42.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 11,
+      "styleRecalcs": 203
+    },
+    "question, nothing changing": {
+      "measuredMs": 5000,
+      "fps": 120,
+      "slowFrames": 0,
+      "worstFrameMs": 10.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 5,
+      "styleRecalcs": 5
+    },
+    "answer reveal": {
+      "measuredMs": 3000,
+      "fps": 66.5,
+      "slowFrames": 17,
+      "worstFrameMs": 41.8,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 9,
+      "styleRecalcs": 185
+    },
+    "round break": {
+      "measuredMs": 4000,
+      "fps": 106.8,
+      "slowFrames": 5,
+      "worstFrameMs": 33.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 5,
+      "styleRecalcs": 109
+    },
+    "question appearing": {
+      "measuredMs": 3000,
+      "fps": 98.7,
+      "slowFrames": 8,
+      "worstFrameMs": 41.1,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 9,
+      "styleRecalcs": 145
+    },
+    "picture question appearing": {
+      "measuredMs": 3000,
+      "fps": 108,
+      "slowFrames": 2,
+      "worstFrameMs": 26.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 9,
+      "styleRecalcs": 106
+    },
+    "question, last seconds": {
+      "measuredMs": 4000,
+      "fps": 109.8,
+      "slowFrames": 1,
+      "worstFrameMs": 33.3,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 4,
+      "styleRecalcs": 136
+    },
+    "final standings": {
+      "measuredMs": 4000,
+      "fps": 73.5,
+      "slowFrames": 15,
+      "worstFrameMs": 32.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 6,
+      "styleRecalcs": 213
+    },
+    "category blitz round": {
+      "measuredMs": 4000,
+      "fps": 78.5,
+      "slowFrames": 27,
+      "worstFrameMs": 50.8,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 13,
+      "styleRecalcs": 174
+    },
+    "category blitz results": {
+      "measuredMs": 4000,
+      "fps": 88.2,
+      "slowFrames": 8,
+      "worstFrameMs": 33.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 9,
+      "styleRecalcs": 109
+    },
+    "category blitz, last seconds": {
+      "measuredMs": 4000,
+      "fps": 104.9,
+      "slowFrames": 4,
+      "worstFrameMs": 34.5,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 4,
+      "styleRecalcs": 137
+    },
+    "snatchphrase puzzle": {
+      "measuredMs": 5000,
+      "fps": 119.4,
+      "slowFrames": 0,
+      "worstFrameMs": 24.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 5,
+      "styleRecalcs": 42
+    },
+    "snatchphrase solved": {
+      "measuredMs": 4000,
+      "fps": 97.5,
+      "slowFrames": 0,
+      "worstFrameMs": 18.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 11,
+      "styleRecalcs": 71
+    },
+    "crowd sourced lobby": {
+      "measuredMs": 5000,
+      "fps": 120,
+      "slowFrames": 0,
+      "worstFrameMs": 10.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 4,
+      "styleRecalcs": 76
+    },
+    "crowd sourced round intro": {
+      "measuredMs": 4000,
+      "fps": 105.2,
+      "slowFrames": 6,
+      "worstFrameMs": 41.5,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 2,
+      "styleRecalcs": 91
+    },
+    "crowd sourced turn, nothing changing": {
+      "measuredMs": 5000,
+      "fps": 120,
+      "slowFrames": 0,
+      "worstFrameMs": 10.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 5,
+      "styleRecalcs": 5
+    },
+    "crowd sourced turn, last seconds": {
+      "measuredMs": 4000,
+      "fps": 120,
+      "slowFrames": 0,
+      "worstFrameMs": 10.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 4,
+      "styleRecalcs": 4
+    },
+    "crowd sourced answer found": {
+      "measuredMs": 4000,
+      "fps": 91,
+      "slowFrames": 2,
+      "worstFrameMs": 33.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 6,
+      "styleRecalcs": 311
+    },
+    "crowd sourced pot paid": {
+      "measuredMs": 5000,
+      "fps": 110.2,
+      "slowFrames": 1,
+      "worstFrameMs": 26.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 9,
+      "styleRecalcs": 430
+    },
+    "crowd sourced halftime": {
+      "measuredMs": 4000,
+      "fps": 108.3,
+      "slowFrames": 5,
+      "worstFrameMs": 33.3,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 3,
+      "styleRecalcs": 291
+    },
+    "crowd sourced closing time": {
+      "measuredMs": 4000,
+      "fps": 112.8,
+      "slowFrames": 0,
+      "worstFrameMs": 18.3,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 4,
+      "styleRecalcs": 108
+    },
+    "crowd sourced closing reveal": {
+      "measuredMs": 5000,
+      "fps": 119.8,
+      "slowFrames": 0,
+      "worstFrameMs": 16.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 4,
+      "styleRecalcs": 455
+    },
+    "crowd sourced winner": {
+      "measuredMs": 5000,
+      "fps": 102.4,
+      "slowFrames": 2,
+      "worstFrameMs": 42,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 4,
+      "styleRecalcs": 385
+    },
+    "idle pick 'em": {
+      "measuredMs": 2400,
+      "fps": 120,
+      "slowFrames": 0,
+      "worstFrameMs": 10.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 0,
+      "styleRecalcs": 289
+    },
+    "idle pick 'em, a score": {
+      "measuredMs": 6000,
+      "fps": 120,
+      "slowFrames": 0,
+      "worstFrameMs": 10.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 2,
+      "styleRecalcs": 721
+    },
+    "idle get the app": {
+      "measuredMs": 5000,
+      "fps": 67.5,
+      "slowFrames": 14,
+      "worstFrameMs": 27,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 0,
+      "styleRecalcs": 339
+    },
+    "idle crowd sourced": {
+      "measuredMs": 6400,
+      "fps": 120,
+      "slowFrames": 0,
+      "worstFrameMs": 10.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 0,
+      "styleRecalcs": 769
+    }
+  }
+}

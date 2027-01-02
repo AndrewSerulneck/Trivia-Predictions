@@ -37,16 +37,21 @@ const Popular = ({ on }: { on: boolean }) => (
   </>
 );
 
+const lamp = (i: number): string => `M${30 + i * 66} 10h14l22 62h-58z`;
+
 const Misses = ({ on }: { on: boolean }) => (
   <>
     {[0, 1, 2].map((i) => (
-      <motion.path
-        key={`${i}:${on}`}
-        d={`M${30 + i * 66} 10h14l22 62h-58z`}
-        initial={{ fill: C.cream }}
-        animate={{ fill: on ? "#3b2a36" : C.cream }}
-        transition={{ delay: 0.3 + i * 0.45, duration: 0.15 }}
-      />
+      <g key={`${i}:${on}`}>
+        <path d={lamp(i)} fill="#3b2a36" />
+        <motion.path
+          d={lamp(i)}
+          fill={C.cream}
+          initial={{ opacity: 1 }}
+          animate={{ opacity: on ? 0 : 1 }}
+          transition={{ delay: 0.3 + i * 0.45, duration: 0.15 }}
+        />
+      </g>
     ))}
     <motion.path
       key={`team:${on}`}

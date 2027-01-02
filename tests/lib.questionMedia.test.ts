@@ -32,6 +32,16 @@ describe("toQuestionMedia", () => {
     expect(toQuestionMedia("/maps/x.svg", "Someone")?.credit).toBe("Someone");
   });
 
+  it("an explicit fit wins: a small copy's name says nothing about what it shows", () => {
+    expect(toQuestionMedia("/question-media/0f.webp", "Wikimedia Commons", "contain")).toEqual({
+      kind: "image",
+      url: "/question-media/0f.webp",
+      credit: "Wikimedia Commons",
+      fit: "contain",
+    });
+    expect(toQuestionMedia("/question-media/0f.webp", null, "cover")).toMatchObject({ credit: null, fit: "cover" });
+  });
+
   it("a GIF is an image; mp4/webm/mov are video, even with a query string", () => {
     expect(toQuestionMedia("https://cdn.example.com/clip.gif")?.kind).toBe("image");
     expect(toQuestionMedia("https://cdn.example.com/clip.mp4?v=2")?.kind).toBe("video");

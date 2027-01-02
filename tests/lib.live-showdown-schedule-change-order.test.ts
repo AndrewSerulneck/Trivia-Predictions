@@ -111,6 +111,7 @@ vi.mock("@/lib/rewardGameSlotCascade", async (importOriginal) => {
 
 import { readFileSync } from "fs";
 import { join } from "path";
+import { broadcastLiveTrivia } from "@/lib/liveTriviaBroadcast";
 
 import {
   deleteAdminLiveShowdownSchedule,
@@ -338,6 +339,33 @@ describe("R7: edits that move no game, and a rounds change that can't build its 
     expect(updateFn).not.toContain("legacy");
     // One set of cascade inputs, computed once, for the settle and the cascade.
     expect(updateFn.match(/editCascadeInputs\(/g)).toHaveLength(1);
+  });
+});
+
+// The TV and the phones listen for it (docs/tv-live-game-polish-plan.md Phase 8).
+describe("every change tells the venue", () => {
+  const told = () => vi.mocked(broadcastLiveTrivia).mock.calls.map(([venueId, event]) => `${event} ${venueId}`).sort();
+  beforeEach(() => vi.mocked(broadcastLiveTrivia).mockClear());
+
+  it("an edit, a rename and a delete", async () => {
+    await edit("venue-1", { startTime: "19:00" });
+    await edit("venue-1", { title: "Renamed Trivia", recurringDays: ["tue"] });
+    await deleteAdminLiveShowdownSchedule("sched-1");
+    expect(told()).toEqual(Array(3).fill("schedule_updated venue-1"));
+  });
+
+  it("a move tells the venue it left too", async () => {
+    await edit("venue-2");
+    expect(told()).toEqual(["schedule_updated venue-1", "schedule_updated venue-2"]);
+  });
+
+  it("no function that writes a schedule leaves the message out", () => {
+    const source = readFileSync(join(process.cwd(), "lib/liveShowdownAdmin.ts"), "utf8");
+    const writers = source
+      .split(/\n(?=export (?:async )?(?:function|const) )/)
+      .filter((part) => /from\("trivia_schedules"\)\s*\.(insert|update|delete)\(/.test(part));
+    expect(writers).toHaveLength(4);
+    for (const part of writers) expect(part, part.slice(0, 80)).toContain('"schedule_updated"');
   });
 });
 

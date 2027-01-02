@@ -80,7 +80,7 @@ type BrandStageProps = {
   paused?: boolean;
 };
 
-// Memoized: the display re-renders every second for its clocks; the stage only when its colours or `paused` change.
+// Memoized: the display re-renders with every answer from the server; the stage only when its colours or `paused` change.
 export const BrandStage = memo(function BrandStage({ ambientA, ambientB, paused = false }: BrandStageProps) {
   const reduceMotion = useReducedMotion();
   const tier = useFxTier();

@@ -33,10 +33,20 @@ import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, typ
  *
  * Mount it on a panel's own content element, not around a framer-motion
  * animated node — a wrapper transform composes with the node's own keyframes.
+ *
+ * When it measures (docs/tv-live-game-polish-plan.md Phase 4): on mount, when
+ * `contentKey` changes, when the slot or a child of the content changes size,
+ * and when a font arrives.
+ * It used to measure on every render, twice a second, and each one made the TV
+ * lay the whole panel out again. So nothing puts a wrong measurement right half
+ * a second later any more, and entrances are left out of it: everything is
+ * measured where it will end up, not where it starts from.
  * ------------------------------------------------------------------ */
 
 type AutoScaleToFitProps = {
   children: ReactNode;
+  /** Everything in the content that can change its size, in one string. Never the countdown. */
+  contentKey: string;
   /** Applied to the scaled content element — i.e. the classes the panel would otherwise put on its own content div. */
   className?: string;
   /** Ditto for inline style (padding, colors). Size and transform are owned by this component. */
@@ -57,7 +67,7 @@ const isSameFit = (a: Fit, b: Fit) =>
   Math.abs(a.offsetX - b.offsetX) < 0.5 &&
   Math.abs(a.offsetY - b.offsetY) < 0.5;
 
-export function AutoScaleToFit({ children, className, style }: AutoScaleToFitProps) {
+export function AutoScaleToFit({ children, contentKey, className, style }: AutoScaleToFitProps) {
   const slotRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [fit, setFit] = useState<Fit>(IDENTITY);
@@ -82,26 +92,31 @@ export function AutoScaleToFit({ children, className, style }: AutoScaleToFitPro
     // scrollable overflow region is computed from TRANSFORMED boxes — leaving
     // the previous scale on would feed the measurement back into itself. This
     // all happens inside a layout effect, so nothing is ever painted untransformed.
+    // `data-measuring` does the same for everything inside, mid-entrance or not
+    // (an `!important` rule beats a running animation without stopping it).
     const previousTransform = content.style.transform;
     content.style.transform = "none";
+    content.setAttribute("data-measuring", "");
     let measuredWidth = slot.scrollWidth;
     let measuredHeight = slot.scrollHeight;
     // `scrollWidth`/`scrollHeight` deliberately exclude the content element's
     // own end padding, so a panel silently eats its bottom/right padding before
     // any overflow is reported. Walk the in-flow children too and add the
     // padding back, so the panel keeps the breathing room it was authored with.
-    const slotRect = slot.getBoundingClientRect();
+    // Offsets, not client rects: those come back in the TV's own pixels, after
+    // ViewportFitCanvas has scaled the canvas.
     const contentStyle = getComputedStyle(content);
     const paddingRight = parseFloat(contentStyle.paddingRight) || 0;
     const paddingBottom = parseFloat(contentStyle.paddingBottom) || 0;
     for (const child of content.children) {
+      if (!(child instanceof HTMLElement)) continue;
       const position = getComputedStyle(child).position;
       if (position === "absolute" || position === "fixed") continue;
-      const rect = child.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) continue;
-      measuredWidth = Math.max(measuredWidth, rect.right - slotRect.left + paddingRight);
-      measuredHeight = Math.max(measuredHeight, rect.bottom - slotRect.top + paddingBottom);
+      if (child.offsetWidth <= 0 || child.offsetHeight <= 0) continue;
+      measuredWidth = Math.max(measuredWidth, child.offsetLeft + child.offsetWidth + paddingRight);
+      measuredHeight = Math.max(measuredHeight, child.offsetTop + child.offsetHeight + paddingBottom);
     }
+    content.removeAttribute("data-measuring");
     content.style.transform = previousTransform;
 
     const naturalWidth =
@@ -121,21 +136,23 @@ export function AutoScaleToFit({ children, className, style }: AutoScaleToFitPro
     setFit((current) => (isSameFit(current, next) ? current : next));
   }, []);
 
-  // Deliberately no dependency array: the venue screen re-renders on its
-  // once-a-second clock tick and on every poll, so any content change is
-  // re-measured within a second without needing a MutationObserver over a
-  // subtree that framer-motion is constantly writing to.
-  useLayoutEffect(measure);
+  useLayoutEffect(measure, [contentKey, measure]);
 
-  // Not the primary trigger (the slot is a fixed 100%x100% and so never
-  // resizes on content change) — this is here for the one thing the render
-  // tick can't see: the slot itself changing size.
+  // What `contentKey` can't say: the slot changing size, a row that leaves the layout only once it has faded out (the
+  // content's own children change size then), and a font arriving after the text was measured.
   useLayoutEffect(() => {
     const slot = slotRef.current;
-    if (!slot || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => measure());
+    const content = contentRef.current;
+    if (!slot || !content || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
     observer.observe(slot);
+    for (const child of content.children) observer.observe(child);
     return () => observer.disconnect();
+  }, [contentKey, measure]);
+  useLayoutEffect(() => {
+    const fonts = document.fonts;
+    fonts?.addEventListener?.("loadingdone", measure);
+    return () => fonts?.removeEventListener?.("loadingdone", measure);
   }, [measure]);
 
   const isScaled = fit.scale < 1;
@@ -148,7 +165,7 @@ export function AutoScaleToFit({ children, className, style }: AutoScaleToFitPro
         // (and the Phase 3 regression guard) — it needs to tell "fits at
         // scale 1" apart from "overflows and wasn't scaled".
         data-auto-scale-to-fit={fit.scale}
-        className={className}
+        className={`relative [&[data-measuring]_*:not([data-fit-keep])]:!transform-none ${className ?? ""}`}
         style={{
           ...style,
           width: "100%",

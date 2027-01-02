@@ -101,21 +101,22 @@ export const TvTicker = ({ segments, nextLiveTriviaStartsAt, nowMs }: TvTickerPr
         {anyLive ? "LIVE" : "TODAY"}
       </div>
       <div style={{ flex: 1, overflow: "hidden", whiteSpace: "nowrap", minWidth: 0 }}>
-        <AnimatePresence initial={false} mode="wait">
+        {/* No `initial={false}`: it would hold the first track of the night still, at the end of its loop. */}
+        <AnimatePresence mode="wait">
           <motion.div
             key={trackKey}
             data-testid="tv-ticker-track"
             className="will-change-transform"
             style={{ display: "inline-block" }}
             initial={reduceMotion ? false : { opacity: 0 }}
-            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, x: ["0%", "-50%"] }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transform: ["translateX(0%)", "translateX(-50%)"] }}
             exit={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
             transition={
               reduceMotion
                 ? { duration: 0 }
                 : {
                     opacity: { duration: 0.4 },
-                    x: { duration: tickerLoopSeconds(segments.length), repeat: Infinity, ease: "linear" },
+                    transform: { duration: tickerLoopSeconds(segments.length), repeat: Infinity, ease: "linear" },
                   }
             }
           >

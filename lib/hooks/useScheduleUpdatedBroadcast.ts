@@ -9,22 +9,35 @@ import { supabase } from "@/lib/supabase";
  * liveTriviaBroadcast.ts — both fire a "schedule_updated" broadcast on save),
  * instead of waiting out that screen's own fallback poll interval. `channelName`
  * null/undefined disables the subscription (e.g. no venue resolved yet).
+ * `onStatus` hears true once messages will arrive, and false when the connection is lost; the client library reconnects
+ * by itself. Keep both callbacks stable: a new one subscribes again.
  */
-export function useScheduleUpdatedBroadcast(channelName: string | null | undefined, onUpdate: () => void): void {
+export function useScheduleUpdatedBroadcast(
+  channelName: string | null | undefined,
+  onUpdate: () => void,
+  onStatus?: (connected: boolean) => void,
+): void {
   useEffect(() => {
     if (!channelName || !supabase) return;
     const client = supabase;
-    const channel = client
-      .channel(channelName)
-      .on("broadcast", { event: "schedule_updated" }, () => {
-        onUpdate();
-      })
-      .subscribe();
+    let active = true;
+    const channel = client.channel(channelName).on("broadcast", { event: "schedule_updated" }, () => {
+      if (active) onUpdate();
+    });
+    try {
+      channel.subscribe((status) => {
+        if (active) onStatus?.(status === "SUBSCRIBED");
+      });
+    } catch (error) {
+      // No websocket here. The screen's own poll carries on.
+      console.error("[ScheduleUpdated] can't listen", error);
+    }
 
     return () => {
+      active = false;
       void client.removeChannel(channel);
     };
-  }, [channelName, onUpdate]);
+  }, [channelName, onStatus, onUpdate]);
 }
 
 /**

@@ -288,10 +288,10 @@ Q3 → yes, small, only if known. Q4 → no domain yet.
   display code); a connection grants a venue id only (`docs/fire-tv-app-plan.md` D2, D9, Phase 3, 2026-11-22).
 - Idle is the carousel (`docs/fire-tv-app-plan.md` D20, Phase 11): Next Live Trivia, Pick 'Em board, All-Time Leaderboard,
   Prizes, Get the app; 15 s each; slides with nothing to show skip themselves. The ticker (D15) shows only on the carousel,
-  never on a Live Trivia or Category Blitz screen. The corner "Get the app" QR (D16, `TvAppDock`) shows on carousel slides
-  1–4, the pre-game (its step 1), the Live Trivia round break and final standings, and every Snatchphrase screen
-  (`docs/snatchphrase-plan.md` Phase 4.2); never on a Live Trivia question or reveal, a
-  Category Blitz round or the Connect screen. It never moves, is never covered, and the stage twinkles stay off every screen
+  never on a Live Trivia or Category Blitz screen. The corner QR (`TvAppDock`, "Scan to play" / "App or browser") shows on carousel slides
+  without a code of their own and on every game screen, questions, reveals and rounds included
+  (`lib/venueScreenQr.ts`; `docs/tv-live-game-polish-plan.md` G2–G4, 2027-01-01). The pre-game and waiting screens carry it
+  as their step 1; the Connect screen never. It never moves, is never covered, and the stage twinkles stay off every screen
   that carries it. Every display screen says "Hightop Challenge" in full, never "Hightop" alone. Rules in `lib/tvCarousel.ts`.
   A slide keeps its 15 s when the slide set changes (`nextCarouselSlide`); the corner QR waits for the "Get the app" slide to finish
   fading out (never two QRs); effects that fall over the screen end above the dock (`appDockClearArea`); the score flash queues

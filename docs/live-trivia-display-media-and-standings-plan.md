@@ -72,6 +72,8 @@ Phases 1–4 were built in one session (2026-11-20); one handoff note covers the
   state when they mount (`checkImage` / `startMutedLoop` in `TvQuestionMedia`; `complete`/`readyState` in
   `QuestionImage`). Never rely on `onError`/`onLoad` alone for question media.
 - Question media is never clickable, draggable or long-pressable, on any screen.
+- Live Trivia pictures are served as small copies from `/question-media/` (`lib/questionPictures.ts`); their credit and fit
+  come from the manifest, not the link. Rules: `docs/tv-live-game-polish-plan.md` §Standing rules.
 - Video plays muted and looping on both TV and phones (D3); never with controls.
 - The answer reveal never promises standings unless the next screen shows them (`revealNextLabel` in
   `lib/liveTriviaShared.ts`).

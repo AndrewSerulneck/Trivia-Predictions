@@ -100,6 +100,7 @@ const activeLive = () =>
     currentRound: 1,
     activePhase: "answering",
     secondsRemaining: 30,
+    phaseEndsInMs: 30_000,
     activeQuestion: null,
     revealedAnswer: null,
     isFinalResultsWindow: false,

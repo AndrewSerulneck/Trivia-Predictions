@@ -87,7 +87,7 @@ export const QuestionScreen = ({
       <div key="question" ref={space} className="flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto">
         {picture ? (
           <div className={`flex flex-1 flex-col ${compact ? "min-h-[40px]" : "max-h-[280px] min-h-[64px]"}`}>
-            <QuestionImage src={picture} fill={compact ? "bare" : "credited"} />
+            <QuestionImage src={picture} credit={question?.imageCredit} fit={question?.imageFit} fill={compact ? "bare" : "credited"} />
           </div>
         ) : null}
         <div ref={words} className={`w-full shrink-0 ${picture ? "mt-[8px]" : "my-auto"}`}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
+import { enterFrom } from "@/components/venue-screen/fx/enter";
 import { CountUp } from "@/components/venue-screen/fx/CountUp";
 import { SQUARES_MOMENT_LABELS } from "@/lib/squaresView";
 import { cellOf, type SquaresMoment } from "@/lib/squares";
@@ -117,8 +118,7 @@ export function SquaresTvScreen({ state, accent }: SquaresTvScreenProps) {
             <motion.div
               key={moment.moment}
               className="flex items-center justify-between gap-6 rounded-2xl bg-white/[0.06] px-8 py-4"
-              initial={reduceMotion ? false : { opacity: 0, x: 40 }}
-              animate={{ opacity: 1, x: 0 }}
+              {...enterFrom({ x: 40 }, Boolean(reduceMotion))}
               transition={{ duration: 0.5, ease: SCREEN_EASE, delay: 0.25 + index * 0.1 }}
             >
               <p className="text-4xl font-black text-white">{SQUARES_MOMENT_LABELS[moment.moment]}</p>

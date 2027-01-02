@@ -39,9 +39,17 @@ const pathOf = (url: string): string => {
   }
 };
 
+/**
+ * Unsplash photos stay linked: its API rules ask for their own address, not a copy of ours. They are already small
+ * (800 wide) and their names say nothing (docs/tv-live-game-polish-plan.md Phase 2).
+ */
+export const mustStayLinked = (url: string): boolean => /^https?:\/\/([\w-]+\.)?unsplash\.com\//i.test(url);
+
 export const toQuestionMedia = (
   rawUrl: string | null | undefined,
   credit?: string | null,
+  /** Set for our small copies, whose names say nothing about what they show (lib/questionPictures.ts). */
+  fit?: QuestionMedia["fit"],
 ): QuestionMedia | null => {
   const trimmed = String(rawUrl ?? "").trim();
   if (!trimmed) return null;
@@ -57,6 +65,6 @@ export const toQuestionMedia = (
     kind: VIDEO_EXTENSION.test(path) ? "video" : "image",
     url,
     credit: explicitCredit || (isLocalMap ? MAPS_CREDIT : isWikimedia ? WIKIMEDIA_CREDIT : null),
-    fit: isLocalMap || isWikimedia ? "contain" : "cover",
+    fit: fit ?? (isLocalMap || isWikimedia ? "contain" : "cover"),
   };
 };

@@ -90,7 +90,7 @@ function makeState(
 }
 
 describe("venue screen reliability helpers", () => {
-  it("uses fast polling for active rounds and slower polling for idle/intermission states", () => {
+  it("asks when a round's screen is due to change, and slowly in between", () => {
     const liveQuestion = makeState("live-trivia") as Extract<VenueScreenState, { mode: "live-trivia" }>;
     const liveIntermission = {
       ...liveQuestion,
@@ -102,11 +102,42 @@ describe("venue screen reliability helpers", () => {
       categoryBlitz: { ...blitzRound.categoryBlitz, phase: "results" as const },
     };
 
-    expect(getVenueScreenPollIntervalMs(liveQuestion)).toBe(1_000);
-    expect(getVenueScreenPollIntervalMs(liveIntermission)).toBe(4_000);
-    expect(getVenueScreenPollIntervalMs(blitzRound)).toBe(1_000);
+    // 30 s left on the questions, 45 s on the round.
+    const at = (ms: number) => ({ nowMs: nowMs + ms });
+    for (const state of [liveQuestion, liveIntermission]) {
+      expect(getVenueScreenPollIntervalMs(state)).toBe(10_000);
+      // Near the end the safety poll is skipped: an answer on its way would be in the way.
+      expect(getVenueScreenPollIntervalMs(state, at(18_001))).toBe(12_149);
+      expect(getVenueScreenPollIntervalMs(state, at(29_900))).toBe(250);
+      // Due, and the server hasn't moved on.
+      expect(getVenueScreenPollIntervalMs(state, at(30_000))).toBe(1_000);
+      expect(getVenueScreenPollIntervalMs(state, at(90_000))).toBe(1_000);
+    }
+    expect(getVenueScreenPollIntervalMs(blitzRound)).toBe(10_000);
+    expect(getVenueScreenPollIntervalMs(blitzRound, at(44_000))).toBe(1_150);
     expect(getVenueScreenPollIntervalMs(blitzResults)).toBe(4_000);
+    expect(getVenueScreenPollIntervalMs(blitzResults, at(44_000))).toBe(1_150);
+    expect(getVenueScreenPollIntervalMs(blitzResults, at(45_000))).toBe(1_000);
+    // A session with no round yet has no time to count from.
+    expect(getVenueScreenPollIntervalMs({ ...blitzResults, categoryBlitz: { ...blitzResults.categoryBlitz, roundId: null, secondsRemaining: 0 } })).toBe(4_000);
+    const final = { ...liveQuestion, liveTrivia: { ...liveQuestion.liveTrivia, phase: "final" as const } };
+    expect(getVenueScreenPollIntervalMs(final)).toBe(4_000);
     expect(getVenueScreenPollIntervalMs(makeState("idle"))).toBe(20_000);
+  });
+
+  it("asks each second for a question or an answer that isn't there yet", () => {
+    const question = makeState("live-trivia") as Extract<VenueScreenState, { mode: "live-trivia" }>;
+    const live = (patch: Partial<typeof question.liveTrivia>) => ({ ...question, liveTrivia: { ...question.liveTrivia, ...patch } });
+    expect(getVenueScreenPollIntervalMs(live({ question: null }))).toBe(1_000);
+    expect(getVenueScreenPollIntervalMs(live({ phase: "reveal", correctAnswer: null }))).toBe(1_000);
+    expect(getVenueScreenPollIntervalMs(live({ phase: "reveal", correctAnswer: "Paris" }))).toBe(10_000);
+  });
+
+  it("never sleeps through a change after a failure, and retries at once when it is due", () => {
+    expect(getVenueScreenRetryDelayMs(1, 0)).toBe(150);
+    expect(getVenueScreenRetryDelayMs(2, 0)).toBe(2_000);
+    expect(getVenueScreenRetryDelayMs(8, 3_000)).toBe(3_150);
+    expect(getVenueScreenRetryDelayMs(1, 30_000)).toBe(1_000);
   });
 
   it("caps transient failure retry backoff", () => {

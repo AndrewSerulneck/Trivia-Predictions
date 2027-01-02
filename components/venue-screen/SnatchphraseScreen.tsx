@@ -6,7 +6,6 @@ import { appDockClearArea } from "@/components/venue-screen/TvAppDock";
 import { TvSnatchphraseBoard } from "@/components/venue-screen/TvSnatchphraseBoard";
 import { OneShotShine } from "@/components/venue-screen/fx/MomentOverlays";
 import { useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
-import { useReducedMotionAfterHydration } from "@/components/venue-screen/fx/useReducedMotionAfterHydration";
 import { secondsUntil } from "@/lib/snatchphraseLive";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { getPodiumAccent, SCREEN_COLORS, withAlpha } from "@/lib/venueScreenBrand";
@@ -46,15 +45,13 @@ const LENGTH = 2 * Math.PI * RADIUS;
 const NextLetter = ({ dueAtMs, serverNowMs, intervalMs }: { dueAtMs: number; serverNowMs: number; intervalMs: number }) => {
   const total = Math.max(1, Math.round(intervalMs / 1_000));
   const left = Math.min(total, useTvSecondsUntil(dueAtMs, serverNowMs));
-  const still = useReducedMotionAfterHydration();
   return (
     <div className="flex items-center gap-10" data-testid="tv-snatchphrase-ring">
       <div className="relative flex size-52 items-center justify-center">
         <svg aria-hidden viewBox="0 0 200 200" className="absolute inset-0 size-full -rotate-90">
           <circle cx="100" cy="100" r={RADIUS} fill="none" strokeWidth="9" stroke={withAlpha(SCREEN_COLORS.violet400, 0.25)} />
+          {/* A step a second, with the number: sliding between them drew it again on every frame. */}
           <circle
-            // Refills at once for the next letter instead of sweeping back.
-            key={dueAtMs}
             cx="100"
             cy="100"
             r={RADIUS}
@@ -64,7 +61,6 @@ const NextLetter = ({ dueAtMs, serverNowMs, intervalMs }: { dueAtMs: number; ser
             stroke={SCREEN_COLORS.amber300}
             strokeDasharray={LENGTH}
             strokeDashoffset={LENGTH * (1 - left / total)}
-            style={still ? undefined : { transition: "stroke-dashoffset 1s linear" }}
           />
         </svg>
         <span className="text-7xl font-black tabular-nums text-white">{left}</span>
@@ -155,7 +151,7 @@ export const SnatchphraseScreen = ({ state }: { state: SnatchphraseState }) => {
     return (
       <section className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1">
-          <AutoScaleToFit className="flex flex-col items-center justify-center py-6">
+          <AutoScaleToFit contentKey={room.standings.map((row) => row.name).join("|")} className="flex flex-col items-center justify-center py-6">
             <Standings standings={room.standings} />
           </AutoScaleToFit>
         </div>
@@ -183,7 +179,7 @@ export const SnatchphraseScreen = ({ state }: { state: SnatchphraseState }) => {
         </p>
       </div>
       <div className="min-h-0 flex-1">
-        <AutoScaleToFit className="flex flex-col items-center justify-center px-20 py-4">
+        <AutoScaleToFit contentKey={puzzle.id} className="flex flex-col items-center justify-center px-20 py-4">
           <TvSnatchphraseBoard key={puzzle.id} puzzle={puzzle} />
         </AutoScaleToFit>
       </div>

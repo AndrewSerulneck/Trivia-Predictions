@@ -12,7 +12,7 @@ import {
   tvRemoteMenuAvailable,
 } from "@/lib/tvApp";
 import { isTvGroupGameView, NO_GROUP_GAMES, type TvGroupGame, type TvGroupGames } from "@/lib/tvGroupGames";
-import { withTvIntroSkipped } from "@/lib/tvPerf";
+import { toggleTvPerf, withTvIntroSkipped } from "@/lib/tvPerf";
 import { DEFAULT_TV_VIEW, TV_VIEWS, type TvView } from "@/lib/tvView";
 
 // The TV's screen menu: open, focus and pick with the remote (docs/tv-remote-control-plan.md Phase 5, D13). Only
@@ -27,6 +27,10 @@ import { DEFAULT_TV_VIEW, TV_VIEWS, type TvView } from "@/lib/tvView";
 export const TV_MENU_IDLE_MS = 20_000;
 /** How long "Press any button for the menu" stays up once the display has opened. */
 export const TV_MENU_HINT_MS = 5_000;
+
+/** This many Up presses on the top row, this close together, show or hide the perf readout. */
+export const TV_PERF_UP_PRESSES = 5;
+export const TV_PERF_UP_WINDOW_MS = 3_000;
 
 /** Two rows of four (docs/tv-channels-plan.md C16). */
 export const TV_MENU_COLUMNS = 4;
@@ -191,6 +195,8 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
   const changeVenueOpenRef = useRef(false);
   const changeVenueRef = useRef<TvChangeVenueControls | null>(null);
   const idleTimer = useRef(0);
+  /** When the latest run of Up presses on the top row happened (the perf readout's shortcut). */
+  const perfPresses = useRef<number[]>([]);
   /** Set while a move waits for its frame; a held arrow's repeats are dropped until then. */
   const moveFrame = useRef<(() => void) | null>(null);
 
@@ -215,8 +221,23 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
   const open = useCallback(() => {
     const tile = TV_VIEWS.indexOf(viewRef.current);
     setHintDone(true);
+    perfPresses.current = [];
     show({ focus: tile, tile });
   }, [show]);
+
+  /** Counts Up on the top row, where it does nothing else; any other press starts again. A held button is one press. */
+  const countPerfPress = useCallback((key: string, current: TvMenuFocus, repeat: boolean) => {
+    if (repeat) return;
+    if (key !== "ArrowUp" || current.list || current.focus >= TV_MENU_COLUMNS) {
+      perfPresses.current = [];
+      return;
+    }
+    const now = Date.now();
+    perfPresses.current = [...perfPresses.current.filter((at) => now - at < TV_PERF_UP_WINDOW_MS), now];
+    if (perfPresses.current.length < TV_PERF_UP_PRESSES) return;
+    perfPresses.current = [];
+    toggleTvPerf();
+  }, []);
 
   const showChangeVenue = useCallback((next: boolean) => {
     changeVenueOpenRef.current = next;
@@ -340,6 +361,7 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
       const current = focusStore.get();
       // A held button opens the menu once and never picks by repeating.
       if (event.repeat && (!current || isOk)) return;
+      if (current) countPerfPress(event.key, current, event.repeat);
       if (!current) {
         if (!flip(event.key)) open();
       } else if (isOk && current.list) selectGame(current.list.gameId);
@@ -383,7 +405,7 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
       moveFrame.current?.();
       moveFrame.current = null;
     };
-  }, [available, close, flip, focusStore, open, select, selectGame, show, showChangeVenue]);
+  }, [available, close, countPerfPress, flip, focusStore, open, select, selectGame, show, showChangeVenue]);
 
   useEffect(() => () => window.clearTimeout(idleTimer.current), []);
 

@@ -10,7 +10,7 @@ export const RAIL_ROW = 52;
 /** A dugout has room for this many guesses under five players: the newest stay. */
 export const RAIL_SHOWS = 6;
 
-export const POT_AT = { x: 620, y: 975 } as const;
+export const POT_AT = { x: 575, y: 975 } as const;
 export const SCORE_AT: Record<TeamId, { x: number; y: number }> = { regulars: { x: 150, y: 370 }, walk_ins: { x: 1570, y: 370 } };
 export const STAGE_MIDDLE = { x: 960, y: 500 } as const;
 

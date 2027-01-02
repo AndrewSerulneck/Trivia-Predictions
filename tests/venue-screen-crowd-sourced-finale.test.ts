@@ -120,7 +120,7 @@ describe("Closing Time", () => {
     const shot = askShot(g.view)!;
     expect(shot.lamps.walk_ins.map((l) => [l.seatId, l.on])).toEqual([["w1", true], ["w2", false]]);
     expect(shot.lamps.regulars.every((l) => !l.on)).toBe(true);
-    const html = draw(TvCsClosingAsk, { tv: g.tv, updatedAt: g.now, nowMs: g.now });
+    const html = draw(TvCsClosingAsk, { tv: g.tv, updatedAt: g.now });
     expect(html).not.toContain("secretword");
     for (const answer of CLOSING[0].answers) expect(html).not.toContain(answer.label);
     expect(text(html)).toContain("Everybody answers");
@@ -213,7 +213,7 @@ describe("every screen of a game", () => {
     for (let guard = 0; guard < 200 && g.state.phase !== "complete"; guard += 1) {
       seen.add(g.state.phase);
       const html = g.state.phase === "closing" || g.state.phase === "judging"
-        ? draw(TvCsClosingAsk, { tv: g.tv, updatedAt: g.now, nowMs: g.now })
+        ? draw(TvCsClosingAsk, { tv: g.tv, updatedAt: g.now })
         : null;
       if (html) expect(text(html)).not.toMatch(/\b(you|your|You|Your)\b|Locked in/);
       expect(tvShot(g.view) ?? halftimeShot(g.view) ?? signShot(g.view) ?? askShot(g.view) ?? revealShot(g.view), g.state.phase).not.toBeNull();
@@ -227,7 +227,7 @@ describe("every screen of a game", () => {
     for (const scene of CROWD_SOURCED_DEBUG_SCENES.slice(CROWD_SOURCED_DEBUG_SCENES.indexOf("halftime"))) {
       const state = applyVenueScreenDebugMode(idle, `crowd-sourced-${scene}`, 1_000_000);
       if (state.mode !== "crowd-sourced") throw new Error("not a game");
-      const html = draw(CrowdSourcedTvScreen, { state, nowMs: 1_000_000 });
+      const html = draw(CrowdSourcedTvScreen, { state });
       expect(html, scene).toMatch(/data-testid="tv-cs-(halftime|closing-sign|closing|closing-reveal|end|rematch)"/);
     }
   });

@@ -8,6 +8,7 @@ import { VENUE_HUB_TILE_SUBTITLE_BY_KEY } from "@/components/venue/venueHubShare
 import { AppDownloadQr } from "@/components/venue-screen/AppDownloadQr";
 import { FlipChar } from "@/components/venue-screen/fx/FlipChar";
 import { LightStreak, OneShotShine } from "@/components/venue-screen/fx/MomentOverlays";
+import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { useFxMoment, useFxTier } from "@/components/venue-screen/fx/useFx";
 import { useReducedMotionAfterHydration } from "@/components/venue-screen/fx/useReducedMotionAfterHydration";
 import type { VenueScreenState } from "@/lib/venueScreen";
@@ -154,6 +155,7 @@ export function TvLiveTriviaPregame({ state, nowMs, accent }: TvLiveTriviaPregam
           Starts in
         </p>
         <div className="relative" style={{ marginTop: 4 }}>
+          <StillGlow color={`${accent}33`} inset="-30px -80px" />
           {heartbeat ? (
             <motion.span
               aria-hidden
@@ -165,8 +167,8 @@ export function TvLiveTriviaPregame({ state, nowMs, accent }: TvLiveTriviaPregam
             />
           ) : null}
           <p
-            className="font-black tabular-nums text-white"
-            style={{ fontSize: 208, lineHeight: 1, letterSpacing: "-0.03em", textShadow: `0 0 60px ${accent}66` }}
+            className="relative font-black tabular-nums text-white"
+            style={{ fontSize: 208, lineHeight: 1, letterSpacing: "-0.03em" }}
           >
             <span className="sr-only">{text}</span>
             <span aria-hidden="true">

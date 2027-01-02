@@ -156,7 +156,7 @@ describe("selectVenueScreenState with March Madness", () => {
   });
 
   it("never beats a live Live Trivia game", () => {
-    const liveTrivia = { ...idleLive, isGameActive: true, activePhase: "answering", secondsRemaining: 10, totalRounds: 3, currentRound: 1, scheduleId: "s", occurrenceDate: "d", leaderboard: null, isFinalResultsWindow: false, activeQuestion: null, revealedAnswer: null, currentRoundCategory: null, venueName: null } as unknown as VenueScreenSelectionInput["liveTrivia"];
+    const liveTrivia = { ...idleLive, isGameActive: true, activePhase: "answering", secondsRemaining: 10, phaseEndsInMs: 10_000, totalRounds: 3, currentRound: 1, scheduleId: "s", occurrenceDate: "d", leaderboard: null, isFinalResultsWindow: false, activeQuestion: null, revealedAnswer: null, currentRoundCategory: null, venueName: null } as unknown as VenueScreenSelectionInput["liveTrivia"];
     expect(selectVenueScreenState({ reservedGamesEnabled: true, venue, liveTrivia, categoryBlitz: noBlitz, bracket, updatedAt: AS_OF }).mode).toBe("live-trivia");
   });
 

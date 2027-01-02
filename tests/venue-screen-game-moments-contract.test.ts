@@ -33,11 +33,15 @@ describe("moment gate (engine)", () => {
 
 describe("question appears", () => {
   const q = read("TvQuestionReveal.tsx");
-  it("streaks once per game round and breathes the edge in the last 5 s", () => {
+  it("streaks once per game round and lights the edge in the last 5 s", () => {
     expect(q).toContain("useFxMoment(gameId ? `${gameId}:${roundNumber}` : null)");
     expect(q).toContain("<LightStreak");
-    expect(q).toContain("live > 0 && live <= 5 ? <EdgeGlow");
-    expect(q).toContain("critical ? { scale: [1, 1.06, 1, 1.035, 1] }");
+    expect(q).toContain("<TvLastSecondsEdge");
+    expect(read("TvLastSecondsEdge.tsx")).toContain("left > 0 && left <= 5");
+  });
+  it("in the last 5 s only the number beats, not the ring (docs/tv-live-game-polish-plan.md Phase 3)", () => {
+    expect(q).toContain('const beats = tone.key === "critical" && !still && shown > 0;');
+    expect(q).not.toContain("repeat: Infinity");
   });
   it("gets the game id from the screen wrapper", () => {
     expect(read("LiveTriviaScreen.tsx")).toContain("gameId={live.gameId}");
@@ -90,9 +94,13 @@ describe("letter slam", () => {
     expect(l).toContain("fx.burst({ key: `${roundId}:burst`");
     expect(l).not.toContain("spoke-");
   });
-  it("breathes the edge and beats the ring in the last 5 s", () => {
-    expect(l).toContain("live > 0 && live <= 5 ? <EdgeGlow");
-    expect(l).toContain("critical ? { scale: [1, 1.06, 1, 1.035, 1] }");
+  it("lights the edge and beats only the number in the last 5 s, never on 0", () => {
+    expect(l).toContain("<TvLastSecondsEdge");
+    expect(l).toContain("const beats = shown > 0 && shown <= 5 && !still;");
+    expect(l).toContain("key={beats ? shown : \"steady\"}");
+  });
+  it("lands from no more than about 2.5 times its size", () => {
+    expect(Number(/from: ([\d.]+),/.exec(l)?.[1])).toBeLessThanOrEqual(2.5);
   });
 });
 

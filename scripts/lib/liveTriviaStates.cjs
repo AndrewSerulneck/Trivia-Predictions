@@ -26,7 +26,11 @@ const CLOSEST_QUESTION = {
   question: "In what year did the Titanic, the largest passenger ship in the world at the time, strike an iceberg and sink on its very first voyage?",
 };
 /** Most picture questions are this map one. The words go up to the longest there is. */
-const PICTURE_QUESTION = { ...QUESTION, question: "Which U.S. state is shown highlighted on this map?", imageUrl: "/maps/geography-map-texas.png" };
+const TEXAS = require("../../data/live-trivia/question-media.json")["/maps/geography-map-texas.png"];
+const PICTURE_QUESTION = {
+  ...QUESTION, question: "Which U.S. state is shown highlighted on this map?",
+  imageUrl: `/question-media/${TEXAS.file}`, imageCredit: TEXAS.credit, imageFit: TEXAS.fit,
+};
 const LONG_PICTURE_QUESTION = { ...PICTURE_QUESTION, question: longest("question", (row) => row.imageUrl) };
 const LONG_CATEGORY = longest("category");
 const LONG_ANSWER = longest("answer");

@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { CountUp } from "@/components/venue-screen/fx/CountUp";
+import { enterFrom } from "@/components/venue-screen/fx/enter";
 import { ShineSweep } from "@/components/venue-screen/fx/ShineSweep";
 import { useFx } from "@/components/venue-screen/fx/useFx";
 import type { BracketTvTeam } from "@/lib/bracketsTv";
@@ -61,8 +62,7 @@ export function BracketTvScreen({ state, accent }: BracketTvScreenProps) {
                 key={rowKeys[index]}
                 className="relative grid grid-cols-[5rem_1fr_auto] items-center gap-6 overflow-hidden rounded-2xl border-2 bg-white/[0.06] px-8 py-3"
                 style={{ borderColor: podium ? podium.ring : "transparent" }}
-                initial={reduceMotion ? false : { opacity: 0, x: -40 }}
-                animate={{ opacity: 1, x: 0 }}
+                {...enterFrom({ x: -40 }, Boolean(reduceMotion))}
                 transition={{ duration: 0.45, ease: SCREEN_EASE, delay: 0.1 + index * 0.06 }}
               >
                 <span className="text-4xl font-black" style={{ color: podium ? podium.text : "#cbd5e1" }}>
@@ -92,8 +92,7 @@ export function BracketTvScreen({ state, accent }: BracketTvScreenProps) {
             ref={upsetRef}
             className="relative overflow-hidden rounded-3xl border-2 px-8 py-6"
             style={{ borderColor: `${accent}55`, background: `${accent}14` }}
-            initial={reduceMotion ? false : { opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
+            {...enterFrom({ scale: 0.94 }, Boolean(reduceMotion))}
             transition={{ type: "spring", stiffness: 220, damping: 15 }}
           >
             <ShineSweep periodMs={30_000} delayMs={1_200} tint={`${accent}88`} />

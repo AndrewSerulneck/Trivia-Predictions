@@ -18,7 +18,6 @@ const render = (phase: "results" | "next" = "results") =>
       letter: "M",
       secondsRemaining: 118,
       phase,
-      nowMs: 0,
       updatedAtMs: 0,
       roundId: "r1",
     }),
@@ -33,6 +32,10 @@ describe("TV Category Blitz results board", () => {
     expect(html).not.toContain(">mo<");
     expect(html).not.toContain("sixth");
     expect(html).not.toContain("seventh");
+  });
+
+  it("counts down to the next round in minutes and seconds (G9)", () => {
+    expect(render("next")).toContain(">1:58<");
   });
 
   it("ends its last row above the corner QR", () => {
@@ -71,7 +74,6 @@ describe("TV Category Blitz results board", () => {
         letter: "M",
         secondsRemaining: 118,
         phase: "results",
-        nowMs: 0,
         updatedAtMs: 0,
         roundId: "r1",
       }),

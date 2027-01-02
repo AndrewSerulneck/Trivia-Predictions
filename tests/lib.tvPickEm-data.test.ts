@@ -19,7 +19,7 @@ vi.mock("@/lib/supabaseAdmin", () => {
       return chain;
     };
     const text = (value: unknown) => String(value);
-    // Dates in the rows and the filters are ISO strings or plain dates: they compare as text.
+    // Dates in the rows and the filters are ISO strings or plain dates: they compare as text. Null never matches.
     const run = () => {
       reads.push(table);
       if (failing.has(table)) return { data: null, error: { message: `${table} is down` } };
@@ -36,9 +36,9 @@ vi.mock("@/lib/supabaseAdmin", () => {
       is: (c: string, v: unknown) => where((row) => (row[c] ?? null) === v),
       in: (c: string, v: unknown[]) => where((row) => v.includes(row[c])),
       gt: (c: string, v: unknown) => where((row) => Number(row[c]) > Number(v)),
-      gte: (c: string, v: unknown) => where((row) => text(row[c]) >= text(v)),
-      lt: (c: string, v: unknown) => where((row) => text(row[c]) < text(v)),
-      lte: (c: string, v: unknown) => where((row) => text(row[c]) <= text(v)),
+      gte: (c: string, v: unknown) => where((row) => row[c] != null && text(row[c]) >= text(v)),
+      lt: (c: string, v: unknown) => where((row) => row[c] != null && text(row[c]) < text(v)),
+      lte: (c: string, v: unknown) => where((row) => row[c] != null && text(row[c]) <= text(v)),
       contains: (c: string, v: unknown[]) => where((row) => v.every((item) => (row[c] as unknown[]).includes(item))),
       or: (filter: string) => {
         const nfl = /^starts_at\.lt\.([^,]+),and\(sport_key\.eq\.([^,]+),starts_at\.lt\.([^)]+)\)$/.exec(filter);
@@ -73,6 +73,7 @@ import { nflWinnerCycleStart } from "@/lib/nflPickEmWinnerRewards";
 import { pickemPrizeCycleStart, pickemPrizePeriodForDate } from "@/lib/pickemPrizes";
 import { serializePickEmPrizeTiers } from "@/lib/pickemPrizeTiers";
 import { clearTvPickEmReads, TV_PICKEM_VENUE_CACHE_MS } from "@/lib/tvPickEmReads";
+import { TV_SPORT_KEYS } from "@/lib/tvSportsSnapshot";
 import { getVenueScreenCarousel } from "@/lib/venueScreenCarousel";
 
 const BAR = "bar-1";
@@ -859,5 +860,104 @@ describe("cost", () => {
     expect([count("venue_game_settings"), count("challenge_cycle_winners"), count("nfl_pickem_weeks")]).toEqual([1, 1, 1]);
     await getVenueScreenCarousel(BAR, SUNDAY + TV_PICKEM_VENUE_CACHE_MS);
     expect([count("venue_game_settings"), count("challenge_cycle_winners"), count("nfl_pickem_weeks")]).toEqual([2, 2, 1]);
+  });
+});
+
+describe("what was read and had nothing (docs/tv-live-game-polish-plan.md G8)", () => {
+  const nothingAt = async (nowMs = SUNDAY) => {
+    clearTvPickEmReads();
+    return (await getVenueScreenCarousel(BAR, nowMs)).nothingFound;
+  };
+  const player = (points: number): Row => ({ venue_id: BAR, username: `P${points}`, points });
+  const refreshedAt = (dueAt: string, answeredAt: string | null = "2026-12-27T15:30:00.000Z"): Row[] =>
+    TV_SPORT_KEYS.map((sport_key) => ({ sport_key, due_at: dueAt, answered_at: answeredAt }));
+
+  beforeEach(() => {
+    db.tv_sports_games = [];
+    db.tv_sports_refresh = refreshedAt("2026-12-27T20:00:00.000Z");
+  });
+
+  it("a bar with nothing at all", async () => {
+    expect(await nothingAt()).toEqual({ pickEm: true, allTimeLeaderboard: "none", prizes: true });
+  });
+
+  it("a failed read is never nothing", async () => {
+    failing.add("users");
+    failing.add("challenge_campaigns");
+    failing.add("tv_sports_games");
+    expect(await nothingAt()).toEqual({});
+  });
+
+  it("a slide with something isn't there", async () => {
+    db.tv_sports_games = [game(1, KICKOFF)];
+    db.users = [player(3), player(2), player(1)];
+    expect(await nothingAt()).toEqual({ prizes: true });
+  });
+
+  it("one or two players aren't a leaderboard, and aren't nobody", async () => {
+    for (const users of [[player(5)], [player(5), player(4)]]) {
+      db.users = users;
+      clearTvPickEmReads();
+      const answer = await getVenueScreenCarousel(BAR, SUNDAY);
+      expect(answer.allTimeLeaderboard).toBeNull();
+      expect(answer.nothingFound?.allTimeLeaderboard).toBe("few-players");
+    }
+  });
+
+  it("no games means none only when everything behind that is known", async () => {
+    expect((await nothingAt())?.pickEm).toBe(true);
+    for (const table of ["nfl_pickem_weeks", "venue_game_settings", "tv_sports_refresh"]) {
+      failing.add(table);
+      expect(await nothingAt(), table).not.toHaveProperty("pickEm");
+      failing.clear();
+    }
+  });
+
+  it("no games in a copy nobody refreshed lately isn't none: the TV has just been switched on", async () => {
+    db.tv_sports_refresh = refreshedAt("2026-12-27T15:55:00.000Z"); // due 5 minutes ago: the next poll gets it
+    expect((await nothingAt())?.pickEm).toBe(true);
+    db.tv_sports_refresh[3].due_at = "2026-12-27T09:00:00.000Z";
+    expect(await nothingAt()).not.toHaveProperty("pickEm");
+    db.tv_sports_refresh = [];
+    expect(await nothingAt()).not.toHaveProperty("pickEm");
+  });
+
+  it("a league claimed, or asked in vain, isn't a league that answered (CR1.3)", async () => {
+    const yesterday = "2026-12-26T02:00:00.000Z";
+    for (const answeredAt of [yesterday, null]) {
+      db.tv_sports_refresh = refreshedAt("2026-12-27T16:02:00.000Z", answeredAt); // claimed just now
+      expect(await nothingAt(), "claimed").not.toHaveProperty("pickEm");
+      db.tv_sports_refresh = refreshedAt("2026-12-27T16:30:00.000Z", answeredAt); // the feed didn't answer
+      expect(await nothingAt(), "no answer").not.toHaveProperty("pickEm");
+    }
+    // One league without an answer is enough to not know.
+    db.tv_sports_refresh = refreshedAt("2026-12-27T20:00:00.000Z");
+    db.tv_sports_refresh[3].answered_at = yesterday;
+    expect(await nothingAt()).not.toHaveProperty("pickEm");
+  });
+
+  it("a routine refresh, or one missed answer, doesn't take the message away (CR1.3)", async () => {
+    // Answered 6 h ago, so due again now: claimed, then no answer, then asked again 30 minutes later.
+    db.tv_sports_refresh = refreshedAt("2026-12-27T16:02:00.000Z", "2026-12-27T10:00:00.000Z");
+    expect((await nothingAt())?.pickEm).toBe(true);
+    db.tv_sports_refresh = refreshedAt("2026-12-27T16:30:00.000Z", "2026-12-27T10:00:00.000Z");
+    expect((await nothingAt(SUNDAY + 29 * 60_000))?.pickEm).toBe(true);
+    // A second miss does.
+    db.tv_sports_refresh = refreshedAt("2026-12-27T17:00:00.000Z", "2026-12-27T10:00:00.000Z");
+    expect(await nothingAt(SUNDAY + 45 * 60_000)).not.toHaveProperty("pickEm");
+  });
+
+  it("a pick window on another sport may take picks for days the board doesn't show", async () => {
+    const window = { open_day: "tue", open_time: "12:00", close_day: "sat", close_time: "12:00" };
+    db.venue_game_settings = [settings({ pickem_pick_windows: { nfl: window } })];
+    expect((await nothingAt())?.pickEm).toBe(true);
+    db.venue_game_settings = [settings({ pickem_pick_windows: { ncaaf: window } })];
+    expect(await nothingAt()).not.toHaveProperty("pickEm");
+  });
+
+  it("asks when the copy was refreshed only with no game to show", async () => {
+    db.tv_sports_games = [game(1, KICKOFF)];
+    await nothingAt();
+    expect(reads).not.toContain("tv_sports_refresh");
   });
 });

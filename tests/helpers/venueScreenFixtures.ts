@@ -59,6 +59,7 @@ export const activeLive = (overrides: Record<string, unknown> = {}): VenueScreen
     currentQuestionIndex: 3,
     activePhase: "answering",
     secondsRemaining: 30,
+    phaseEndsInMs: 30_000,
     activeQuestion: { question: "Which planet is largest?", category: "Space", imageUrl: null },
     revealedAnswer: "Jupiter",
     isFinalResultsWindow: false,

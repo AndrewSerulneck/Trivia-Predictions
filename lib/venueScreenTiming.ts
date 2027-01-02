@@ -1,5 +1,7 @@
 import { tvPollMs } from "@/lib/crowdSourced/tv";
 import { isTvCarouselSlideId, type TvCarouselSlideId } from "@/lib/tvCarousel";
+import type { TvEmptyChannel } from "@/lib/tvEmptyChannel";
+import { tvMsLeft } from "@/lib/tvServerClock";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { TV_PICKEM_FRAMES, type TvPickEmFrame } from "@/lib/venueScreenCarouselShared";
 
@@ -9,6 +11,8 @@ import { TV_PICKEM_FRAMES, type TvPickEmFrame } from "@/lib/venueScreenCarouselS
  * - `carousel`: idle with every carousel slide filled (NFL Sunday board)
  * - `carousel-weeknight`: idle, an NBA + NHL weeknight board
  * - `carousel-empty`: idle with nothing to show but "Get the app"
+ * - `empty-<channel>`: a TV set to that channel with nothing on (docs/tv-live-game-polish-plan.md Phase 7);
+ *   `empty-leaderboard-few` is a leaderboard with one or two players
  * - `crowd-sourced-night`: a Crowd Sourced game night between rounds (`crowd-sourced` is a pick-up game's turn)
  * - `crowd-sourced-<scene>`: the same pick-up game at each of its TV screens (TV display plan Phase 4)
  * - `crowd-sourced-games`: the same game with two more groups at the bar, one still in its lobby (docs/tv-channels-plan.md)
@@ -40,6 +44,18 @@ export const CROWD_SOURCED_DEBUG_SCENES = [
 ] as const;
 export type CrowdSourcedDebugScene = (typeof CROWD_SOURCED_DEBUG_SCENES)[number];
 
+export const TV_EMPTY_CHANNEL_DEBUG_MODES = [
+  "empty-live-trivia",
+  "empty-crowd-sourced",
+  "empty-pickem",
+  "empty-leaderboard",
+  "empty-leaderboard-few",
+  "empty-prizes",
+  "empty-category-blitz",
+  "empty-snatchphrase",
+] as const satisfies readonly (`empty-${TvEmptyChannel["view"]}` | "empty-leaderboard-few")[];
+export type TvEmptyChannelDebugMode = (typeof TV_EMPTY_CHANNEL_DEBUG_MODES)[number];
+
 export type VenueScreenDebugMode =
   | Exclude<VenueScreenState["mode"], "waiting">
   | `crowd-sourced-${CrowdSourcedDebugScene}`
@@ -54,6 +70,7 @@ export type VenueScreenDebugMode =
   | "carousel"
   | "carousel-weeknight"
   | "carousel-empty"
+  | TvEmptyChannelDebugMode
   | `carousel-pickem-${TvPickEmFrame}`;
 
 /** `?slide=` with a `carousel*` debug mode pins one idle carousel slide (`lib/tvCarousel.ts`): preview and screenshots. */
@@ -87,6 +104,7 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "carousel",
   "carousel-weeknight",
   "carousel-empty",
+  ...TV_EMPTY_CHANNEL_DEBUG_MODES,
   // The Pick 'Em screen's states (docs/tv-pickem-channel-plan.md Phase 5); add &slide=pick-em to hold the screen.
   ...TV_PICKEM_FRAMES.map((frame) => `carousel-pickem-${frame}` as const),
 ];
@@ -119,7 +137,24 @@ export const LIVE_TRIVIA_PREGAME_PRIORITY_MS = 15 * 60_000;
 export const PREGAME_POLL_MS = 10_000;
 export const PREGAME_FINAL_STRETCH_MS = 60_000;
 export const PREGAME_FINAL_STRETCH_POLL_MS = 2_000;
+/**
+ * A game's own panel mounts this long into the "We're live" takeover (`TvGoLiveTakeover`, 1.85 s), as it fades away, so
+ * the two never animate together (docs/tv-live-game-polish-plan.md Phase 3).
+ */
+export const GO_LIVE_PANEL_MOUNT_MS = 1_600;
 const IDLE_POLL_MS = 20_000;
+/**
+ * Live Trivia and Category Blitz rounds (docs/tv-live-game-polish-plan.md Phase 4): the TV asks when the screen is due to
+ * change, this long after so the server has moved on, and not in between but for a safety poll.
+ */
+export const CHANGE_POLL_MARGIN_MS = 150;
+export const GAME_SAFETY_POLL_MS = 10_000;
+/** A safety poll is skipped this close to the change, so its answer can't still be on its way when the change is due. */
+const SAFETY_POLL_CLEARANCE_MS = 2_000;
+/** Past due, or a screen still missing its question or its answer: ask each second. */
+export const OVERDUE_POLL_MS = 1_000;
+/** Category Blitz's break and Live Trivia's final standings: nothing says when their scores land. */
+const SCORES_POLL_MS = 4_000;
 /**
  * Snatchphrase on the TV (docs/snatchphrase-plan.md D16): broadcasts move the board, so a poll is only a safety net while
  * the TV's Realtime channel is up, and the board itself while it isn't (≈ 360 vs 1,800 requests per TV-hour).
@@ -148,18 +183,49 @@ export function parseVenueScreenDebugMode(value: unknown): VenueScreenDebugMode 
     : null;
 }
 
+/**
+ * Until a timed game screen is due to change, by the server's own numbers; 0 once it is due. Null on every other screen:
+ * nothing says when it will change.
+ */
+export function getVenueScreenMsToChange(state: VenueScreenState, nowMs: number = state.updatedAt): number | null {
+  if (state.mode === "live-trivia" && state.liveTrivia.phase !== "final") {
+    return tvMsLeft(state.liveTrivia.secondsRemaining, state.updatedAt, nowMs);
+  }
+  // No round yet: no time to count from.
+  if (state.mode === "category-blitz" && state.categoryBlitz.roundId) {
+    return tvMsLeft(state.categoryBlitz.secondsRemaining, state.updatedAt, nowMs);
+  }
+  return null;
+}
+
+/** Right after the change when it is near, else the safety poll. */
+const askAtChange = (msToChange: number, safetyPollMs: number): number => {
+  if (msToChange <= 0) return OVERDUE_POLL_MS;
+  return msToChange < safetyPollMs + SAFETY_POLL_CLEARANCE_MS ? msToChange + CHANGE_POLL_MARGIN_MS : safetyPollMs;
+};
+
+/**
+ * Screens whose answer is shared between TVs for up to 30 s (the state route's `Cache-Control`), so it can be older than
+ * the question: nothing on them is timed.
+ */
+export const isSharedVenueScreenAnswer = (mode: VenueScreenState["mode"]): boolean =>
+  mode === "idle" || mode === "squares" || mode === "bracket" || mode === "waiting";
+
 export function getVenueScreenPollIntervalMs(
   state: VenueScreenState,
-  options: { realtimeConnected?: boolean } = {},
+  options: { realtimeConnected?: boolean; /** The server's time now (`TvServerClock`); left out, the answer is fresh. */ nowMs?: number } = {},
 ): number {
+  const msToChange = getVenueScreenMsToChange(state, options.nowMs);
   if (state.mode === "live-trivia") {
-    // Question and reveal are both live, ticking beats — poll fast so the
-    // countdown stays smooth and the question→reveal→intermission handoffs
-    // land promptly. Intermission/final change slowly.
-    return state.liveTrivia.phase === "question" || state.liveTrivia.phase === "reveal" ? 1_000 : 4_000;
+    const { phase, question, correctAnswer } = state.liveTrivia;
+    if (phase === "final" || msToChange === null) return SCORES_POLL_MS;
+    // The game's questions can still be on their way in when it starts.
+    if ((phase === "question" && !question) || (phase === "reveal" && !correctAnswer)) return OVERDUE_POLL_MS;
+    return askAtChange(msToChange, GAME_SAFETY_POLL_MS);
   }
   if (state.mode === "category-blitz") {
-    return state.categoryBlitz.phase === "round" ? 1_000 : 4_000;
+    if (msToChange === null) return SCORES_POLL_MS;
+    return askAtChange(msToChange, state.categoryBlitz.phase === "round" ? GAME_SAFETY_POLL_MS : SCORES_POLL_MS);
   }
   // The clock counts down on the TV from the game's deadline, so a poll only has to catch the next phase; while the
   // game's channel is up it brings every change, and a poll is a safety net (docs/crowd-sourced-tv-display-plan.md D3).
@@ -179,16 +245,22 @@ export function getVenueScreenPollIntervalMs(
   }
   // Idle: wake up exactly when the pre-game hour opens, instead of up to one idle poll late. Only where the pre-game can
   // show: Auto, and the Live Trivia channel's "Next Live Trivia" slide. Every other channel stays put (docs/tv-channels-plan.md C2).
-  if (state.mode === "idle" && (!state.idle.heldSlide || state.idle.heldSlide === "next")) {
+  // A channel with nothing on stays put too.
+  if (state.mode === "idle" && !state.idle.emptyChannel && (!state.idle.heldSlide || state.idle.heldSlide === "next")) {
     const msToEdge = Date.parse(state.idle.nextLiveTrivia?.startsAt ?? "") - LIVE_TRIVIA_PREGAME_LEAD_MS - state.updatedAt;
     if (msToEdge > 0 && msToEdge < IDLE_POLL_MS) return Math.max(1_000, msToEdge);
   }
   return IDLE_POLL_MS;
 }
 
-export function getVenueScreenRetryDelayMs(failureCount: number): number {
+/** `msToChange`: until the screen is due to change (`getVenueScreenMsToChange`). It is never slept through. */
+export function getVenueScreenRetryDelayMs(failureCount: number, msToChange: number | null = null): number {
   const safeFailures = Math.max(1, Math.floor(Number(failureCount) || 1));
-  return Math.min(15_000, 1_000 * 2 ** Math.min(safeFailures - 1, 4));
+  const backoff = Math.min(15_000, 1_000 * 2 ** Math.min(safeFailures - 1, 4));
+  if (msToChange === null) return backoff;
+  if (msToChange > 0) return Math.min(backoff, msToChange + CHANGE_POLL_MARGIN_MS);
+  // Due now: the first retry is at once.
+  return safeFailures === 1 ? CHANGE_POLL_MARGIN_MS : backoff;
 }
 
 export function getVenueScreenBurnInTransform(nowMs: number): string {

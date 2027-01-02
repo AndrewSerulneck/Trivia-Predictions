@@ -14,7 +14,13 @@ import type { TvGroupGames } from "@/lib/tvGroupGames";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { debugCarousel, debugPickEmFrame, EMPTY_CAROUSEL, TV_PICKEM_FRAMES } from "@/lib/venueScreenCarouselShared";
 import { CROWD_SOURCED_TV } from "@/lib/crowdSourced/rules";
-import { CROWD_SOURCED_DEBUG_SCENES, type CrowdSourcedDebugScene, type VenueScreenDebugMode } from "@/lib/venueScreenTiming";
+import type { TvEmptyChannel } from "@/lib/tvEmptyChannel";
+import {
+  CROWD_SOURCED_DEBUG_SCENES,
+  TV_EMPTY_CHANNEL_DEBUG_MODES,
+  type CrowdSourcedDebugScene,
+  type VenueScreenDebugMode,
+} from "@/lib/venueScreenTiming";
 
 /**
  * `?mode=crowd-sourced`: a made-up pick-up game, Round 2, the Regulars' turn with one miss, and the round's guesses so
@@ -353,14 +359,21 @@ export function applyVenueScreenDebugMode(
     };
   }
   // `carousel-empty` is idle with nothing but "Get the app": no next game, no sponsors.
-  if (mode === "carousel-empty") {
+  const empty = TV_EMPTY_CHANNEL_DEBUG_MODES.find((name) => name === mode);
+  if (mode === "carousel-empty" || empty) {
+    const emptyChannel: TvEmptyChannel | null =
+      empty === "empty-leaderboard-few"
+        ? { view: "leaderboard", fewPlayers: true }
+        : empty
+          ? { view: empty.slice("empty-".length) as TvEmptyChannel["view"] }
+          : null;
     return {
       ok: true,
       mode: "idle",
       venue: state.venue,
       liveTrivia: null,
       categoryBlitz: null,
-      idle: { nextLiveTrivia: null, sponsorSlots: [], ...EMPTY_CAROUSEL },
+      idle: { nextLiveTrivia: null, sponsorSlots: [], ...EMPTY_CAROUSEL, ...(emptyChannel ? { emptyChannel } : {}) },
       updatedAt: nowMs,
     };
   }

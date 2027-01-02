@@ -55,7 +55,7 @@ describe("revealNextLabel", () => {
 
 describe("Display URL question media", () => {
   it("shows the picture on the question view", () => {
-    const html = render(React.createElement(LiveTriviaScreen, { state: makeState(), nowMs: makeState().updatedAt }));
+    const html = render(React.createElement(LiveTriviaScreen, { state: makeState() }));
     expect(html).toContain('data-question-media="image"');
     expect(html).toContain('src="/maps/geography-map-texas.png"');
     expect(html).toContain("Map: Natural Earth / U.S. Census");
@@ -63,14 +63,14 @@ describe("Display URL question media", () => {
 
   it("keeps the picture beside the answer on the reveal (D2)", () => {
     const state = makeState({ phase: "reveal", correctAnswer: "Texas", revealEndsAt: "2026-11-20T20:00:12.000Z" });
-    const html = render(React.createElement(LiveTriviaRevealScreen, { state, nowMs: state.updatedAt }));
+    const html = render(React.createElement(LiveTriviaRevealScreen, { state }));
     expect(html).toContain('src="/maps/geography-map-texas.png"');
     expect(html).toContain("Texas");
   });
 
   it("plays video muted and looping, with no controls (D3)", () => {
     const state = makeState({ media: toQuestionMedia("https://cdn.example.com/clip.mp4") });
-    const html = render(React.createElement(LiveTriviaScreen, { state, nowMs: state.updatedAt }));
+    const html = render(React.createElement(LiveTriviaScreen, { state }));
     expect(html).toContain('data-question-media="video"');
     expect(html).toMatch(/<video[^>]*\bloop\b/);
     expect(html).toMatch(/<video[^>]*\bplaysInline|<video[^>]*\bplaysinline/i);
@@ -79,7 +79,7 @@ describe("Display URL question media", () => {
 
   it("renders no frame when the question has no media", () => {
     const state = makeState({ media: null });
-    const html = render(React.createElement(LiveTriviaScreen, { state, nowMs: state.updatedAt }));
+    const html = render(React.createElement(LiveTriviaScreen, { state }));
     expect(html).not.toContain("data-question-media");
   });
 
@@ -99,31 +99,32 @@ describe("Display URL question media", () => {
     // Browser-verified in Phase 5: a 404 map on the server-rendered Display URL showed a broken-image icon.
     const src = readFileSync("components/venue-screen/TvQuestionMedia.tsx", "utf8");
     expect(src).toContain("ref={checkImage}");
-    expect(src).toMatch(/img\?\.complete && typeof img\.decode === "function"\) img\.decode\(\)\.catch\(fail\)/);
+    expect(src).toMatch(/img\?\.complete && typeof img\.decode === "function"\) img\.decode\(\)\.then\(show, fail\)/);
     expect(src).toMatch(/video\.error \|\| video\.networkState === HTMLMediaElement\.NETWORK_NO_SOURCE/);
   });
 
   it("media reaches the display payload only through toQuestionMedia", () => {
     const src = readFileSync("lib/venueScreen.ts", "utf8");
-    expect(src).toMatch(/media: phase === "question" \|\| phase === "reveal" \? toQuestionMedia\(/);
+    expect(src).toMatch(/const picture = phase === "question" \|\| phase === "reveal" \? liveTrivia\.activeQuestion : null;/);
+    expect(src).toMatch(/media: toQuestionMedia\(picture\?\.imageUrl, picture\?\.imageCredit, picture\?\.imageFit\)/);
   });
 });
 
 describe("Display URL standings", () => {
   it("the reveal after question 4 says Next question, not Standings next", () => {
     const state = makeState({ phase: "reveal", correctAnswer: "Texas", questionIndex: 4 });
-    const html = render(React.createElement(LiveTriviaRevealScreen, { state, nowMs: state.updatedAt }));
+    const html = render(React.createElement(LiveTriviaRevealScreen, { state }));
     expect(html).toContain("Next question");
     expect(html).not.toContain("Standings next");
   });
 
   it("the reveal after question 15 says Standings next; the last round says Final standings next", () => {
     const mid = makeState({ phase: "reveal", correctAnswer: "Texas", questionIndex: 15, roundNumber: 1 });
-    expect(render(React.createElement(LiveTriviaRevealScreen, { state: mid, nowMs: mid.updatedAt }))).toContain(
+    expect(render(React.createElement(LiveTriviaRevealScreen, { state: mid }))).toContain(
       "Standings next",
     );
     const last = makeState({ phase: "reveal", correctAnswer: "Texas", questionIndex: 15, roundNumber: 3 });
-    expect(render(React.createElement(LiveTriviaRevealScreen, { state: last, nowMs: last.updatedAt }))).toContain(
+    expect(render(React.createElement(LiveTriviaRevealScreen, { state: last }))).toContain(
       "Final standings next",
     );
   });
@@ -131,7 +132,7 @@ describe("Display URL standings", () => {
   it("an empty round break and an empty final say No scores yet.", () => {
     for (const phase of ["intermission", "final"] as const) {
       const state = makeState({ phase, media: null, leaderboard: [] });
-      const html = render(React.createElement(LiveTriviaIntermissionScreen, { state, nowMs: state.updatedAt }));
+      const html = render(React.createElement(LiveTriviaIntermissionScreen, { state }));
       expect(html, phase).toContain("No scores yet.");
     }
   });
@@ -142,7 +143,7 @@ describe("Display URL standings", () => {
       media: null,
       leaderboard: [{ rank: 1, username: "casey", points: 90 }],
     });
-    const html = render(React.createElement(LiveTriviaIntermissionScreen, { state, nowMs: state.updatedAt }));
+    const html = render(React.createElement(LiveTriviaIntermissionScreen, { state }));
     expect(html).toContain("casey");
     expect(html).not.toContain("No scores yet.");
   });

@@ -48,9 +48,9 @@ describe("Live Trivia venue screen components", () => {
     const state = makeLiveTriviaState();
     // Venue name is no longer rendered inside LiveTriviaScreen — it's shown
     // once by VenueScreenClient's shared header (avoids duplicating it per
-    // panel). nowMs === state.updatedAt so no time has "elapsed" locally.
+    // panel). No clock outside a display, so no time has passed.
     const html = renderToStaticMarkup(
-      React.createElement(LiveTriviaScreen, { state, nowMs: state.updatedAt })
+      React.createElement(LiveTriviaScreen, { state })
     );
 
     expect(html).toContain("Round");
@@ -66,11 +66,20 @@ describe("Live Trivia venue screen components", () => {
   it("does not render answer options on the public question screen", () => {
     const state = makeLiveTriviaState();
     const html = renderToStaticMarkup(
-      React.createElement(LiveTriviaScreen, { state, nowMs: state.updatedAt })
+      React.createElement(LiveTriviaScreen, { state })
     );
 
     expect(html).not.toContain("Atlanta");
     expect(html).not.toContain("Sydney");
+  });
+
+  it("counts a break down in minutes and seconds (G9)", () => {
+    const at = (secondsRemaining: number) =>
+      renderToStaticMarkup(
+        React.createElement(LiveTriviaIntermissionScreen, { state: makeLiveTriviaState({ phase: "intermission", secondsRemaining }) }),
+      );
+    expect(at(525)).toContain(">8:45<");
+    expect(at(9)).toContain(">0:09<");
   });
 
   it("renders the intermission leaderboard with ranks, usernames, and points", () => {
@@ -82,10 +91,10 @@ describe("Live Trivia venue screen components", () => {
         { rank: 2, username: "morgan", points: 70 },
       ],
     });
-    // nowMs === state.updatedAt so no time has "elapsed" locally; the
+    // No clock outside a display, so no time has passed: the
     // countdown renders the raw server value.
     const html = renderToStaticMarkup(
-      React.createElement(LiveTriviaIntermissionScreen, { state, nowMs: state.updatedAt })
+      React.createElement(LiveTriviaIntermissionScreen, { state })
     );
 
     expect(html).toContain("Round break");
@@ -95,7 +104,7 @@ describe("Live Trivia venue screen components", () => {
     expect(html).toContain("90");
     expect(html).toContain("morgan");
     expect(html).toContain("70");
-    expect(html).toContain("195");
+    expect(html).toContain("3:15");
   });
 
   it("renders the answer-reveal beat with the correct answer and question", () => {
@@ -106,7 +115,7 @@ describe("Live Trivia venue screen components", () => {
       revealEndsAt: "2026-07-02T20:00:12.000Z",
     });
     const html = renderToStaticMarkup(
-      React.createElement(LiveTriviaRevealScreen, { state, nowMs: state.updatedAt })
+      React.createElement(LiveTriviaRevealScreen, { state })
     );
 
     expect(html).toContain("Correct answer");

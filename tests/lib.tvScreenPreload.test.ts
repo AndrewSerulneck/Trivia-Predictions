@@ -54,6 +54,12 @@ describe("venueScreenStateUrl", () => {
       "/api/venue-screen/state?venueId=v1&view=auto",
     );
   });
+
+  it("skips the shared answer just after the schedule changed (docs/tv-live-game-polish-plan.md Phase 8)", () => {
+    expect(venueScreenStateUrl({ venueId: "v1", debugMode: null, view: "auto", fresh: true })).toBe(
+      "/api/venue-screen/state?venueId=v1&view=auto&fresh=1",
+    );
+  });
 });
 
 describe("createTvScreenPreloader", () => {

@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { enterFrom, move } from "@/components/venue-screen/fx/enter";
+import { StillGlow } from "@/components/venue-screen/fx/StillGlow";
 import { stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
 import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
@@ -32,6 +34,10 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  * class of fix elsewhere). The one remaining effect below only starts a
  * timer whose callback (not the effect body) calls `onComplete` — the same
  * safe "subscription" pattern already used throughout this codebase.
+ *
+ * Kept light for TV sticks (docs/tv-live-game-polish-plan.md Phase 3): one
+ * wipe, no flash, no blur. The game's own panel mounts only when this is
+ * nearly done (GO_LIVE_PANEL_MOUNT_MS), so the two never animate together.
  * ------------------------------------------------------------------ */
 
 export type GameLabel = "Live Trivia" | "Category Blitz" | typeof SNATCHPHRASE_NAME;
@@ -61,11 +67,12 @@ const RAMPS: Record<GameLabel, [string, string, string]> = {
 
 export function TvGoLiveTakeover({ gameLabel, venueName, onComplete, momentKey }: TvGoLiveTakeoverProps) {
   const reduceMotion = useReducedMotion();
+  const still = Boolean(reduceMotion);
   // A mini version of the stinger's burst (no tagline) at the end of the wipe, in the game's colours.
   const moment = useFxMoment(momentKey !== undefined ? `golive:${momentKey}` : null);
   useFxAt(moment, 340, (fx) => {
     fx.burst({
-      key: `golive:${momentKey}:burst`, size: 520 * stageScale(), coins: 14, sparks: 30, shockwave: true,
+      key: `golive:${momentKey}:burst`, size: 440 * stageScale(), coins: 9, sparks: 16, shockwave: true,
       sparkColors: SPARKS[gameLabel] ?? SPARKS["Live Trivia"],
     });
   });
@@ -89,44 +96,19 @@ export function TvGoLiveTakeover({ gameLabel, venueName, onComplete, momentKey }
         color: "#f8fafc",
         transformOrigin: "center",
       }}
-      initial={{ opacity: 1, scale: 1 }}
-      animate={
-        reduceMotion
-          ? { opacity: [1, 1, 0], scale: 1 }
-          : { opacity: [1, 1, 1, 0], scale: [1, 1, 1, 0.93] }
-      }
-      transition={
-        reduceMotion
-          ? { duration: TOTAL, times: [0, 0.82, 1], ease: "linear" }
-          : { duration: TOTAL, times: [0, 0.72, 0.86, 1], ease: EASE }
-      }
+      initial={{ opacity: 1, transform: move() }}
+      animate={{ opacity: [1, 1, 0], transform: [move(), move(), move({ scale: still ? 1 : 0.93 })] }}
+      // An easing per step: a single one is stretched over the whole 1.85 s, which faded the title out after 0.7 s.
+      transition={{ duration: TOTAL, times: [0, 0.86, 1], ease: ["linear", "easeIn"] }}
     >
-      {/* ---- Wipe: three panels sweep across in quick succession ---- */}
-      {[0, 1, 2].map((i) => (
-        <motion.div
-          key={i}
-          className="absolute inset-0"
-          style={{ background: i === 2 ? gradient : ramp[i], transformOrigin: "left center" }}
-          initial={reduceMotion ? { scaleX: 1 } : { scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={
-            reduceMotion
-              ? { duration: 0 }
-              : { duration: 0.34 + i * 0.05, ease: [0.7, 0, 0.24, 1], delay: i * 0.055 }
-          }
-        />
-      ))}
-
-      {/* Impact flash at the end of the wipe */}
-      {!reduceMotion && (
-        <motion.div
-          className="absolute inset-0"
-          style={{ background: "#ffffff" }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 0.85, 0] }}
-          transition={{ duration: 0.34, times: [0, 0.25, 1], ease: "easeOut", delay: 0.3 }}
-        />
-      )}
+      {/* ---- Wipe: the game's colours sweep across once ---- */}
+      <motion.div
+        className="absolute inset-0 origin-left"
+        style={{ background: gradient }}
+        initial={{ transform: reduceMotion ? "scaleX(1)" : "scaleX(0)" }}
+        animate={{ transform: "scaleX(1)" }}
+        transition={reduceMotion ? { duration: 0 } : { duration: 0.42, ease: [0.7, 0, 0.24, 1] }}
+      />
 
       {/* Vignette so the huge type stays readable over the gradient */}
       <div
@@ -142,17 +124,17 @@ export function TvGoLiveTakeover({ gameLabel, venueName, onComplete, momentKey }
         <motion.div
           className="flex items-center"
           style={{ gap: 22 }}
-          initial={reduceMotion ? false : { opacity: 0, y: 26 }}
-          animate={{ opacity: 1, y: 0 }}
+          {...enterFrom({ y: 26 }, still)}
           transition={{ duration: 0.45, ease: EASE, delay: reduceMotion ? 0 : 0.44 }}
         >
-          <span
-            style={{ width: 18, height: 18, borderRadius: 999, background: "#ffffff", boxShadow: "0 0 30px rgba(255,255,255,0.9)" }}
-          />
+          <span className="relative" style={{ width: 18, height: 18, borderRadius: 999, background: "#ffffff" }}>
+            <StillGlow color="rgba(255,255,255,0.6)" inset="-20px" />
+          </span>
           <span style={{ fontSize: 40, fontWeight: 900, letterSpacing: "0.44em", textTransform: "uppercase" }}>We&apos;re live</span>
         </motion.div>
 
         <motion.div
+          className="relative"
           style={{
             fontSize: 148,
             fontWeight: 900,
@@ -160,19 +142,17 @@ export function TvGoLiveTakeover({ gameLabel, venueName, onComplete, momentKey }
             letterSpacing: "-0.045em",
             textAlign: "center",
             padding: "0 80px",
-            textShadow: "0 0 90px rgba(255,255,255,0.45)",
           }}
-          initial={reduceMotion ? false : { opacity: 0, scale: 1.32, filter: "blur(22px)" }}
-          animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+          {...enterFrom({ scale: 1.32 }, still)}
           transition={{ duration: 0.58, ease: EASE, delay: reduceMotion ? 0 : 0.5 }}
         >
-          {gameLabel}
+          <StillGlow color="rgba(255,255,255,0.2)" inset="-110px -60px" />
+          <span className="relative">{gameLabel}</span>
         </motion.div>
 
         <motion.div
           style={{ fontSize: 52, fontWeight: 800, letterSpacing: "-0.01em", color: "rgba(248,250,252,0.86)", textAlign: "center", padding: "0 80px" }}
-          initial={reduceMotion ? false : { opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
+          {...enterFrom({ y: 30 }, still)}
           transition={{ duration: 0.5, ease: EASE, delay: reduceMotion ? 0 : 0.66 }}
         >
           {venueName}

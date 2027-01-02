@@ -73,6 +73,8 @@ export type LiveState = {
     category?: string | null;
     isClosestGuess?: boolean;
     imageUrl?: string | null;
+    imageCredit?: string | null;
+    imageFit?: "contain" | "cover";
   } | null;
 };
 

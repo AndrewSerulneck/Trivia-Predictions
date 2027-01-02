@@ -1,0 +1,110 @@
+{
+  "date": "2027-01-02T01:55:29.241Z",
+  "runs": 3,
+  "cpuSlowdown": 6,
+  "viewport": "1920x1080",
+  "chromium": "149.0.7827.55",
+  "computer": "Apple M2 Max, 12 cores",
+  "scenes": {
+    "go-live": {
+      "measuredMs": 4000,
+      "fps": 109.6,
+      "slowFrames": 5,
+      "worstFrameMs": 41,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 11,
+      "styleRecalcs": 200
+    },
+    "question, nothing changing": {
+      "measuredMs": 5000,
+      "fps": 120,
+      "slowFrames": 0,
+      "worstFrameMs": 10.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 5,
+      "styleRecalcs": 5
+    },
+    "answer reveal": {
+      "measuredMs": 3000,
+      "fps": 70.7,
+      "slowFrames": 14,
+      "worstFrameMs": 33.5,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 9,
+      "styleRecalcs": 196
+    },
+    "round break": {
+      "measuredMs": 4000,
+      "fps": 107.6,
+      "slowFrames": 1,
+      "worstFrameMs": 25.1,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 5,
+      "styleRecalcs": 113
+    },
+    "question appearing": {
+      "measuredMs": 3000,
+      "fps": 101.1,
+      "slowFrames": 2,
+      "worstFrameMs": 25.9,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 9,
+      "styleRecalcs": 152
+    },
+    "picture question appearing": {
+      "measuredMs": 3000,
+      "fps": 110.1,
+      "slowFrames": 1,
+      "worstFrameMs": 26.2,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 9,
+      "styleRecalcs": 112
+    },
+    "question, last seconds": {
+      "measuredMs": 4000,
+      "fps": 110.1,
+      "slowFrames": 1,
+      "worstFrameMs": 31.9,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 4,
+      "styleRecalcs": 138
+    },
+    "final standings": {
+      "measuredMs": 4000,
+      "fps": 77.3,
+      "slowFrames": 11,
+      "worstFrameMs": 31.8,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 6,
+      "styleRecalcs": 224
+    },
+    "category blitz round": {
+      "measuredMs": 4000,
+      "fps": 68.8,
+      "slowFrames": 38,
+      "worstFrameMs": 100,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 17,
+      "styleRecalcs": 175
+    },
+    "category blitz results": {
+      "measuredMs": 4000,
+      "fps": 86.4,
+      "slowFrames": 9,
+      "worstFrameMs": 34.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 11,
+      "styleRecalcs": 87
+    }
+  }
+}

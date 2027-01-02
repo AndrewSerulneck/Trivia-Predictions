@@ -353,8 +353,13 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
   ends (or 1 s after load with `intro=0`, `FX_ARM_SETTLE_MS` counted from mount), so a go-live held back by the
   reveal still gets its burst. A moment that needs `remember` + a delayed fire puts the old value back if it's
   cleared before firing.
-- State-driven cues are not moments: the last-5-s edge glow (`EdgeGlow`) and ring heartbeat follow the timer and are
-  CSS only (transform/opacity); they show on a reload mid-countdown, by design.
+- State-driven cues are not moments: the last-5-s edge glow (`EdgeGlow`, which fades in once and holds) and the countdown's beat (Live Trivia: the number
+  only) follow the timer and are CSS only (transform/opacity); they show on a reload mid-countdown, by design.
+- Light effects (`docs/tv-live-game-polish-plan.md` Phase 3, 2027-01-01): entrances use `enterFrom` (`fx/enter.ts`), one whole
+  `transform` string, so the browser runs them off the main thread; a glow behind something that moves or changes each second
+  is a `StillGlow` gradient, never a text or box shadow. The stage drift and the header hold still while a game is on screen
+  (`gameInPlay`). The TV app's tier never goes above `lite`. A game's panel mounts as the go-live takeover fades
+  (`GO_LIVE_PANEL_MOUNT_MS`), timed by the display, not the takeover. Pinned by `tests/tv-light-effects-contract.test.ts`.
 - Server-rendered panels never gate an element's existence on framer's `useReducedMotion()` (React #418 on every
   reduced-motion TV); use `useReducedMotionAfterHydration()` for that and framer's hook only for animation values
   (`tests/venue-screen-reduced-motion-hydration-contract.test.ts`).
@@ -363,7 +368,7 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
   where they stopped when it closes (docs/tv-app-smoothness-plan.md Phase 6).
 - The quality tier is shared: canvas effects and the `BrandStage` drift both follow it (`useFxTier()`). The watchdog
   drops one tier per slow spell (`FX_TIER_HOLD_MS`) and retries one tier up with backoff (`fxTierRetryDelayMs`),
-  never above the reduced-motion / core-count ceiling; ambient effects restart when the tier leaves `off`. A slow
+  never above the reduced-motion / TV-app / core-count ceiling; ambient effects restart when the tier leaves `off`. A slow
   spell must never end effects for the night.
 - The reveal's chime is best-effort: if the browser refuses sound, or it can't start within 0.4 s of its cue, it's
   silent. It never blocks or prompts. It plays even where the venue's screen sound is off (Andrew, 2026-12-29).

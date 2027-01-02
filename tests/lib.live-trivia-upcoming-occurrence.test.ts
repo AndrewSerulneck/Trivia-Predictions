@@ -60,4 +60,14 @@ describe("findUpcomingScheduleOccurrence", () => {
     mocks.rows = [];
     expect(await findUpcomingScheduleOccurrence("bar-1", SCHEDULE, THURSDAY, NOW)).toBeNull();
   });
+
+  it("finds the first night when it is over two weeks away, as Venue Home shows it", async () => {
+    const early = Date.parse("2026-09-01T12:00:00Z");
+    const firstNight = Date.parse(weekly.start_time);
+    expect(await findUpcomingScheduleOccurrence("bar-1", SCHEDULE, firstNight, early)).toMatchObject({
+      occurrenceDate: "2026-10-01",
+      startMs: firstNight,
+    });
+    expect(await findUpcomingScheduleOccurrence("bar-1", SCHEDULE, firstNight - 7 * 24 * 60 * 60_000, early)).toBeNull();
+  });
 });

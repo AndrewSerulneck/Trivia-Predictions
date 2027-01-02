@@ -21,6 +21,10 @@ export const isTvAppUserAgent = (userAgent: string | null | undefined): boolean 
 export const tvAppVersion = (userAgent: string | null | undefined): string | null =>
   UA_TOKEN_PATTERN.exec(String(userAgent ?? ""))?.[1] ?? null;
 
+/** Which system the TV app is on: Vega's WebView says "Kepler", Fire OS says "Android". Null outside the TV app. */
+export const tvAppSystem = (userAgent: string | null | undefined): "Fire OS" | "Vega" | null =>
+  isTvAppUserAgent(userAgent) ? (/Kepler/i.test(String(userAgent)) ? "Vega" : "Fire OS") : null;
+
 /** True inside the TV app, false in every browser (and on the server). */
 export const isTvApp = (): boolean => {
   if (typeof window === "undefined") return false;

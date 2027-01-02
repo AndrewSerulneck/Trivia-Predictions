@@ -9,15 +9,17 @@ import {
   TV_MENU_CHANGE_VENUE,
   TV_MENU_HINT_MS,
   TV_MENU_IDLE_MS,
+  TV_PERF_UP_WINDOW_MS,
   useTvMenu,
 } from "@/components/venue-screen/useTvMenu";
 import { TV_VIEW_STORAGE_KEY } from "@/lib/tvApp";
 import { TV_VIEWS, type TvView } from "@/lib/tvView";
 import type { VenueScreenState } from "@/lib/venueScreen";
+import { GO_LIVE_PANEL_MOUNT_MS } from "@/lib/venueScreenTiming";
 import { tvMenuKeys } from "./helpers/tvMenuKeys";
 
 // A live game's panel needs a whole round; only whether the takeover mounts matters here.
-vi.mock("@/components/venue-screen/CategoryBlitzScreen", () => ({ CategoryBlitzScreen: () => null }));
+vi.mock("@/components/venue-screen/CategoryBlitzScreen", () => ({ CategoryBlitzScreen: () => "blitz round" }));
 vi.mock("@/components/venue-screen/TvGoLiveTakeover", () => ({ TvGoLiveTakeover: () => "takeover" }));
 
 const BROWSER_UA = "Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 Silk/130.0 Safari/537.36";
@@ -256,6 +258,21 @@ describe("moving and picking", () => {
     expect(document.body.textContent).toContain("takeover");
   });
 
+  // docs/tv-live-game-polish-plan.md Phase 3. The takeover here never says it's done: the screen doesn't wait on it.
+  it("the game's own panel mounts only as the takeover fades, and comes even if the takeover never ends", async () => {
+    reply = () => live;
+    await mount();
+    await advance(20_000);
+    expect(document.body.textContent).toContain("Category Blitz");
+    await advance(GO_LIVE_PANEL_MOUNT_MS - 100);
+    expect(document.body.textContent).not.toContain("blitz round");
+    await advance(100);
+    expect(document.body.textContent).toContain("blitz round");
+    // Later polls leave it in place.
+    await advance(5_000);
+    expect(document.body.textContent).toContain("blitz round");
+  });
+
   it("picking a screen that is already live doesn't", async () => {
     reply = () => live;
     await mount();
@@ -264,6 +281,7 @@ describe("moving and picking", () => {
     await press("Enter");
     expect(views()).toEqual(["category-blitz"]);
     expect(document.body.textContent).not.toContain("takeover");
+    expect(document.body.textContent).toContain("blitz round");
   });
 
   // Phase 7: Change venue opens its panel on the display (tests/venue-screen-tv-change-venue.test.ts), never the
@@ -318,6 +336,66 @@ describe("the hint", () => {
     expect(hook.result.current.showHint).toBe(true);
     await advance(TV_MENU_HINT_MS);
     expect(hook.result.current.showHint).toBe(false);
+  });
+});
+
+// docs/tv-live-game-polish-plan.md Phase 1: the store apps can't pass `?tvperf=1`.
+describe("the perf readout's remote shortcut", () => {
+  const readout = () => screen.queryByTestId("tv-perf-readout");
+  const ups = async (count: number, gapMs = 0, init: KeyboardEventInit = {}) => {
+    for (let i = 0; i < count; i += 1) {
+      await press("ArrowUp", init);
+      await advance(gapMs);
+    }
+  };
+
+  beforeEach(() => window.sessionStorage.clear());
+
+  it("five Up presses on the top row show it, and five more hide it; the menu stays where it is", async () => {
+    await mount();
+    await press("Enter");
+    await ups(4);
+    expect(readout()).toBeNull();
+    await ups(1);
+    expect(readout()).not.toBeNull();
+    expect(focused()).toContain("Auto");
+    await ups(5);
+    expect(readout()).toBeNull();
+  });
+
+  it("turns off a readout that the address switched on", async () => {
+    window.history.replaceState(null, "", "/venue/venue-1/screen?tvperf=1");
+    await mount();
+    expect(readout()).not.toBeNull();
+    await press("Enter");
+    await ups(5);
+    expect(readout()).toBeNull();
+    expect(window.location.search).toBe("");
+  });
+
+  it("needs all five within 3 s, on the top row, uninterrupted, and not from a held button", async () => {
+    await mount();
+    // The press that opens the menu doesn't count.
+    await ups(5);
+    expect(readout()).toBeNull();
+    await advance(TV_PERF_UP_WINDOW_MS);
+    // Five, but spread over more than 3 s.
+    await ups(5, 800);
+    expect(readout()).toBeNull();
+    await advance(TV_PERF_UP_WINDOW_MS);
+    await ups(4);
+    await press("ArrowRight");
+    await ups(4);
+    expect(readout()).toBeNull();
+    await press("ArrowRight");
+    await ups(8, 20, { repeat: true });
+    expect(readout()).toBeNull();
+    // Up from the second row moves to the top row; only presses made there count.
+    await press("ArrowDown");
+    await ups(5);
+    expect(readout()).toBeNull();
+    await ups(1);
+    expect(readout()).not.toBeNull();
   });
 });
 

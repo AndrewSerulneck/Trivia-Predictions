@@ -172,6 +172,12 @@ describe("quality tiers", () => {
     expect(initialFxTier({ hardwareConcurrency: 8, reducedMotion: true })).toBe("off");
   });
 
+  it("never goes above lite inside the TV app, whose sticks report four cores", () => {
+    expect(initialFxTier({ hardwareConcurrency: 4, reducedMotion: false, tvApp: true })).toBe("lite");
+    expect(initialFxTier({ hardwareConcurrency: 4, reducedMotion: true, tvApp: true })).toBe("off");
+    expect(read("components/venue-screen/fx/fxEngine.ts")).toContain("tvApp: isTvApp()");
+  });
+
   it("climbs back one tier at a time, never above the ceiling", () => {
     expect(raiseFxTier("off", "full")).toBe("lite");
     expect(raiseFxTier("lite", "full")).toBe("full");

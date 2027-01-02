@@ -1,0 +1,90 @@
+{
+  "date": "2027-01-01T23:28:20.246Z",
+  "runs": 3,
+  "cpuSlowdown": 6,
+  "viewport": "1920x1080",
+  "chromium": "149.0.7827.55",
+  "computer": "Apple M2 Max, 12 cores",
+  "scenes": {
+    "go-live": {
+      "measuredMs": 4000,
+      "fps": 54.3,
+      "slowFrames": 44,
+      "worstFrameMs": 59.4,
+      "longTasks": 1,
+      "longTaskMs": 56,
+      "layouts": 17,
+      "styleRecalcs": 243
+    },
+    "question, nothing changing": {
+      "measuredMs": 5000,
+      "fps": 68.2,
+      "slowFrames": 20,
+      "worstFrameMs": 26.8,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 10,
+      "styleRecalcs": 363
+    },
+    "answer reveal": {
+      "measuredMs": 3000,
+      "fps": 66.3,
+      "slowFrames": 14,
+      "worstFrameMs": 32.8,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 47,
+      "styleRecalcs": 215
+    },
+    "round break": {
+      "measuredMs": 4000,
+      "fps": 80.5,
+      "slowFrames": 14,
+      "worstFrameMs": 34.9,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 59,
+      "styleRecalcs": 343
+    },
+    "question appearing": {
+      "measuredMs": 3000,
+      "fps": 57.2,
+      "slowFrames": 22,
+      "worstFrameMs": 42.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 12,
+      "styleRecalcs": 188
+    },
+    "picture question appearing": {
+      "measuredMs": 3000,
+      "fps": 55.1,
+      "slowFrames": 23,
+      "worstFrameMs": 41.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 12,
+      "styleRecalcs": 178
+    },
+    "category blitz round": {
+      "measuredMs": 4000,
+      "fps": 69,
+      "slowFrames": 33,
+      "worstFrameMs": 99.6,
+      "longTasks": 1,
+      "longTaskMs": 52,
+      "layouts": 22,
+      "styleRecalcs": 300
+    },
+    "category blitz results": {
+      "measuredMs": 4000,
+      "fps": 107.2,
+      "slowFrames": 6,
+      "worstFrameMs": 34.1,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "layouts": 7,
+      "styleRecalcs": 450
+    }
+  }
+}
