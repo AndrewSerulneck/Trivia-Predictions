@@ -2,9 +2,9 @@
 
 **Status (2027-01-02):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects), 4
 (quieter screen), 5 (lighter effects, the other games), 6 (a QR on every game screen, m:ss), 7 ("nothing on" screens), 8
-(scheduled games show at once) and CR1 (code review: 4 findings) committed, not pushed. Handoff:
-`docs/tv-live-game-polish-plan_PHASE_CR1_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`,
-cut from `origin/main` at `b29468f9`. **Next: CR1.1, CR1.2 and CR1.3, awaiting Andrew's OK. Then Phase 9.**
+(scheduled games show at once), CR1 (code review: 4 findings) and CR1.1 (the first screen animates) committed, not pushed. Handoff:
+`docs/tv-live-game-polish-plan_PHASE_CR1.1_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`,
+cut from `origin/main` at `b29468f9`. **Next: CR1.2 and CR1.3, awaiting Andrew's OK. Then Phase 9.**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -128,7 +128,7 @@ Judged in Phase 10 on Andrew's stick with the on-screen readout.
 | 7 | "Nothing on" screens for empty channels | Opus 5.6 / high | Changes the one function that decides what every TV shows |
 | 8 | Scheduled games show at once | Opus 5.6 / high | Live messages, shared cache and the poll loop together |
 | CR1 | Code review of Phases 1–8; findings become CR1.x | Opus 5.6 / high | Review of a renderer every TV uses |
-| CR1.1 | The first game screen animates again, and so does the Pick 'Em glow (findings 1, 2). **Awaiting Andrew's OK** | Opus 5.6 / high | Small, tested fix, but in the swap every game screen uses |
+| CR1.1 | The first game screen animates again, and so does the Pick 'Em glow (findings 1, 2). **Done 2027-01-02** | Opus 5.6 / high | Small, tested fix, but in the swap every game screen uses |
 | CR1.2 | A weekly or daily game that starts over two weeks away counts as scheduled (finding 3). **Awaiting Andrew's OK** | Opus 5.6 / high | In the trivia engine, next to code that decides prizes |
 | CR1.3 | "No games to pick right now." only when every league has answered (finding 4). Has a migration. **Awaiting Andrew's OK** | Opus 5.6 / high | Production database change |
 | 9 | Ship: one PR, CI, merge, check production | Sonnet 5.6 / medium | Runbook steps |
@@ -378,7 +378,7 @@ shown after a failed read.
 
 ### Phase CR1.1 — The first screen animates
 
-**Awaiting Andrew's OK.** Findings 1 and 2. Cause: framer passes `AnimatePresence`'s `initial={false}` down to everything inside
+**Done 2027-01-02**, as written below. Findings 1 and 2. Cause: framer passes `AnimatePresence`'s `initial={false}` down to everything inside
 its first child, for as long as that child stays, including parts that mount later.
 
 1. Run `npm run build && node --import tsx scripts/verify-tv-first-screen-entrances.mjs`. **It must fail** on its four cases and pass its
@@ -481,6 +481,8 @@ any real difference to Andrew.
 - The stage and the header hold still while a game is on screen, and the stage on the idle slides.
 - A loop inside `ScreenTransition` or `TvCarousel` doesn't run on the first screen a TV shows: framer passes their
   `initial={false}` down to it. Clear it with `<PresenceContext.Provider value={null}>` (see `TvIdleAttract`).
+- A game that follows the go-live takeover enters (`ScreenTransition`'s `enterFirst`); a page opened in the middle of a game shows its
+  screen at once (`tests/tv-first-screen-entrances.test.ts`).
 - Question pictures are served small, from our own site, under names that don't give away the answer, and keep their credit
   (the photographer's real name from the question's `imageCredit`, unless the name gives the answer away).
   After adding or changing one, run `npm run live-trivia:pictures` and commit what it writes (a test fails otherwise). Unsplash

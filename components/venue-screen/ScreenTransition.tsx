@@ -19,17 +19,22 @@ type ScreenTransitionProps = {
   transitionKey: string;
   children: ReactNode;
   className?: string;
+  /**
+   * The first view enters too, instead of just being there: for a game that follows the go-live takeover. Off for a page
+   * opened in the middle of a game. Read on the first render only.
+   */
+  enterFirst?: boolean;
 };
 
 /**
  * Cross-fades + gently rises between keyed views. Honors `prefers-reduced-motion`
  * with an instant swap (no transform, no delay).
  */
-export function ScreenTransition({ transitionKey, children, className }: ScreenTransitionProps) {
+export function ScreenTransition({ transitionKey, children, className, enterFirst = false }: ScreenTransitionProps) {
   const reduce = useReducedMotion();
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <AnimatePresence mode="wait" initial={enterFirst}>
       <motion.div
         key={transitionKey}
         className={className}

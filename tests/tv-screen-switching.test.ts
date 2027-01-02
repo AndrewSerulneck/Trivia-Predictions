@@ -285,7 +285,8 @@ describe("picking", () => {
 describe("source pins", () => {
   it("poll-driven changes keep ScreenTransition's swap; only a pick uses the short fade", () => {
     const transition = read("components/venue-screen/ScreenTransition.tsx");
-    expect(transition).toContain('<AnimatePresence mode="wait" initial={false}>');
+    expect(transition).toContain('<AnimatePresence mode="wait" initial={enterFirst}>');
+    expect(transition).toContain("enterFirst = false");
     expect(transition).toContain("duration: 0.55");
     const client = read("components/venue-screen/VenueScreenClient.tsx");
     expect(client).toContain("const PICK_FADE_S = 0.25;");

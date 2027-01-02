@@ -337,6 +337,8 @@ type ScreenBodyProps = {
   introPlaying: boolean;
   /** The go-live takeover covers the screen: a game's panel waits, so its entrance isn't played where nobody sees it. */
   covered: boolean;
+  /** There is a go-live takeover, covering or fading: the game's first panel enters after it. */
+  afterTakeover: boolean;
   previewSlide: VenueScreenPreviewSlide | null;
   thumbnail: boolean;
 };
@@ -345,7 +347,7 @@ type ScreenBodyProps = {
 // for the TV's menu, the hint or a poll's loading flags. Every prop is a primitive or the polled state object, so nothing
 // here changes identity on a menu press. Nor for the clock: a game's countdown reads it alone (`useTvClock`), and the
 // screens drawn from the clock as a whole are the ones inside `TvOnTheSecond`.
-const ScreenBody = memo(function ScreenBody({ state, introPlaying, covered, previewSlide, thumbnail }: ScreenBodyProps) {
+const ScreenBody = memo(function ScreenBody({ state, introPlaying, covered, afterTakeover, previewSlide, thumbnail }: ScreenBodyProps) {
   const theme = useVenueScreenTheme(state);
   const transitionKey = getScreenTransitionKey(state);
   const showsCornerQr = venueScreenCornerQr(state, 0) !== null;
@@ -382,7 +384,7 @@ const ScreenBody = memo(function ScreenBody({ state, introPlaying, covered, prev
         state.mode === "live-trivia-pregame" ||
         state.mode === "category-blitz" ||
         state.mode === "waiting" ? (
-          <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+          <ScreenTransition transitionKey={transitionKey} enterFirst={afterTakeover} className="flex min-h-0 flex-1 flex-col">
             {state.mode === "live-trivia" ? <LiveTriviaPanel state={state} /> : null}
             {state.mode === "live-trivia-pregame" ? (
               <TvOnTheSecond>{(nowMs) => <TvLiveTriviaPregame state={state} nowMs={nowMs} accent={theme.accent} />}</TvOnTheSecond>
@@ -392,23 +394,23 @@ const ScreenBody = memo(function ScreenBody({ state, introPlaying, covered, prev
           </ScreenTransition>
         ) : null}
         {state.mode === "crowd-sourced" ? (
-          <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+          <ScreenTransition transitionKey={transitionKey} enterFirst={afterTakeover} className="flex min-h-0 flex-1 flex-col">
             {/* Never on the dashboard's thumbnail (`intro=0`): only a real display makes sound (D10). */}
             <CrowdSourcedTvScreen state={state} sound={!thumbnail && state.venue.screenSound === true} />
           </ScreenTransition>
         ) : null}
         {state.mode === "snatchphrase" && !covered ? (
-          <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+          <ScreenTransition transitionKey={transitionKey} enterFirst={afterTakeover} className="flex min-h-0 flex-1 flex-col">
             <SnatchphraseScreen state={state} />
           </ScreenTransition>
         ) : null}
         {state.mode === "squares" ? (
-          <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+          <ScreenTransition transitionKey={transitionKey} enterFirst={afterTakeover} className="flex min-h-0 flex-1 flex-col">
             <SquaresTvScreen state={state} accent={theme.accent} />
           </ScreenTransition>
         ) : null}
         {state.mode === "bracket" ? (
-          <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+          <ScreenTransition transitionKey={transitionKey} enterFirst={afterTakeover} className="flex min-h-0 flex-1 flex-col">
             <BracketTvScreen state={state} accent={theme.accent} />
           </ScreenTransition>
         ) : null}
@@ -849,6 +851,7 @@ export function VenueScreenClient({
                     state={layer.state}
                     introPlaying={introPlaying}
                     covered={liveTakeover !== null && !liveTakeover.uncovered}
+                    afterTakeover={liveTakeover !== null}
                     previewSlide={previewSlide}
                     thumbnail={thumbnail}
                   />

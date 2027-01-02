@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { memo, useCallback, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, PresenceContext, useReducedMotion } from "framer-motion";
 import { enterFrom } from "@/components/venue-screen/fx/enter";
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
 import { LightStreak } from "@/components/venue-screen/fx/MomentOverlays";
@@ -321,21 +321,24 @@ function CountdownRing({
       <StillGlow color={`${tone.glow}2e`} inset={`${Math.round(44 * scale)}px`} />
       <RingTicks size={size} active={active} color={tone.main} glow={tone.glow} />
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <motion.span
-          key={beats ? shown : "steady"}
-          initial={beats ? { opacity: 0.75, transform: "scale(1.24)" } : false}
-          animate={{ opacity: 1, transform: "scale(1)" }}
-          transition={{ duration: 0.32, ease }}
-          style={{
-            fontSize: Math.round(132 * scale),
-            fontWeight: 900,
-            lineHeight: 1,
-            color: tone.main,
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          {shown}
-        </motion.span>
+        {/* So the seconds beat on a TV opened in the middle of a question too (ScreenTransition's `initial={false}`). */}
+        <PresenceContext.Provider value={null}>
+          <motion.span
+            key={beats ? shown : "steady"}
+            initial={beats ? { opacity: 0.75, transform: "scale(1.24)" } : false}
+            animate={{ opacity: 1, transform: "scale(1)" }}
+            transition={{ duration: 0.32, ease }}
+            style={{
+              fontSize: Math.round(132 * scale),
+              fontWeight: 900,
+              lineHeight: 1,
+              color: tone.main,
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {shown}
+          </motion.span>
+        </PresenceContext.Provider>
         {/* The small ring has no room for the word inside its ticks. */}
         {size === RING_SIZE ? (
           <span

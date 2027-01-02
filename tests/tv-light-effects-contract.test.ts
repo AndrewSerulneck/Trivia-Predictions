@@ -93,6 +93,8 @@ describe("what runs behind a game", () => {
   it("loops run on the first screen a TV shows too, not only after a change of screen", () => {
     expect(code("TvTicker.tsx")).toContain('<AnimatePresence mode="wait">');
     expect(code("TvIdleAttract.tsx")).toContain("<PresenceContext.Provider value={null}>");
+    expect(code("TvPickEmBoard.tsx")).toMatch(/<PresenceContext\.Provider value=\{null\}>\s*<motion\.span\s+aria-hidden\s+data-testid="pickem-flash-glow"/);
+    expect(code("TvQuestionReveal.tsx").replace(/\{\s*\}/g, "")).toMatch(/<PresenceContext\.Provider value=\{null\}>\s*<motion\.span\s+key=\{beats \? shown : "steady"\}/);
   });
 
   it("between two shines nothing runs", () => {
