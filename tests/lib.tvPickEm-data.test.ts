@@ -19,7 +19,7 @@ vi.mock("@/lib/supabaseAdmin", () => {
       return chain;
     };
     const text = (value: unknown) => String(value);
-    // Dates in the rows and the filters are ISO strings or plain dates: they compare as text.
+    // Dates in the rows and the filters are ISO strings or plain dates: they compare as text. Null never matches.
     const run = () => {
       reads.push(table);
       if (failing.has(table)) return { data: null, error: { message: `${table} is down` } };
@@ -36,9 +36,9 @@ vi.mock("@/lib/supabaseAdmin", () => {
       is: (c: string, v: unknown) => where((row) => (row[c] ?? null) === v),
       in: (c: string, v: unknown[]) => where((row) => v.includes(row[c])),
       gt: (c: string, v: unknown) => where((row) => Number(row[c]) > Number(v)),
-      gte: (c: string, v: unknown) => where((row) => text(row[c]) >= text(v)),
-      lt: (c: string, v: unknown) => where((row) => text(row[c]) < text(v)),
-      lte: (c: string, v: unknown) => where((row) => text(row[c]) <= text(v)),
+      gte: (c: string, v: unknown) => where((row) => row[c] != null && text(row[c]) >= text(v)),
+      lt: (c: string, v: unknown) => where((row) => row[c] != null && text(row[c]) < text(v)),
+      lte: (c: string, v: unknown) => where((row) => row[c] != null && text(row[c]) <= text(v)),
       contains: (c: string, v: unknown[]) => where((row) => v.every((item) => (row[c] as unknown[]).includes(item))),
       or: (filter: string) => {
         const nfl = /^starts_at\.lt\.([^,]+),and\(sport_key\.eq\.([^,]+),starts_at\.lt\.([^)]+)\)$/.exec(filter);
@@ -869,7 +869,8 @@ describe("what was read and had nothing (docs/tv-live-game-polish-plan.md G8)", 
     return (await getVenueScreenCarousel(BAR, nowMs)).nothingFound;
   };
   const player = (points: number): Row => ({ venue_id: BAR, username: `P${points}`, points });
-  const refreshedAt = (dueAt: string): Row[] => TV_SPORT_KEYS.map((sport_key) => ({ sport_key, due_at: dueAt }));
+  const refreshedAt = (dueAt: string, answeredAt: string | null = "2026-12-27T15:30:00.000Z"): Row[] =>
+    TV_SPORT_KEYS.map((sport_key) => ({ sport_key, due_at: dueAt, answered_at: answeredAt }));
 
   beforeEach(() => {
     db.tv_sports_games = [];
@@ -919,6 +920,31 @@ describe("what was read and had nothing (docs/tv-live-game-polish-plan.md G8)", 
     expect(await nothingAt()).not.toHaveProperty("pickEm");
     db.tv_sports_refresh = [];
     expect(await nothingAt()).not.toHaveProperty("pickEm");
+  });
+
+  it("a league claimed, or asked in vain, isn't a league that answered (CR1.3)", async () => {
+    const yesterday = "2026-12-26T02:00:00.000Z";
+    for (const answeredAt of [yesterday, null]) {
+      db.tv_sports_refresh = refreshedAt("2026-12-27T16:02:00.000Z", answeredAt); // claimed just now
+      expect(await nothingAt(), "claimed").not.toHaveProperty("pickEm");
+      db.tv_sports_refresh = refreshedAt("2026-12-27T16:30:00.000Z", answeredAt); // the feed didn't answer
+      expect(await nothingAt(), "no answer").not.toHaveProperty("pickEm");
+    }
+    // One league without an answer is enough to not know.
+    db.tv_sports_refresh = refreshedAt("2026-12-27T20:00:00.000Z");
+    db.tv_sports_refresh[3].answered_at = yesterday;
+    expect(await nothingAt()).not.toHaveProperty("pickEm");
+  });
+
+  it("a routine refresh, or one missed answer, doesn't take the message away (CR1.3)", async () => {
+    // Answered 6 h ago, so due again now: claimed, then no answer, then asked again 30 minutes later.
+    db.tv_sports_refresh = refreshedAt("2026-12-27T16:02:00.000Z", "2026-12-27T10:00:00.000Z");
+    expect((await nothingAt())?.pickEm).toBe(true);
+    db.tv_sports_refresh = refreshedAt("2026-12-27T16:30:00.000Z", "2026-12-27T10:00:00.000Z");
+    expect((await nothingAt(SUNDAY + 29 * 60_000))?.pickEm).toBe(true);
+    // A second miss does.
+    db.tv_sports_refresh = refreshedAt("2026-12-27T17:00:00.000Z", "2026-12-27T10:00:00.000Z");
+    expect(await nothingAt(SUNDAY + 45 * 60_000)).not.toHaveProperty("pickEm");
   });
 
   it("a pick window on another sport may take picks for days the board doesn't show", async () => {

@@ -12,6 +12,7 @@ type Call = { table: string; op: string; args: unknown[] };
 const calls: Call[] = [];
 let claimed: string[] = [];
 let finalSeenReadError: { message: string } | null = null;
+let gamesWriteError: { message: string } | null = null;
 const builder = (table: string) => {
   const chain: Record<string, unknown> = {};
   const record = (op: string) => (...args: unknown[]) => {
@@ -21,7 +22,7 @@ const builder = (table: string) => {
   for (const op of ["select", "in", "not", "lt", "gte", "order", "limit", "eq", "returns"]) chain[op] = record(op);
   chain.upsert = (...args: unknown[]) => {
     calls.push({ table, op: "upsert", args });
-    return Promise.resolve({ error: null });
+    return Promise.resolve({ error: table === "tv_sports_games" ? gamesWriteError : null });
   };
   chain.delete = () => {
     calls.push({ table, op: "delete", args: [] });
@@ -66,6 +67,7 @@ beforeEach(() => {
   calls.length = 0;
   claimed = [];
   finalSeenReadError = null;
+  gamesWriteError = null;
   listPickEmTvFeedGames.mockReset();
 });
 
@@ -172,6 +174,11 @@ describe("refreshTvSportsIfDue: final_seen_at (CR1.4, F22)", () => {
   });
 });
 
+const refreshWrites = () =>
+  calls
+    .filter((call) => call.table === "tv_sports_refresh" && call.op === "upsert")
+    .map((call) => call.args[0] as Array<Record<string, unknown>>);
+
 describe("refreshTvSportsIfDue", () => {
   it("claims every TV league in one call and fetches nothing when none is due", async () => {
     const report = await refreshTvSportsIfDue(now);
@@ -225,10 +232,49 @@ describe("refreshTvSportsIfDue", () => {
       (call, index) => call.table === "tv_sports_games" && call.op === "in" && calls[index - 1]?.op === "delete",
     );
     expect(ghostDeleteIn?.args).toEqual(["sport_key", ["basketball_nba"]]);
-    const due = calls.find((call) => call.table === "tv_sports_refresh" && call.op === "upsert");
-    expect(due?.args[0]).toEqual([
-      { sport_key: "basketball_nba", due_at: new Date(now + TV_SPORTS_LIVE_REFRESH_MS).toISOString() },
-      { sport_key: "icehockey_nhl", due_at: new Date(now + TV_SPORTS_NO_REPLY_REFRESH_MS).toISOString() },
+    // Two writes: in one, supabase-js would send null for the key the failed league's row leaves out.
+    expect(refreshWrites()).toEqual([
+      [
+        {
+          sport_key: "basketball_nba",
+          due_at: new Date(now + TV_SPORTS_LIVE_REFRESH_MS).toISOString(),
+          answered_at: new Date(now).toISOString(),
+        },
+      ],
+      [{ sport_key: "icehockey_nhl", due_at: new Date(now + TV_SPORTS_NO_REPLY_REFRESH_MS).toISOString() }],
     ]);
+  });
+
+  it("records the answer of a league with no games, in one write when every league answered", async () => {
+    claimed = ["basketball_nba", "icehockey_nhl"];
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    listPickEmTvFeedGames.mockResolvedValue({ ok: true, games: [] });
+    await refreshTvSportsIfDue(now);
+    const row = {
+      due_at: new Date(now + TV_SPORTS_EMPTY_REFRESH_MS).toISOString(),
+      answered_at: new Date(now).toISOString(),
+    };
+    expect(refreshWrites()).toEqual([
+      [
+        { sport_key: "basketball_nba", ...row },
+        { sport_key: "icehockey_nhl", ...row },
+      ],
+    ]);
+  });
+
+  it("records no answer when the games couldn't be saved: the copy doesn't have them", async () => {
+    claimed = ["basketball_nba", "icehockey_nhl"];
+    gamesWriteError = { message: "timeout" };
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    listPickEmTvFeedGames.mockImplementation(async (sportKey: string) => ({
+      ok: true,
+      games: sportKey === "basketball_nba" ? [nbaGame()] : [],
+    }));
+    await refreshTvSportsIfDue(now);
+    const writes = refreshWrites();
+    expect(writes).toHaveLength(1);
+    expect(writes[0].map((row) => row.sport_key)).toEqual(["basketball_nba", "icehockey_nhl"]);
+    for (const row of writes[0]) expect(row).not.toHaveProperty("answered_at");
   });
 });

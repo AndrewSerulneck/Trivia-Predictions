@@ -2,9 +2,10 @@
 
 **Status (2027-01-02):** Phases 1 (speed readout, lab check), 2 (small question pictures), 3 (lighter Live Trivia effects), 4
 (quieter screen), 5 (lighter effects, the other games), 6 (a QR on every game screen, m:ss), 7 ("nothing on" screens), 8
-(scheduled games show at once), CR1 (code review: 4 findings), CR1.1 (the first screen animates) and CR1.2 (games over two weeks
-away) committed, not pushed. Handoff: `docs/tv-live-game-polish-plan_PHASE_CR1.2_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`,
-cut from `origin/main` at `b29468f9`. **Next: CR1.3, awaiting Andrew's OK. Then Phase 9.**
+(scheduled games show at once), CR1 (code review: 4 findings), CR1.1 (the first screen animates), CR1.2 (games over two weeks
+away) and CR1.3 ("no games" only when every league answered; its migration is on production) committed, not pushed.
+Handoff: `docs/tv-live-game-polish-plan_PHASE_CR1.3_HANDOFF.md`. Branch `feat/tv-game-polish`, worktree `.claude/worktrees/tv-game-polish`,
+cut from `origin/main` at `b29468f9`. **Next: Phase 9 (ship), once Andrew has read the Supabase peak (step 3).**
 
 Builds on the plans below. Read the **Standing rules** of each before any phase:
 `docs/venue-display-hype-and-intro-stinger-plan.md`, `docs/live-trivia-pregame-and-display-cleanup-plan.md`,
@@ -130,13 +131,13 @@ Judged in Phase 10 on Andrew's stick with the on-screen readout.
 | CR1 | Code review of Phases 1–8; findings become CR1.x | Opus 5.6 / high | Review of a renderer every TV uses |
 | CR1.1 | The first game screen animates again, and so does the Pick 'Em glow (findings 1, 2). **Done 2027-01-02** | Opus 5.6 / high | Small, tested fix, but in the swap every game screen uses |
 | CR1.2 | A weekly or daily game that starts over two weeks away counts as scheduled (finding 3). **Done 2027-01-02** | Opus 5.6 / high | In the trivia engine, next to code that decides prizes |
-| CR1.3 | "No games to pick right now." only when every league has answered (finding 4). Has a migration. **Awaiting Andrew's OK** | Opus 5.6 / high | Production database change |
+| CR1.3 | "No games to pick right now." only when every league has answered (finding 4). Has a migration. **Done 2027-01-02** | Opus 5.6 / high | Production database change |
 | 9 | Ship: one PR, CI, merge, check production | Sonnet 5.6 / medium | Runbook steps |
 | 10 | Real-TV check with Andrew, against the targets | Opus 5.6 / medium | Mostly a checklist, but it must diagnose anything still choppy |
 | 11 | Cost compare, 7 or more days after Ship | Haiku 5.5 / low | Reading numbers against estimates |
 
 Phases run in order on one branch, one commit each, no push until Phase 9 (CLAUDE.md "Batch pushes"). Nothing here touches
-`native-tv/` or `native-tv-vega/`, so there is no store release. The only migration is CR1.3's.
+`native-tv/` or `native-tv-vega/`, so there is no store release. The only migration is CR1.3's, applied 2027-01-02.
 
 ## Phase details
 
@@ -423,7 +424,8 @@ CR1 tried step 2 in a scratch copy: the new tests and the Live Trivia and prize 
 
 ### Phase CR1.3 — "No games" only when every league has answered
 
-**Awaiting Andrew's OK.** Finding 4. One migration, on production.
+**Done 2027-01-02** (Andrew: "Execute CR1.3"). Finding 4. Migration `20261231204700_tv_sports_answered_at.sql`, applied to production the same
+day. One change from the steps below: an answer counts for 6 h 40 min, not 6 h 10 min (step 4).
 
 1. **Failing tests first**, in `tests/lib.tvPickEm-data.test.ts` (block "what was read and had nothing"): at `SUNDAY`, with no games and every
    league's last answer on 2026-12-26 at 02:00 UTC, `nothingFound` has no `pickEm` when `due_at` is 2 minutes ahead (just claimed), nor when
@@ -434,8 +436,9 @@ CR1 tried step 2 in a scratch copy: the new tests and the Live Trivia and prize 
 3. `refreshTvSportsIfDue`: set `answered_at` to the run's time only for leagues that answered (`result.ok`), and for none if the games write
    failed. **Use two upserts**, one for the leagues that answered and one for the rest: in a single bulk upsert, supabase-js fills a key
    missing from some rows with null, which would wipe the last good answer.
-4. `isTvSportsCopyCurrent`: keep the `due_at` test and also need `answered_at` within `TV_SPORTS_EMPTY_REFRESH_MS + COPY_OVERDUE_MS` (6 h 10 min, the
-   longest a healthy league waits). So a routine refresh never makes the message flicker, and one missed answer doesn't either.
+4. `isTvSportsCopyCurrent`: keep the `due_at` test and also need `answered_at` within `TV_SPORTS_EMPTY_REFRESH_MS + TV_SPORTS_NO_REPLY_REFRESH_MS +
+   COPY_OVERDUE_MS` (6 h 40 min: the longest a healthy league waits, plus the retry after a miss. This said 6 h 10 min, which would have
+   dropped the message for 20 minutes after one miss). So a routine refresh never makes the message flicker, and one missed answer doesn't either.
    A read that fails, such as before the migration, still means "unknown", which shows Auto.
 5. Tests in `tests/lib.tvSportsSnapshot.test.ts`: `answered_at` is written for a league that answered, and not for one that didn't or when the
    write failed. Give the existing rows in `tests/lib.tvPickEm-data.test.ts` (`refreshedAt`) an `answered_at`.
@@ -453,7 +456,7 @@ CR1 tried step 2 in a scratch copy: the new tests and the Live Trivia and prize 
 3. Ask Andrew for the peak number of connections in Supabase (Reports → Realtime). Each TV that is on adds one. Pro includes
    500 at peak, then $10 a month per 1,000 (supabase.com, 2027-01-02). Tell him if TVs could pass it.
 4. Push, one PR, `gh pr checks <n> --watch`, merge. **Merge only when no Live Trivia game is running.**
-5. If CR1.3 is done, `supabase migration list` must show its migration applied before you merge.
+5. CR1.3's migration (`20261231204700`) had to go in before the merge: **applied 2027-01-02**.
 6. On production, check a picture question's payload, the `fresh=1` headers and one `/question-media/` file. TVs already on need
    **Reload** from the menu: tell Andrew.
 
@@ -492,6 +495,8 @@ any real difference to Andrew.
   photos stay linked, never copied. The manifest (`data/live-trivia/question-media.json`) names the answers: server only.
 - Every game screen has exactly one QR. It never moves, fades or is covered.
 - A channel with nothing on says so and stays put. Auto never shows an empty channel. A failed read never says "nothing on".
+- `tv_sports_refresh.answered_at` is when a league's answer last reached the copy; `due_at` is only when to ask again. "No games" needs
+  both for every league. Write them in separate upserts for leagues that answered and leagues that didn't (`lib/tvSportsSnapshot.ts`).
 - The TV treats a live message as "ask again", never as information, and asks at most once every 5 s because of them
   (`useLiveTriviaTvChannel`). For 45 s after one it skips the answer shared between TVs (`fresh=1`).
 - Every function that writes `trivia_schedules` sends `schedule_updated` to each venue it touches

@@ -158,10 +158,16 @@ export async function readTvSportsGames(
 
 /** A league overdue by more than this hasn't been looked at: a TV that is on refreshes a due one within a minute or so. */
 const COPY_OVERDUE_MS = 10 * MINUTE_MS;
+/**
+ * A league's last answer counts for this long: the longest wait between answers, plus the retry after one that didn't
+ * come. So a routine refresh or one missed answer never changes what the TV says; a feed that stays down does.
+ */
+const ANSWER_COUNTS_MS = TV_SPORTS_EMPTY_REFRESH_MS + TV_SPORTS_NO_REPLY_REFRESH_MS + COPY_OVERDUE_MS;
 
 /**
- * Whether every league has been looked at lately, so "no games" means none. Until a TV has been on for a moment (nobody
- * refreshes the copy while none is), or when this read fails, it is false. One small read, only with no game to show.
+ * Whether every league has answered lately, so "no games" means none. `due_at` alone can't say: a claim and a feed that
+ * didn't answer move it ahead too. Until a TV has been on for a moment (nobody refreshes the copy while none is), or
+ * when this read fails, it is false. One small read, only with no game to show.
  */
 export const isTvSportsCopyCurrent = async (nowMs: number): Promise<boolean> => {
   if (!supabaseAdmin) return false;
@@ -170,6 +176,7 @@ export const isTvSportsCopyCurrent = async (nowMs: number): Promise<boolean> => 
     .select("sport_key")
     .in("sport_key", [...TV_SPORT_KEYS])
     .gte("due_at", new Date(nowMs - COPY_OVERDUE_MS).toISOString())
+    .gte("answered_at", new Date(nowMs - ANSWER_COUNTS_MS).toISOString())
     .returns<Array<{ sport_key: string }>>();
   return !error && data?.length === TV_SPORT_KEYS.length;
 };
@@ -206,6 +213,7 @@ export async function refreshTvSportsIfDue(nowMs: number = Date.now()): Promise<
     const okKeys = results.filter((result) => result.ok).map((result) => result.sportKey);
     report.failed = results.filter((result) => !result.ok).map((result) => result.sportKey);
 
+    let saved = true;
     const games = results.flatMap((result) => result.games);
     if (games.length > 0) {
       // Keep the first time each game was seen final (finals leave the TV an hour later). Read for every league
@@ -245,6 +253,7 @@ export async function refreshTvSportsIfDue(nowMs: number = Date.now()): Promise<
         onConflict: "feed_game_key",
       });
       if (writeError) {
+        saved = false;
         console.error("[tv-sports] write-failed", writeError.message);
       } else {
         report.written = rows.size;
@@ -255,14 +264,19 @@ export async function refreshTvSportsIfDue(nowMs: number = Date.now()): Promise<
     }
     await admin.from("tv_sports_games").delete().lt("starts_at", new Date(nowMs - KEEP_MS).toISOString());
 
-    const { error: dueError } = await admin.from("tv_sports_refresh").upsert(
-      results.map((result) => ({
-        sport_key: result.sportKey,
-        due_at: new Date(nextTvSportsRefreshMs(result.sportKey, result, nowMs)).toISOString(),
-      })),
-      { onConflict: "sport_key" },
-    );
-    if (dueError) console.error("[tv-sports] due-write-failed", dueError.message);
+    // `answered_at` only for a league whose answer is in the copy. Two writes, never one: with a key missing from some
+    // rows, supabase-js sends null for it, which would wipe a silent league's last answer.
+    const dueRow = (result: (typeof results)[number]) => ({
+      sport_key: result.sportKey,
+      due_at: new Date(nextTvSportsRefreshMs(result.sportKey, result, nowMs)).toISOString(),
+    });
+    const answered = results.filter((result) => result.ok && saved);
+    const silent = results.filter((result) => !result.ok || !saved);
+    for (const rows of [answered.map((result) => ({ ...dueRow(result), answered_at: runIso })), silent.map(dueRow)]) {
+      if (rows.length === 0) continue;
+      const { error: dueError } = await admin.from("tv_sports_refresh").upsert(rows, { onConflict: "sport_key" });
+      if (dueError) console.error("[tv-sports] due-write-failed", dueError.message);
+    }
     console.info(
       `[tv-sports] refreshed=${keys.length} written=${report.written} no-reply=${report.failed.length} leagues=${keys.join(",")}`,
     );
